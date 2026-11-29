@@ -43,11 +43,11 @@ class AgentStart(unittest.TestCase):
 
     def test_an_unknown_command_script_gets_plain_words_through_the_interpreter(self):
         launcher = self.shim("@echo off\r\nrem nothing to follow\r\n")
-        self.assertEqual(agent_start.start_argv([launcher, "--version", "a b & c"], ENV, "win32"), ["cmd.exe", "/c", launcher, "--version", "a b & c"])
+        self.assertEqual(agent_start.start_argv([launcher, "--version", "a b c"], ENV, "win32"), ["cmd.exe", "/c", launcher, "--version", "a b c"])
 
     def test_an_unknown_command_script_refuses_words_the_interpreter_would_read(self):
         launcher = self.shim("@echo off\r\n")
-        for word in ("two\nlines", "50%", "%PATH%", 'say "hi"', "a&b", "x|y", "(z)", "up^", "bang!", "tab\there\x07"):
+        for word in ("two\nlines", "50%", "%PATH%", 'say "hi"', "a&b", "x|y", "(z)", "up^", "bang!", "tab\there\x07", "a b & c", "in (quotes)"):
             with self.subTest(word=word):
                 with self.assertRaises(OSError):
                     agent_start.start_argv([launcher, word], ENV, "win32")

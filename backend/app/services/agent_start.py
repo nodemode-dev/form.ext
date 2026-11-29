@@ -41,10 +41,7 @@ def _shim(path: str, env: dict) -> list[str] | None:
 
 
 def plain(word: str) -> bool:
-    if CONTROL.search(word) or "%" in word or '"' in word:
-        return False
-    quoted = not word or " " in word or "\t" in word
-    return quoted or not (SPECIAL & set(word))
+    return not (CONTROL.search(word) or "%" in word or '"' in word or SPECIAL & set(word))
 
 
 def start_argv(cmd: list, env: dict | None = None, platform: str | None = None) -> list[str]:
@@ -57,7 +54,7 @@ def start_argv(cmd: list, env: dict | None = None, platform: str | None = None) 
         return [*direct, *words[1:]]
     bad = next((w for w in words if not plain(w)), None)
     if bad is not None:
-        raise RefusedWord(f"{Path(words[0]).name} is a command script, and one of its words cannot be passed to it safely (a control character, %, a double quote, or one of & | < > ^ ( ) ! outside a quoted word)")
+        raise RefusedWord(f"{Path(words[0]).name} is a command script, and one of its words cannot be passed to it safely (a control character, %, a double quote, or one of & | < > ^ ( ) !)")
     return agent_lookup.start_argv(words, env, platform)
 
 
