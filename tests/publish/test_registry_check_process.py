@@ -157,6 +157,31 @@ time.sleep(20)
     assert all(gone(n) for n in pids)
 
 
+def test_on_windows_a_finished_registry_check_answers_even_where_taskkill_cannot_run(client, make_project, remotes, monkeypatch):
+    from app.services import registry_check
+
+    monkeypatch.setattr(registry_check, "WINDOWS", True)
+    registry_with(remotes, 'r.notes.append("finished=yes")')
+    p = make_project(files=SHOT)
+    res = submit(client, p["id"])
+    assert res.status_code == 200, res.text
+    assert notes(res.json())["finished"] == "yes"
+
+
+def test_on_windows_a_registry_check_over_its_time_limit_is_still_stopped_where_taskkill_cannot_run(client, make_project, remotes, monkeypatch):
+    from app.services import registry_check
+
+    monkeypatch.setattr(registry_check, "WINDOWS", True)
+    monkeypatch.setenv("FORMEXT_REGISTRY_CHECK_TIMEOUT", "1")
+    registry_with(remotes, "time.sleep(20)")
+    p = make_project(files=SHOT)
+    started = time.monotonic()
+    res = submit(client, p["id"])
+    assert time.monotonic() - started < 15
+    assert res.status_code == 400, res.text
+    assert "did not finish within 1 second, so it was stopped" in res.json()["detail"]
+
+
 def test_a_registry_check_missing_a_function_it_needs_is_refused_with_a_sentence(client, make_project, remotes):
     make_remote(remotes, "form.ext-registry", {"tools/check.py": "def published_index(url, probe):\n    return {}\n"})
     p = make_project(files=SHOT)
