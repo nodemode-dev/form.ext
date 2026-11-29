@@ -13,6 +13,7 @@ def setup(hello, edit, js="", body="", permissions=None):
 
     def change(m):
         m["permissions"] = permissions or []
+        m.pop("services", None)
         m["contributes"] = {"panels": [{"id": "main", "title": "Main", "location": "dock"}]}
 
     edit(hello, change)
