@@ -2,6 +2,15 @@
 
 The living log of the form.ext engine. Read it before editing `backend/`. Core files belong to the engine module; module routers and services (`routers/<module>.py`, `services/<module>.py`) keep their own notes in their own HASHOUT logs.
 
+## Unreleased: loopback requests, window-only checkout, plain launcher words {#loopback}
+
+- refers-to: app/services/local_host.py; app/services/agent_start.py; app/services/settings.py; app/services/consent.py; app/cli.py; ../setup/agents.py
+- `LoopbackHostGuard` (outermost middleware) refuses any HTTP request or WebSocket whose Host is not localhost, 127.0.0.1, ::1 or tauri.localhost; in-process calls pass. `/api/live` checks Origin and Host with the same `origin_ok` the terminal routes use. Test clients use `http://127.0.0.1:8640`, and WebSocket tests give the full `ws://127.0.0.1:8640/...` address because the test client ignores its base address for sockets.
+- `registry.checkout` changes only with the window key, like `agent_access`. The `submit` tool's `checkout` goes in the body of `POST /api/publish/{pid}/registry` (and `/registry/pull-request`) and is used for that submit only.
+- The consent request's `what` names the local path argument (`LOCAL_PATHS`), made absolute before the check. At most `MAX_WAITING` (8) requests wait at once. `run_op` asks `forwards()` once. `package` writes only to a folder or a `.formpkg` name, through a temporary file.
+- `agent_lookup.py` stays the shared 1.0.1 copy. `agent_start.start_argv` wraps it: on Windows an npm `.cmd` launcher is followed to its script (with the `node.exe` beside it or `node` on PATH) or its `.exe`; any other `.cmd` or `.bat` goes through `cmd.exe /c` only when every word is plain. On Windows the MCP launcher is `formext.bat`.
+- Not run: anything on Windows.
+
 ## v0.11.0: one runner for the tests, by layer {#test-runner}
 
 - refers-to: ../setup/test; ../formext; ../formext.bat; ../tests/stand_ins.py; ../docs/TESTING.md; ../.github/workflows/ci.yml
