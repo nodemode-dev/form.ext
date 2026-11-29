@@ -52,7 +52,7 @@ class Gh:
 
 @pytest.fixture(scope="session")
 def client():
-    with TestClient(app, headers={window_key.HEADER: window_key.KEY}) as c:
+    with TestClient(app, base_url="http://127.0.0.1:8640", headers={window_key.HEADER: window_key.KEY}) as c:
         yield c
 
 

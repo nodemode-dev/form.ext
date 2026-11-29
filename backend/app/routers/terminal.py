@@ -7,28 +7,14 @@ import asyncio
 import json
 import os
 from typing import Literal
-from urllib.parse import urlparse
 
 from fastapi import APIRouter, Depends, HTTPException, Request, WebSocket, WebSocketDisconnect
 from pydantic import BaseModel, Field
 
 from app.services import agent_programs, claude_code, terminal, window_key
+from app.services.local_host import origin_ok
 
-LOOPBACK = {"localhost", "127.0.0.1", "::1", "tauri.localhost"}
 MAX_SOCKETS = 24
-
-
-def _loopback(netloc: str | None) -> bool:
-    return bool(netloc) and (urlparse(f"//{netloc}").hostname or "") in LOOPBACK
-
-
-def origin_ok(origin: str | None, host: str | None) -> bool:
-    if not _loopback(host):
-        return False
-    if not origin:
-        return True
-    parsed = urlparse(origin)
-    return parsed.scheme in ("http", "https", "tauri") and (parsed.hostname or "") in LOOPBACK
 
 
 def require_local(request: Request) -> None:

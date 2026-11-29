@@ -5,6 +5,7 @@ import time
 from fastapi import APIRouter, WebSocket, WebSocketDisconnect
 
 from app import __version__
+from app.services.local_host import origin_ok
 from app.services import consent, window_key
 from app.services.bus import bus
 
@@ -13,6 +14,9 @@ router = APIRouter(tags=["live"])
 
 @router.websocket("/api/live")
 async def live(ws: WebSocket):
+    if not origin_ok(ws.headers.get("origin"), ws.headers.get("host")):
+        await ws.close(code=4403)
+        return
     await ws.accept()
     bus.attach(asyncio.get_running_loop())
     queue = bus.subscribe()

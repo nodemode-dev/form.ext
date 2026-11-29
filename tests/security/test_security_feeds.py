@@ -8,6 +8,8 @@ import pytest
 from app.services import agent_feed, window_key
 from app.services.bus import Bus
 
+LIVE = "ws://127.0.0.1:8640/api/live"
+
 
 def _run(coro):
     return asyncio.run(coro)
@@ -91,7 +93,7 @@ def test_a_full_subscriber_keeps_the_first_thousand_events_in_order():
 
 
 def test_creating_a_key_is_announced_on_the_live_socket(client, outsider):
-    with outsider.websocket_connect("/api/live") as ws:
+    with outsider.websocket_connect(LIVE) as ws:
         assert ws.receive_json()["name"] == "hello"
         assert client.post("/api/keys", json={"id": "acme", "name": "Acme"}).status_code == 200
         for _ in range(20):
@@ -104,13 +106,13 @@ def test_creating_a_key_is_announced_on_the_live_socket(client, outsider):
 
 def test_the_live_hello_reports_the_running_version(outsider):
     version = outsider.get("/api/health").json()["version"]
-    with outsider.websocket_connect("/api/live") as ws:
+    with outsider.websocket_connect(LIVE) as ws:
         hello = ws.receive_json()
     assert hello["data"] == {"app": "formext", "version": version}
 
 
 def test_the_live_socket_answers_a_ping_with_a_pong(outsider):
-    with outsider.websocket_connect("/api/live") as ws:
+    with outsider.websocket_connect(LIVE) as ws:
         ws.receive_json()
         ws.send_text("ping")
         for _ in range(20):

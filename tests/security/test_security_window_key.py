@@ -9,6 +9,7 @@ from app.services import window_key
 REFUSED = "Only the form.ext window can do this"
 NEVER_CALLED = ("/send", "/registry/pull-request")
 READS = {"GET", "HEAD", "OPTIONS"}
+LIVE = "ws://127.0.0.1:8640/api/live"
 
 
 def _walk(routes, prefix=""):
@@ -160,7 +161,7 @@ def _until(ws, wanted):
 def test_the_live_socket_admits_a_window_that_says_hello_with_the_key(outsider, monkeypatch):
     from app.services.bus import bus
     monkeypatch.setattr(bus, "_loop", bus._loop)
-    with outsider.websocket_connect("/api/live") as ws:
+    with outsider.websocket_connect(LIVE) as ws:
         assert ws.receive_json()["name"] == "hello"
         ws.send_json({"type": "window", "key": window_key.KEY})
         assert _until(ws, ("window.admitted", "window.refused")) == "window.admitted"
@@ -169,7 +170,7 @@ def test_the_live_socket_admits_a_window_that_says_hello_with_the_key(outsider, 
 def test_the_live_socket_refuses_a_window_hello_with_a_wrong_key(outsider, monkeypatch):
     from app.services.bus import bus
     monkeypatch.setattr(bus, "_loop", bus._loop)
-    with outsider.websocket_connect("/api/live") as ws:
+    with outsider.websocket_connect(LIVE) as ws:
         assert ws.receive_json()["name"] == "hello"
         ws.send_json({"type": "window", "key": "not-the-key"})
         assert _until(ws, ("window.admitted", "window.refused")) == "window.refused"
@@ -178,7 +179,7 @@ def test_the_live_socket_refuses_a_window_hello_with_a_wrong_key(outsider, monke
 def test_the_live_socket_delivers_bus_events_in_the_order_they_were_sent(outsider, monkeypatch):
     from app.services.bus import bus
     monkeypatch.setattr(bus, "_loop", bus._loop)
-    with outsider.websocket_connect("/api/live") as ws:
+    with outsider.websocket_connect(LIVE) as ws:
         assert ws.receive_json()["name"] == "hello"
         for i in range(25):
             bus.emit("security.order", {"n": i})
