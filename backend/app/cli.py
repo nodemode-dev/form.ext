@@ -5,6 +5,7 @@ import os
 import re
 import shutil
 import sys
+import tempfile
 import threading
 import time
 import urllib.error
@@ -680,9 +681,14 @@ def op_package(eng: Engine, id: str, reproduce: bool = False, out: str | None = 
         if target.suffix.lower() != ".formpkg":
             raise OpError(f"out must be a folder or a file name ending in .formpkg, not {target}")
         target.parent.mkdir(parents=True, exist_ok=True)
-        part = target.with_name(f".{target.name}.{os.getpid()}.part")
-        part.write_bytes(data)
-        os.replace(part, target)
+        handle, part = tempfile.mkstemp(prefix=f".{target.name}.", suffix=".part", dir=target.parent)
+        try:
+            with os.fdopen(handle, "wb") as fh:
+                fh.write(data)
+            os.replace(part, target)
+        except BaseException:
+            Path(part).unlink(missing_ok=True)
+            raise
         result["saved"] = str(target.resolve())
     return result
 
@@ -1162,13 +1168,17 @@ def run_op(eng: Engine, name: str, args: dict) -> Any:
         if p.enum and p.name in clean and clean[p.name] not in p.enum:
             raise OpError(f"{p.name} is one of {', '.join(p.enum)}")
     local = LOCAL_PATHS.get(name)
+    named = None
     if local and isinstance(clean.get(local), str) and clean[local]:
-        clean[local] = str(Path(clean[local]).expanduser().absolute())
+        given = clean[local]
+        folder = os.sep if given.endswith(("/", os.sep)) else ""
+        clean[local] = str(Path(given).expanduser().absolute()) + folder
+        named = {local: str(Path(clean[local]).resolve()) + folder}
     forwards = op.mcp and eng.forwards()
     if op.mcp and not op.read_only and not forwards:
         from app.services import consent
 
-        refused = consent.check(name, op.title, clean, {local: clean[local]} if local and local in clean else None)
+        refused = consent.check(name, op.title, clean, named)
         if refused:
             raise OpError(refused, {"agentAccess": consent.access()})
     if forwards:

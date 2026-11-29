@@ -4,6 +4,7 @@ import os
 import secrets
 import threading
 import time
+import unicodedata
 
 from app.services.bus import bus
 
@@ -130,9 +131,13 @@ def answer(request_id: str, choice: str) -> bool:
     return True
 
 
+def shown(text: str) -> str:
+    return "".join(f"\\u{ord(c):04x}" if unicodedata.category(c) in ("Cc", "Cf", "Zl", "Zp") else c for c in text)
+
+
 def _what(tool: str, title: str, project: str, local: dict | None) -> str:
-    said = f"run {title} ({tool})" + (f" in the project {project}" if project else "")
-    named = [f"{key} {value}" for key, value in (local or {}).items() if isinstance(value, str) and value]
+    said = f"run {title} ({tool})" + (f" in the project {shown(project)}" if project else "")
+    named = [f"{key} {shown(value)}" for key, value in (local or {}).items() if isinstance(value, str) and value]
     return said + (", with the local path " + ", ".join(named) if named else "")
 
 

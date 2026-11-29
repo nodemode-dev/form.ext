@@ -28,6 +28,15 @@ def test_the_window_key_cannot_be_claimed_through_another_host_name(stranger):
     assert window_key.KEY not in res.text
 
 
+def test_a_page_from_another_site_cannot_take_the_window_key_first(outsider, monkeypatch):
+    monkeypatch.setattr(window_key, "STATE", {"claimed": False, "secondClaim": False})
+    res = outsider.post("/api/window/key", headers={"origin": "https://elsewhere.example"})
+    assert res.status_code == 403
+    assert window_key.KEY not in res.text
+    assert window_key.STATE["claimed"] is False
+    assert outsider.post("/api/window/key", headers={"origin": "http://localhost:5640"}).json()["key"] == window_key.KEY
+
+
 def test_the_live_socket_refuses_a_page_from_another_site(outsider):
     with pytest.raises(WebSocketDisconnect) as refused:
         with outsider.websocket_connect(LIVE, headers={"origin": "https://elsewhere.example"}) as ws:

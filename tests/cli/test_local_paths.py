@@ -47,3 +47,12 @@ def test_package_saves_to_a_file_name_ending_in_formpkg(studio, tmp_path):
     assert answer["saved"] == str(target.resolve())
     assert target.read_bytes()[:2] == b"PK"
     assert [p.name for p in tmp_path.iterdir()] == ["board.formpkg"]
+
+
+def test_package_saves_into_a_new_folder_named_with_a_trailing_slash(studio, tmp_path):
+    folder = tmp_path / "builds"
+    code, answer = cli_json(studio, "package", "path-board", "--out", str(folder) + "/")
+    assert code == 0
+    saved = [p.name for p in folder.iterdir()]
+    assert len(saved) == 1 and saved[0].endswith(".formpkg")
+    assert answer["saved"] == str((folder / saved[0]).resolve())

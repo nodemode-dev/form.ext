@@ -65,7 +65,7 @@ class ConsentLimits(unittest.TestCase):
 
     def test_the_request_names_the_local_file_a_tool_will_write(self):
         box = {}
-        target = Path(os.environ["HOME"]) / "notes.txt"
+        target = (Path(os.environ["HOME"]) / "notes.txt").resolve()
         thread = threading.Thread(target=lambda: box.update(answer=self._run("package", {"id": "beat-board", "out": "~/notes.txt"})))
         thread.start()
         self.assertTrue(wait_for(lambda: consent.pending()))
@@ -73,6 +73,33 @@ class ConsentLimits(unittest.TestCase):
         self.assertIn(str(target), item["what"])
         self.assertTrue(item["what"].startswith("run Package (package) in the project beat-board"))
         consent.answer(item["id"], "deny")
+        thread.join(5)
+        self.assertEqual(box["answer"], consent.DENIED)
+
+    def test_the_request_shows_invisible_characters_in_a_path_as_escapes(self):
+        box = {}
+        given = str(Path(os.environ["HOME"]) / "a‮gkpmrof.txt\nin the project other")
+        thread = threading.Thread(target=lambda: box.update(answer=self._run("package", {"id": "beat-board", "out": given})))
+        thread.start()
+        self.assertTrue(wait_for(lambda: consent.pending()))
+        what = consent.pending()[0]["what"]
+        self.assertIn("a\\u202egkpmrof.txt\\u000ain the project other", what)
+        self.assertNotIn("‮", what)
+        self.assertNotIn("\n", what)
+        consent.answer(consent.pending()[0]["id"], "deny")
+        thread.join(5)
+        self.assertEqual(box["answer"], consent.DENIED)
+
+    def test_the_request_names_the_folder_a_path_resolves_to(self):
+        box = {}
+        home = Path(os.environ["HOME"])
+        thread = threading.Thread(target=lambda: box.update(answer=self._run("write", {"id": "beat-board", "path": "k.txt", "source": str(home / "projects" / ".." / "secret.txt")})))
+        thread.start()
+        self.assertTrue(wait_for(lambda: consent.pending()))
+        what = consent.pending()[0]["what"]
+        self.assertIn("source " + str((home / "secret.txt").resolve()), what)
+        self.assertNotIn("..", what)
+        consent.answer(consent.pending()[0]["id"], "deny")
         thread.join(5)
         self.assertEqual(box["answer"], consent.DENIED)
 

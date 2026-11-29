@@ -9,6 +9,7 @@ The living log of the form.ext engine. Read it before editing `backend/`. Core f
 - `registry.checkout` changes only with the window key, like `agent_access`. The `submit` tool's `checkout` goes in the body of `POST /api/publish/{pid}/registry` (and `/registry/pull-request`) and is used for that submit only.
 - The consent request's `what` names the local path argument (`LOCAL_PATHS`), made absolute before the check. At most `MAX_WAITING` (8) requests wait at once. `run_op` asks `forwards()` once. `package` writes only to a folder or a `.formpkg` name, through a temporary file.
 - `agent_lookup.py` stays the shared 1.0.1 copy. `agent_start.start_argv` wraps it: on Windows an npm `.cmd` launcher is followed to its script (with the `node.exe` beside it or `node` on PATH) or its `.exe`; any other `.cmd` or `.bat` goes through `cmd.exe /c` only when every word is plain. On Windows the MCP launcher is `formext.bat`.
+- The consent `what` shows the resolved path, keeps a trailing separator, and writes control, format and line separator characters as `\uXXXX`. `package` writes its temporary file with `tempfile.mkstemp`. `POST /api/window/key` checks Origin and Host with `origin_ok`. Words given to `cmd.exe /c` may not hold any of `& | < > ^ ( ) !` even inside spaces, since `cmd /c` can strip the outer quotes.
 - Not run: anything on Windows.
 
 ## v0.11.0: one runner for the tests, by layer {#test-runner}
