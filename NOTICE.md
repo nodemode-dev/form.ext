@@ -19,17 +19,20 @@ form.ext is licensed under the GNU General Public License v3.0 (`LICENSE`, SPDX 
 | regex 1.13.1, serde_json 1.0.151 | the shell reading the engine's port and JSON | Apache-2.0 OR MIT |
 | objc2 0.6.4, objc2-app-kit 0.3.2 (macOS only) | the splash window's corner mask and clear background (`reveal.rs`) | MIT |
 | FastAPI 0.141.1, Starlette 1.10.0 | the engine service | MIT, BSD-3-Clause |
-| Uvicorn 0.53.0 with its `standard` extras: websockets 17.4, watchfiles 1.3.0, httptools 0.9.0, uvloop 0.23.0, h11 0.16.0, click 8.5.1, python-dotenv 1.2.4, PyYAML 6.0.3 | HTTP and WebSocket serving (`/api/live`), the disk watcher | BSD-3-Clause (uvicorn, websockets, click, python-dotenv); MIT (watchfiles, httptools, h11, PyYAML); uvloop MIT, its wheel also carries the Apache-2.0 text |
+| Uvicorn 0.53.0 with its `standard` extras: websockets 17.4, watchfiles 1.3.0, httptools 0.9.0, uvloop 0.23.0, h11 0.16.0, click 8.5.1, python-dotenv 1.2.4, PyYAML 6.0.4 | HTTP and WebSocket serving (`/api/live`), the disk watcher | BSD-3-Clause (uvicorn, websockets, click, python-dotenv); MIT (watchfiles, httptools, h11, PyYAML); uvloop MIT, its wheel also carries the Apache-2.0 text |
 | python-multipart 0.0.32 | form and upload bodies | Apache-2.0 |
-| pydantic 2.14.3, pydantic-core 2.50.4, annotated-types 0.8.0, annotated-doc 0.0.5, typing-inspection 0.4.5, typing-extensions 4.16.0 | request models for FastAPI | MIT (typing-extensions PSF-2.0) |
+| pydantic 2.14.4, pydantic-core 2.50.5, annotated-types 0.8.0, annotated-doc 0.0.7, typing-inspection 0.4.5, typing-extensions 4.16.0 | request models for FastAPI | MIT (typing-extensions PSF-2.0) |
 | anyio 4.16.0, idna 3.20 | async I/O (also the command line's in-process calls), host names | MIT, BSD-3-Clause |
 | cryptography 50.0.2 (48.0.1 on Intel Macs, the last with a wheel for them), with the OpenSSL its wheels link statically, cffi 2.1.1 and pycparser 3.12 | Ed25519 publisher keys and package signatures (package module) | Apache-2.0 OR BSD-3-Clause (cryptography); Apache-2.0 (OpenSSL 3); MIT-0 (cffi); BSD-3-Clause (pycparser) |
-| keyring 25.7.0 by Jason R. Coombs, with jaraco.classes 3.4.0, jaraco.context 6.1.2, jaraco.functools 4.6.0 and more-itertools 11.2.1 (on Linux jeepney 0.9.0 and SecretStorage 3.5.0, on Windows pywin32-ctypes) | keeps the key that seals the FormPortal settings in the system keychain | MIT (keyring, jaraco, more-itertools, jeepney); BSD-3-Clause (SecretStorage, pywin32-ctypes) |
+| keyring 25.7.0 by Jason R. Coombs, with jaraco.classes 3.4.0, jaraco.context 6.1.2, jaraco.functools 4.6.0 and more-itertools 11.2.1 (on Linux jeepney 0.9.0 and SecretStorage 3.5.0, on Windows pywin32-ctypes 0.2.3) | keeps the key that seals the FormPortal settings in the system keychain | MIT (keyring, jaraco, more-itertools, jeepney); BSD-3-Clause (SecretStorage, pywin32-ctypes) |
 | ptyprocess 0.7.0 (macOS and Linux) | the Studio's Terminal tab: engine-owned pseudo-terminals for shells and Claude Code | ISC |
 | pywinpty 3.0.5 (Windows) | the same Terminal tab on Windows (ConPTY) | MIT |
 | CPython 3.12, embedded by PyInstaller in the one-file engine sidecar | runs the engine | PSF-2.0 |
+| PyInstaller 6.22.3 bootloader, the start of the one-file engine sidecar | unpacks and starts the frozen engine | GPL-2.0-or-later with the bootloader exception, which permits distributing the frozen program under its own licence |
 
 The Python rows were read from the `*.dist-info/METADATA` of `backend/venv` (Python 3.12). What PyInstaller freezes is what the engine imports; the build tools below are not frozen.
+
+`THIRD-PARTY-NOTICES.txt` holds the full licence text (copyright lines, conditions and disclaimers) of every component above that ships, and of every Rust crate the desktop shell links on any platform. `setup/notices.py` writes it from the backend venv, the lock files and the cargo registry, and `setup/notices.py --check` runs in CI and fails when it no longer matches what ships. It is bundled beside this file in every installer, frozen into the engine, and shown in Preferences, About.
 
 ## Desktop shell: crates under other licences
 

@@ -234,3 +234,11 @@ Checked in headless Chrome (1440 by 900, 4x CPU throttle, cache off) against Vit
 - logged: unreleased
 
 `fcite.call` reaches the simulated host through the bridge's optional `service` handler. `sim/services.ts` answers `formcite` methods from five canned items and never changes them; `add` and `import` answer an empty result marked `simulated`. The older host is the same SimHost built without a `service` handler, chosen by the `formext.sim.olderHost` local storage key read once when the host is made, so the bridge answers -32601 exactly as an API 1 host without the method. The denied path needs nothing new: turning `fcite.addon` off under Declared permissions drops it from the record and the bridge answers -32001. The consent dialog lists each named service with its own sentence from `serviceConsent` in place of the generic `fcite.addon` words. Checked in headless Chrome at 1400 by 900 with the hello example: search answered "1 found: Deep Residual Learning for Image Recognition", the denied run -32001, the older host -32601.
+
+## Preferences, About: licences and notices {#notices}
+
+- refers-to: src/shell/settings.ts :: loadNotices, rowHtml · src/styles/settings.css · src/shell/shell.ts :: shell.about · src/shell/native-menu.ts · tests/unit/shell/notices.test.ts
+- kind: interface
+- logged: unreleased
+
+Preferences has an About section with one group, Licences and notices: a note that form.ext is GPL-3.0-only while the contract kit, the SDK and the starters are Apache-2.0, and a closed `details` row, Third-party notices, whose `pre` is in its final box from the first paint. Opening it the first time asks `GET /api/notices` (plain text) once and fills the `pre` in place; a failure names `THIRD-PARTY-NOTICES.txt` beside the app and the next open asks again. Closed, it asks nothing. The About dialog and the native About item now say GPL-3.0-only, as `LICENSE` and `tauri.conf.json` do; before they said Apache-2.0.

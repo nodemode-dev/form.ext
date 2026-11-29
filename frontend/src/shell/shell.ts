@@ -308,7 +308,7 @@ function registerBuiltins(defs: PaneDef[]): void {
     id: 'shell.about',
     title: 'About form.ext',
     icon: 'info',
-    run: () => void dialog.form('About form.ext', `<p>form.ext ${esc(VERSION)} makes, previews, checks, packages, signs and publishes extensions for every Form app.</p><p class="hint">Apache-2.0. nodemode.ai</p><span data-ok="Done" hidden></span>`),
+    run: () => void dialog.form('About form.ext', `<p>form.ext ${esc(VERSION)} makes, previews, checks, packages, signs and publishes extensions for every Form app.</p><p class="hint">GPL-3.0-only. Third-party licences are in Preferences, About. nodemode.ai</p><span data-ok="Done" hidden></span>`),
   });
   registerDemos();
   defs.forEach((d, i) => {
