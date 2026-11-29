@@ -13,7 +13,7 @@ STARTED = time.time()
 
 
 @router.get("/api/health")
-def health(request: Request):
+async def health(request: Request):
     state = request.app.state
     return {
         "ok": True,
