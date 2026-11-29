@@ -52,6 +52,27 @@ class AgentStart(unittest.TestCase):
                 with self.assertRaises(OSError):
                     agent_start.start_argv([launcher, word], ENV, "win32")
 
+    def test_a_refused_word_names_the_script_and_points_to_stdin_or_a_file(self):
+        launcher = self.shim("@echo off\r\n")
+        with self.assertRaises(agent_start.RefusedWord) as caught:
+            agent_start.start_argv([launcher, "-p", "a long prompt (with notes)"], ENV, "win32")
+        self.assertIn("tool.cmd", str(caught.exception))
+        self.assertIn("stdin or a file", str(caught.exception))
+
+    def test_a_batch_file_in_capitals_is_held_to_the_same_plain_words(self):
+        launcher = self.box / "TOOL.BAT"
+        launcher.write_text("@echo off\r\n", encoding="utf-8")
+        env = {"COMSPEC": "C:\\Windows\\System32\\cmd.exe", "PATH": ""}
+        self.assertEqual(agent_start.start_argv([str(launcher), "run"], env, "win32"), ["C:\\Windows\\System32\\cmd.exe", "/c", str(launcher), "run"])
+        with self.assertRaises(agent_start.RefusedWord):
+            agent_start.start_argv([str(launcher), "a>b"], env, "win32")
+
+    def test_an_npm_launcher_with_no_node_to_run_it_falls_back_to_plain_words_only(self):
+        launcher = self.shim(NPM_SHIM, "node_modules/@scope/tool/cli.js")
+        self.assertEqual(agent_start.start_argv([launcher, "--version"], ENV, "win32"), ["cmd.exe", "/c", launcher, "--version"])
+        with self.assertRaises(agent_start.RefusedWord):
+            agent_start.start_argv([launcher, "-p", "one & two"], ENV, "win32")
+
     def test_on_this_system_a_program_starts_and_gets_its_words_unchanged(self):
         if os.name == "nt":
             self.skipTest("the login shell path is for macOS and Linux")

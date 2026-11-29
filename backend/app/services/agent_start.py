@@ -54,7 +54,7 @@ def start_argv(cmd: list, env: dict | None = None, platform: str | None = None) 
         return [*direct, *words[1:]]
     bad = next((w for w in words if not plain(w)), None)
     if bad is not None:
-        raise RefusedWord(f"{Path(words[0]).name} is a command script, and one of its words cannot be passed to it safely (a control character, %, a double quote, or one of & | < > ^ ( ) !)")
+        raise RefusedWord(f"{Path(words[0]).name} is a command script, and one of its words cannot be passed to it safely (a control character, %, a double quote, or one of & | < > ^ ( ) !). Pass long or special text through stdin or a file if the program accepts one.")
     return agent_lookup.start_argv(words, env, platform)
 
 
