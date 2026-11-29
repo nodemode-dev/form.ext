@@ -258,7 +258,7 @@ Check, then build the deterministic .formpkg (sorted entries, fixed timestamps),
 | --- | --- | --- | --- |
 | `id` | string | yes | The project id (projects lists them). |
 | `reproduce` | boolean | no | Also run the reproducibility check. |
-| `out` | string | no | Save the .formpkg to this file or folder. |
+| `out` | string | no | Save the .formpkg to this folder, or to this file name ending in .formpkg. |
 | `anyway` | boolean | no | Package despite code errors (never despite contract errors). Say so to the person. |
 
 ## builds

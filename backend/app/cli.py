@@ -677,8 +677,12 @@ def op_package(eng: Engine, id: str, reproduce: bool = False, out: str | None = 
         if target.is_dir() or out.endswith(("/", os.sep)):
             target.mkdir(parents=True, exist_ok=True)
             target = target / (build.get("file") or f"{build['id']}-{build['version']}.formpkg")
+        if target.suffix.lower() != ".formpkg":
+            raise OpError(f"out must be a folder or a file name ending in .formpkg, not {target}")
         target.parent.mkdir(parents=True, exist_ok=True)
-        target.write_bytes(data)
+        part = target.with_name(f".{target.name}.{os.getpid()}.part")
+        part.write_bytes(data)
+        os.replace(part, target)
         result["saved"] = str(target.resolve())
     return result
 
@@ -1097,7 +1101,7 @@ OPS: list[Op] = [
     Op("package", "Package", "Check, then build the deterministic .formpkg (sorted entries, fixed timestamps), with SHA-256 and size. Refused on contract errors (every host would refuse the package) and, unless anyway, on code errors. reproduce also rebuilds it with the kit's own formpkg command and compares the SHA-256; out saves a copy.", op_package, [
         P_ID,
         Param("reproduce", "boolean", "Also run the reproducibility check."),
-        Param("out", help="Save the .formpkg to this file or folder."),
+        Param("out", help="Save the .formpkg to this folder, or to this file name ending in .formpkg."),
         Param("anyway", "boolean", "Package despite code errors (never despite contract errors). Say so to the person."),
     ], read_only=False, say=_say_package),
     Op("builds", "Builds", "Every build of a project, newest first, with SHA-256, size and signatures.", op_builds, [P_ID], say=lambda d: "\n".join(f"{b['sha256'][:16]}  {b.get('version')}  {b.get('bytes')} bytes  {len(b.get('signatures') or [])} signatures" for b in d["builds"]) or "no builds yet"),
@@ -1157,16 +1161,17 @@ def run_op(eng: Engine, name: str, args: dict) -> Any:
     for p in op.params:
         if p.enum and p.name in clean and clean[p.name] not in p.enum:
             raise OpError(f"{p.name} is one of {', '.join(p.enum)}")
-    if op.mcp and not op.read_only and not eng.forwards():
+    local = LOCAL_PATHS.get(name)
+    if local and isinstance(clean.get(local), str) and clean[local]:
+        clean[local] = str(Path(clean[local]).expanduser().absolute())
+    forwards = op.mcp and eng.forwards()
+    if op.mcp and not op.read_only and not forwards:
         from app.services import consent
 
-        refused = consent.check(name, op.title, clean)
+        refused = consent.check(name, op.title, clean, {local: clean[local]} if local and local in clean else None)
         if refused:
             raise OpError(refused, {"agentAccess": consent.access()})
-    if op.mcp and eng.forwards():
-        local = LOCAL_PATHS.get(name)
-        if local and isinstance(clean.get(local), str) and clean[local]:
-            clean[local] = str(Path(clean[local]).expanduser().absolute())
+    if forwards:
         return eng.tool(name, clean)
     return op.run(eng, **clean)
 
