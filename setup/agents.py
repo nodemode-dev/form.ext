@@ -30,7 +30,8 @@ from app.services import agents as hub  # noqa: E402
 
 SKILLS = ROOT / ".claude" / "skills"
 MIRRORS = ROOT / ".agents" / "skills"
-LAUNCH = str(ROOT / "formext") if (ROOT / "formext").is_file() else os.environ.get("FORMEXT_LAUNCHER") or os.environ.get("APPIMAGE") or str(ROOT / "formext")
+SCRIPT = ROOT / hub.launcher_name()
+LAUNCH = str(SCRIPT) if SCRIPT.is_file() else os.environ.get("FORMEXT_LAUNCHER") or os.environ.get("APPIMAGE") or str(SCRIPT)
 HOSTS = ROOT / ".claude" / "skills" / "HOSTS.md"
 EMOJI = re.compile("[" + "-".join(chr(c) for c in (0x1F000, 0x1FAFF)) + chr(0x2600) + "-" + chr(0x27BF) + chr(0x2B00) + "-" + chr(0x2BFF) + chr(0xFE0F) + chr(0x200D) + "]")
 CLIENTS = ("claude", "codex", "cursor", "antigravity")
@@ -287,7 +288,7 @@ def install_codex(home: Path, dry: bool, said: list) -> None:
     text = cfg.read_text(encoding="utf-8") if cfg.exists() else ""
     new = text
     for name, (cmd, args) in servers().items():
-        block = f'[mcp_servers.{name}]\ncommand = "{cmd}"\nargs = [{", ".join(json.dumps(a) for a in args)}]\nstartup_timeout_sec = 90\ntool_timeout_sec = 600\n'
+        block = f'[mcp_servers.{name}]\ncommand = {json.dumps(cmd)}\nargs = [{", ".join(json.dumps(a) for a in args)}]\nstartup_timeout_sec = 90\ntool_timeout_sec = 600\n'
         found = re.search(r"(?ms)^\[mcp_servers\." + re.escape(name) + r"\]\n.*?(?=^\[|\Z)", new)
         if found and found.group(0).strip() == block.strip():
             said.append(f"  MCP server {name} already in {cfg}")
