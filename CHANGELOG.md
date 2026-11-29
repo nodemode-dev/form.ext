@@ -1,5 +1,12 @@
 # Changelog
 
+## v0.12.2 · 2026-11-29
+
+The engine tests pass again. Nothing a person uses changed.
+
+- **Fixed, tests only:** the code-rule tests reset the hello example's permissions but kept the `services: ["formcite"]` it gained in 0.12.0, so the checker rightly reported a service without `fcite.addon`, and 19 tests failed. They now remove `services` along with the permissions.
+- **Fixed, tests only:** the host-list test looked for `manifest.extensions: formcut` at the start of a joined list. Since the family spec copy was refreshed, more apps declare extensions and FormCut is no longer first. The test now looks for FormCut anywhere in that list.
+
 ## v0.12.1 · 2026-11-27
 
 A host now finds a running FormCite by itself, and the contract says plainly what an older host does.
