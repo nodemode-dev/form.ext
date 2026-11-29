@@ -96,7 +96,7 @@ class Hosts(unittest.TestCase):
         doc, said = hosts.build(spec, hosts.read_side(hosts.SIDE))
         cut = next(h for h in doc["hosts"] if h["id"] == "formcut")
         self.assertEqual((cut["host_api"], cut["host_api_from"]), ("2", "spec"))
-        self.assertTrue(any("manifest.extensions: formcut" in line for line in said))
+        self.assertTrue(any("formcut" in line.split("manifest.extensions: ", 1)[1].split(", ") for line in said if "manifest.extensions: " in line))
 
 
 if __name__ == "__main__":
