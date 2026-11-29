@@ -7,7 +7,7 @@ import shutil
 import time
 from pathlib import Path
 
-from app.services import paths, portal, registry, settings, sources
+from app.services import paths, portal, registry, registry_check, settings, sources
 from app.services.bus import bus
 from app.services.keys import keys
 from app.services.package import DEFAULT_URL, packages
@@ -428,41 +428,16 @@ def _registry_checks(root: Path, folder: Path, manifest: dict, chosen: str | Non
 
 
 def _run_registry_check(checkout: Path, script: Path, root: Path, folder: Path, manifest: dict) -> dict:
-    import contextlib
-    import importlib.util
-    import io
-    import sys
-    from types import SimpleNamespace
-
-    added = [str(checkout / "tools"), str(checkout / "contract" / "tools")]
-    for p in added:
-        if p not in sys.path:
-            sys.path.insert(0, p)
-    spec = importlib.util.spec_from_file_location("formext_registry_check", script)
-    if spec is None or spec.loader is None:
-        raise WorkspaceError(f"{script} cannot be imported")
-    module = importlib.util.module_from_spec(spec)
-    buf = io.StringIO()
     url = registry.index_url()
-    with contextlib.redirect_stdout(buf), contextlib.redirect_stderr(buf):
-        try:
-            sys.modules[spec.name] = module
-            spec.loader.exec_module(module)
-            probe = module.Result("published index")
-            published = module.published_index(None if url == registry.DEFAULT_URL else url, probe)
-            blocked, _ = module.registry.load_blocklist()
-            args = SimpleNamespace(skip_npm=False)
-            result = module.check_extension(folder, args, published, None, True, blocked)
-        except (SystemExit, AttributeError, TypeError) as e:
-            raise WorkspaceError(f"the registry's tools/check.py in {checkout} could not run on the folder ({e})") from None
-    lines = [f"Form Extension Registry checks ({script})"] + [f"note: {n}" for n in probe.notes]
-    lines += ["", f"{result.name}: {'FAILED' if result.errors else 'passed'}"]
-    lines += [f"  ok    {p}" for p in result.passed] + [f"  error {e}" for e in result.errors] + [f"  note  {n}" for n in result.notes]
-    noise = buf.getvalue().strip()
+    result, noise = registry_check.run(script, checkout, folder, "" if url == registry.DEFAULT_URL else url)
+    name, errors = result.get("name") or folder.name, result.get("errors") or []
+    lines = [f"Form Extension Registry checks ({script})"] + [f"note: {n}" for n in result.get("probe_notes") or []]
+    lines += ["", f"{name}: {'FAILED' if errors else 'passed'}"]
+    lines += [f"  ok    {p}" for p in result.get("passed") or []] + [f"  error {e}" for e in errors] + [f"  note  {n}" for n in result.get("notes") or []]
     if noise:
         lines += ["", noise]
-    problems = [{"level": "error", "where": result.name, "message": e} for e in result.errors]
-    return {"by": "registry", "tool": str(script), "ok": not result.errors, "problems": problems, "report": "\n".join(lines), "note": f"The registry's own tools/check.py from {checkout} ran on the folder (imported, nothing vendored), as CI runs it on a pull request."}
+    problems = [{"level": "error", "where": name, "message": e} for e in errors]
+    return {"by": "registry", "tool": str(script), "ok": not errors, "problems": problems, "report": "\n".join(lines), "note": f"The registry's own tools/check.py from {checkout} ran on the folder in a process of its own (a clean environment, a scratch home, a time limit), as CI runs it on a pull request."}
 
 
 def submit(pid: str, checkout: str | None = None) -> dict:
