@@ -30,6 +30,8 @@ fi
 data=(--add-data "$ROOT/frontend/dist${sep}frontend_dist" --add-data "$ROOT/contract${sep}contract" --add-data "$ROOT/backend/app/registry_keys.txt${sep}app")
 [ -d "$ROOT/templates" ] && data+=(--add-data "$ROOT/templates${sep}templates")
 [ -d "$ROOT/docs" ] && data+=(--add-data "$ROOT/docs${sep}docs")
+[ -f "$ROOT/THIRD-PARTY-NOTICES.txt" ] || die "THIRD-PARTY-NOTICES.txt missing: run backend/venv/bin/python setup/notices.py"
+data+=(--add-data "$ROOT/THIRD-PARTY-NOTICES.txt${sep}.")
 extra=()
 if [ "$os" = windows ] && [ "${FORMEXT_ENGINE_WINDOWED:-1}" != 0 ]; then extra+=(--noconsole); fi
 cd "$ROOT/backend"

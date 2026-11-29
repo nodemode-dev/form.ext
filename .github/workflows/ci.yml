@@ -68,3 +68,5 @@ jobs:
         run: ./formext test unit
       - name: Engine
         run: ./formext test engine
+      - name: Third-party notices cover what ships
+        run: backend/venv/bin/python -I setup/notices.py --check
