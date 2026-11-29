@@ -5,6 +5,7 @@ import os
 import re
 import shutil
 import sys
+import tempfile
 import threading
 import time
 import urllib.error
@@ -677,8 +678,17 @@ def op_package(eng: Engine, id: str, reproduce: bool = False, out: str | None = 
         if target.is_dir() or out.endswith(("/", os.sep)):
             target.mkdir(parents=True, exist_ok=True)
             target = target / (build.get("file") or f"{build['id']}-{build['version']}.formpkg")
+        if target.suffix.lower() != ".formpkg":
+            raise OpError(f"out must be a folder or a file name ending in .formpkg, not {target}")
         target.parent.mkdir(parents=True, exist_ok=True)
-        target.write_bytes(data)
+        handle, part = tempfile.mkstemp(prefix=f".{target.name}.", suffix=".part", dir=target.parent)
+        try:
+            with os.fdopen(handle, "wb") as fh:
+                fh.write(data)
+            os.replace(part, target)
+        except BaseException:
+            Path(part).unlink(missing_ok=True)
+            raise
         result["saved"] = str(target.resolve())
     return result
 
@@ -804,20 +814,21 @@ def op_submit(eng: Engine, id: str, checkout: str | None = None, pull_request: b
     _need(eng, "publish", "Submit to Registry", route)
     if ready:
         return eng.get(f"/api/publish/{q(id)}/registry/pull-request")
+    body = {}
     if checkout:
         folder = Path(checkout).expanduser().resolve()
         if not (folder / "tools" / "check.py").is_file():
             raise OpError(f"{folder} is not a form.ext-registry checkout (it has no tools/check.py)")
-        eng.call("PUT", "/api/settings", {"registry": {"checkout": str(folder)}})
+        body = {"checkout": str(folder)}
     if pull_request:
         try:
-            return eng.call("POST", f"/api/publish/{q(id)}/registry/pull-request", {})
+            return eng.call("POST", f"/api/publish/{q(id)}/registry/pull-request", body)
         except EngineError as err:
             needs = err.data.get("needs") if isinstance(err.data, dict) else None
             if needs:
                 raise OpError(err.message, {"needs": needs}) from err
             raise
-    return eng.call(route[0], route[1], {})
+    return eng.call(route[0], route[1], body)
 
 
 def _sources(eng: Engine) -> None:
@@ -1096,7 +1107,7 @@ OPS: list[Op] = [
     Op("package", "Package", "Check, then build the deterministic .formpkg (sorted entries, fixed timestamps), with SHA-256 and size. Refused on contract errors (every host would refuse the package) and, unless anyway, on code errors. reproduce also rebuilds it with the kit's own formpkg command and compares the SHA-256; out saves a copy.", op_package, [
         P_ID,
         Param("reproduce", "boolean", "Also run the reproducibility check."),
-        Param("out", help="Save the .formpkg to this file or folder."),
+        Param("out", help="Save the .formpkg to this folder, or to this file name ending in .formpkg."),
         Param("anyway", "boolean", "Package despite code errors (never despite contract errors). Say so to the person."),
     ], read_only=False, say=_say_package),
     Op("builds", "Builds", "Every build of a project, newest first, with SHA-256, size and signatures.", op_builds, [P_ID], say=lambda d: "\n".join(f"{b['sha256'][:16]}  {b.get('version')}  {b.get('bytes')} bytes  {len(b.get('signatures') or [])} signatures" for b in d["builds"]) or "no builds yet"),
@@ -1127,7 +1138,7 @@ OPS: list[Op] = [
     ], read_only=False, asks=True, say=_say_publish),
     Op("submit", "Submit to Registry", "Write the project into a folder in form.ext-registry's layout (extensions/[id]/ with package/, the source, package.json when there is one, README.md, LICENSE, CHANGELOG.md and a screenshot slot), and run the registry's own tools/check.py on it from the copy of the registry form.ext keeps (it fetches it; when that fails form.ext's own Check runs, and it says which ran). With pull_request it then forks nodemode-dev/form.ext-registry into the person's GitHub account, pushes the folder on a branch and opens the pull request, through GitHub's gh command line; it refuses while the checks fail or a placeholder text is left. ready reports what the one-step pull request still needs on this computer. Without pull_request it pushes nothing and gives the commands to do it by hand.", op_submit, [
         P_ID,
-        Param("checkout", help="Your own clone of nodemode-dev/form.ext-registry to use instead of form.ext's copy (saved as the setting registry.checkout)."),
+        Param("checkout", help="Your own clone of nodemode-dev/form.ext-registry to use for this submit instead of form.ext's copy (to keep one for every submit, set registry.checkout in the form.ext window's Settings)."),
         Param("pull_request", "boolean", "Also fork, push and open the pull request. Ask the person first: it posts publicly under their GitHub account.", flag="--pull-request"),
         Param("ready", "boolean", "Only report whether git and gh are installed and signed in."),
     ], read_only=False, asks=True, say=_say_submit),
@@ -1156,16 +1167,21 @@ def run_op(eng: Engine, name: str, args: dict) -> Any:
     for p in op.params:
         if p.enum and p.name in clean and clean[p.name] not in p.enum:
             raise OpError(f"{p.name} is one of {', '.join(p.enum)}")
-    if op.mcp and not op.read_only and not eng.forwards():
+    local = LOCAL_PATHS.get(name)
+    named = None
+    if local and isinstance(clean.get(local), str) and clean[local]:
+        given = clean[local]
+        folder = os.sep if given.endswith(("/", os.sep)) else ""
+        clean[local] = str(Path(given).expanduser().absolute()) + folder
+        named = {local: str(Path(clean[local]).resolve()) + folder}
+    forwards = op.mcp and eng.forwards()
+    if op.mcp and not op.read_only and not forwards:
         from app.services import consent
 
-        refused = consent.check(name, op.title, clean)
+        refused = consent.check(name, op.title, clean, named)
         if refused:
             raise OpError(refused, {"agentAccess": consent.access()})
-    if op.mcp and eng.forwards():
-        local = LOCAL_PATHS.get(name)
-        if local and isinstance(clean.get(local), str) and clean[local]:
-            clean[local] = str(Path(clean[local]).expanduser().absolute())
+    if forwards:
         return eng.tool(name, clean)
     return op.run(eng, **clean)
 

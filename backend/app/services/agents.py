@@ -23,10 +23,14 @@ SYSTEM = (
 )
 
 
+def launcher_name(platform: str | None = None) -> str:
+    return "formext.bat" if (platform or sys.platform).startswith("win") else "formext"
+
+
 def formext_command() -> list[str]:
     if paths.frozen():
         return [sys.executable, "mcp"]
-    return [str(paths.repo_root() / "formext"), "mcp"]
+    return [str(paths.repo_root() / launcher_name()), "mcp"]
 
 
 def formmcp_command() -> list[str] | None:

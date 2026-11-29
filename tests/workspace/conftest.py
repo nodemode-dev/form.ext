@@ -26,12 +26,12 @@ def home(tmp_path, monkeypatch):
 
 @pytest.fixture
 def client(home):
-    return TestClient(app, headers={window_key.HEADER: window_key.KEY}, raise_server_exceptions=False)
+    return TestClient(app, base_url="http://127.0.0.1:8640", headers={window_key.HEADER: window_key.KEY}, raise_server_exceptions=False)
 
 
 @pytest.fixture
 def outsider(home):
-    return TestClient(app, raise_server_exceptions=False)
+    return TestClient(app, base_url="http://127.0.0.1:8640", raise_server_exceptions=False)
 
 
 @pytest.fixture

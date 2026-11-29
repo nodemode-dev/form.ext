@@ -13,6 +13,7 @@ from fastapi.responses import FileResponse, JSONResponse, Response
 from app import __version__, routers
 from app.services import consent, paths
 from app.services.bus import bus
+from app.services.local_host import LoopbackHostGuard
 from app.services.window_key import WindowKeyGuard
 from app.services.workspace import WorkspaceError, watcher
 
@@ -51,6 +52,7 @@ app.add_middleware(
     allow_methods=["*"],
     allow_headers=["*"],
 )
+app.add_middleware(LoopbackHostGuard)
 
 
 @app.exception_handler(WorkspaceError)

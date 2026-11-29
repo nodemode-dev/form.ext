@@ -234,7 +234,7 @@ def pull_requests_serialise(root) -> bool:
 
     stubs = {
         "readiness": lambda fresh=False: {"ready": True, "needs": []},
-        "publish": SimpleNamespace(submit=lambda pid: {"folder": str(root / "ext"), "checks": {"ok": True, "problems": []}}, PLAIN={}),
+        "publish": SimpleNamespace(submit=lambda pid, checkout=None: {"folder": str(root / "ext"), "checks": {"ok": True, "problems": []}}, PLAIN={}),
         "workspace": SimpleNamespace(manifest=lambda pid: {"id": "selfcheck-ext", "version": "1.0.0", "product": "formext"}),
         "gh": lambda: "gh",
         "_user": lambda program: {"login": "selfcheck"},

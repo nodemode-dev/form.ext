@@ -4,6 +4,7 @@ import os
 import secrets
 import threading
 import time
+import unicodedata
 
 from app.services.bus import bus
 
@@ -14,6 +15,8 @@ DENIED = "The person did not allow this in the form.ext window, so it was refuse
 NO_WINDOW = "form.ext asks the person before an outside agent changes anything, and no form.ext window is open to ask. Ask them to open form.ext, or to choose Allowed in Settings, Developer, Outside agents."
 TIMED_OUT = "Nobody answered in the form.ext window in time, so this call was refused. Ask the person to look at the form.ext window, then retry."
 BLOCKED_TAB = "Agents are blocked in form.ext's Settings, Developer, Outside agents, and that stops this tab's changes too, so this call was refused. Tell the person where to change it and stop; do not retry."
+BUSY = "Too many requests are already waiting for the person in the form.ext window, so this call was refused. Wait for them to answer, then retry one at a time."
+MAX_WAITING = 8
 ANSWERS = ("deny", "once", "always")
 ALWAYS_COVERS = "all"
 SHOWN = ("id", "tool", "title", "project", "at", "agent", "what", "answers", "always", "expires")
@@ -128,7 +131,17 @@ def answer(request_id: str, choice: str) -> bool:
     return True
 
 
-def check(tool: str, title: str, args: dict) -> str | None:
+def shown(text: str) -> str:
+    return "".join(f"\\u{ord(c):04x}" if unicodedata.category(c) in ("Cc", "Cf", "Zl", "Zp") else c for c in text)
+
+
+def _what(tool: str, title: str, project: str, local: dict | None) -> str:
+    said = f"run {title} ({tool})" + (f" in the project {shown(project)}" if project else "")
+    named = [f"{key} {shown(value)}" for key, value in (local or {}).items() if isinstance(value, str) and value]
+    return said + (", with the local path " + ", ".join(named) if named else "")
+
+
+def check(tool: str, title: str, args: dict, local: dict | None = None) -> str | None:
     mode = access()
     if mode == "blocked":
         return BLOCKED_TAB if _inapp.get() else BLOCKED
@@ -138,9 +151,11 @@ def check(tool: str, title: str, args: dict) -> str | None:
         return NO_WINDOW
     now, project = time.time(), str(args.get("id") or "")
     item = {"id": secrets.token_urlsafe(12), "tool": tool, "title": title, "project": project, "at": now, "agent": _agent.get(),
-            "what": f"run {title} ({tool})" + (f" in the project {project}" if project else ""), "answers": list(ANSWERS), "always": ALWAYS_COVERS,
+            "what": _what(tool, title, project, local), "answers": list(ANSWERS), "always": ALWAYS_COVERS,
             "expires": now + WAIT, "answer": None, "done": threading.Event()}
     with _lock:
+        if sum(1 for r in _pending.values() if r["answer"] is None) >= MAX_WAITING:
+            return BUSY
         _pending[item["id"]] = item
     bus.emit("agents.ask", {"id": item["id"], "expires": item["expires"]})
     try:

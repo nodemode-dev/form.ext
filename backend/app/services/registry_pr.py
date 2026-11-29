@@ -259,11 +259,11 @@ def _push(program: str, user: dict, folder: Path, eid: str, branch: str, message
     return commit
 
 
-def open_pull_request(pid: str) -> dict:
+def open_pull_request(pid: str, checkout: str | None = None) -> dict:
     ready = readiness(fresh=True)
     if not ready["ready"]:
         raise Needs("the pull request needs a little setup first: " + " ".join(n["say"] for n in ready["needs"]), ready["needs"])
-    record = publish.submit(pid)
+    record = publish.submit(pid, checkout)
     folder = Path(record["folder"])
     if not record["checks"]["ok"]:
         raise Needs("the checks found problems, so no pull request was opened; fix them and submit again", [{"what": "checks", "say": p["message"], "how": p.get("where", "")} for p in record["checks"]["problems"]])

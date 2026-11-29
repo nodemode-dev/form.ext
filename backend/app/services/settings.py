@@ -68,10 +68,20 @@ def value(key: str, default: Any = None) -> Any:
     return current
 
 
+def _outside(patch: dict) -> dict:
+    out = {k: v for k, v in patch.items() if k != "agent_access"}
+    registry = out.get("registry")
+    if isinstance(registry, dict) and "checkout" in registry:
+        out["registry"] = {k: v for k, v in registry.items() if k != "checkout"}
+    return out
+
+
 def update(patch: dict, window: bool = False) -> dict:
     if not isinstance(patch, dict):
         raise ValueError("settings must be an object")
-    patch = {k: v for k, v in patch.items() if k not in (seal.FIELD, "sealBroken", "agentAccessReset") and (window or k != "agent_access")}
+    patch = {k: v for k, v in patch.items() if k not in (seal.FIELD, "sealBroken", "agentAccessReset")}
+    if not window:
+        patch = _outside(patch)
     if patch.get("agent_access") not in (None, "", "ask", "allowed", "blocked"):
         raise ValueError("agent_access is ask, allowed or blocked")
     with _lock:

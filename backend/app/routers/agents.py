@@ -15,13 +15,13 @@ def _window(request: Request) -> None:
 
 
 @router.get("/requests")
-def list_requests(request: Request) -> dict:
+async def list_requests(request: Request) -> dict:
     _window(request)
     return {"access": consent.access(), "requests": consent.pending(), "sealReset": bool(settings.get().get("agentAccessReset"))}
 
 
 @router.post("/requests/{request_id}")
-def answer_request(request: Request, request_id: str, body: dict = Body(...)) -> dict:
+async def answer_request(request: Request, request_id: str, body: dict = Body(...)) -> dict:
     _window(request)
     if not consent.answer(request_id, str(body.get("answer") or "")):
         raise HTTPException(404, "That request was already answered or has expired")
