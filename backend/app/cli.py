@@ -804,20 +804,21 @@ def op_submit(eng: Engine, id: str, checkout: str | None = None, pull_request: b
     _need(eng, "publish", "Submit to Registry", route)
     if ready:
         return eng.get(f"/api/publish/{q(id)}/registry/pull-request")
+    body = {}
     if checkout:
         folder = Path(checkout).expanduser().resolve()
         if not (folder / "tools" / "check.py").is_file():
             raise OpError(f"{folder} is not a form.ext-registry checkout (it has no tools/check.py)")
-        eng.call("PUT", "/api/settings", {"registry": {"checkout": str(folder)}})
+        body = {"checkout": str(folder)}
     if pull_request:
         try:
-            return eng.call("POST", f"/api/publish/{q(id)}/registry/pull-request", {})
+            return eng.call("POST", f"/api/publish/{q(id)}/registry/pull-request", body)
         except EngineError as err:
             needs = err.data.get("needs") if isinstance(err.data, dict) else None
             if needs:
                 raise OpError(err.message, {"needs": needs}) from err
             raise
-    return eng.call(route[0], route[1], {})
+    return eng.call(route[0], route[1], body)
 
 
 def _sources(eng: Engine) -> None:
@@ -1127,7 +1128,7 @@ OPS: list[Op] = [
     ], read_only=False, asks=True, say=_say_publish),
     Op("submit", "Submit to Registry", "Write the project into a folder in form.ext-registry's layout (extensions/[id]/ with package/, the source, package.json when there is one, README.md, LICENSE, CHANGELOG.md and a screenshot slot), and run the registry's own tools/check.py on it from the copy of the registry form.ext keeps (it fetches it; when that fails form.ext's own Check runs, and it says which ran). With pull_request it then forks nodemode-dev/form.ext-registry into the person's GitHub account, pushes the folder on a branch and opens the pull request, through GitHub's gh command line; it refuses while the checks fail or a placeholder text is left. ready reports what the one-step pull request still needs on this computer. Without pull_request it pushes nothing and gives the commands to do it by hand.", op_submit, [
         P_ID,
-        Param("checkout", help="Your own clone of nodemode-dev/form.ext-registry to use instead of form.ext's copy (saved as the setting registry.checkout)."),
+        Param("checkout", help="Your own clone of nodemode-dev/form.ext-registry to use for this submit instead of form.ext's copy (to keep one for every submit, set registry.checkout in the form.ext window's Settings)."),
         Param("pull_request", "boolean", "Also fork, push and open the pull request. Ask the person first: it posts publicly under their GitHub account.", flag="--pull-request"),
         Param("ready", "boolean", "Only report whether git and gh are installed and signed in."),
     ], read_only=False, asks=True, say=_say_submit),

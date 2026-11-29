@@ -303,21 +303,25 @@ def registry_root() -> Path:
     return submissions_dir() / "registry"
 
 
-def registry_checkout() -> Path | None:
-    configured = settings.value("registry.checkout")
-    if not isinstance(configured, str) or not configured.strip():
+def _configured(chosen: str | None = None) -> str:
+    configured = chosen if isinstance(chosen, str) and chosen.strip() else settings.value("registry.checkout")
+    return configured.strip() if isinstance(configured, str) else ""
+
+
+def registry_checkout(chosen: str | None = None) -> Path | None:
+    configured = _configured(chosen)
+    if not configured:
         return sources.host_dir("registry")
-    return Path(configured.strip()).expanduser()
+    return Path(configured).expanduser()
 
 
-def registry_checkout_managed() -> bool:
-    configured = settings.value("registry.checkout")
-    return not (isinstance(configured, str) and configured.strip())
+def registry_checkout_managed(chosen: str | None = None) -> bool:
+    return not _configured(chosen)
 
 
-def _ensure_registry() -> str | None:
+def _ensure_registry(chosen: str | None = None) -> str | None:
     """Bring form.ext's own copy of the registry up to date before a submit, so its tools/check.py is the one CI runs; a note when it cannot."""
-    if not registry_checkout_managed():
+    if not registry_checkout_managed(chosen):
         return None
     try:
         sources.pull("registry", update=sources.present("registry"))
@@ -412,8 +416,8 @@ def _own_checks(folder: Path, manifest: dict) -> dict:
     return {"by": "formext", "tool": "form.ext Check", "ok": not errors, "problems": problems, "report": "\n".join(lines), "note": "The registry's tools/check.py was not run: set registry.checkout to a local clone of nodemode-dev/form.ext-registry to run the same checks CI runs. form.ext ran its own Check, the kit's package rules and the metadata files instead."}
 
 
-def _registry_checks(root: Path, folder: Path, manifest: dict) -> dict:
-    checkout = registry_checkout()
+def _registry_checks(root: Path, folder: Path, manifest: dict, chosen: str | None = None) -> dict:
+    checkout = registry_checkout(chosen)
     script = checkout / "tools" / "check.py" if checkout else None
     if not script or not script.is_file():
         out = _own_checks(folder, manifest)
@@ -461,7 +465,7 @@ def _run_registry_check(checkout: Path, script: Path, root: Path, folder: Path, 
     return {"by": "registry", "tool": str(script), "ok": not result.errors, "problems": problems, "report": "\n".join(lines), "note": f"The registry's own tools/check.py from {checkout} ran on the folder (imported, nothing vendored), as CI runs it on a pull request."}
 
 
-def submit(pid: str) -> dict:
+def submit(pid: str, checkout: str | None = None) -> dict:
     manifest = workspace.manifest(pid)
     eid = manifest.get("id")
     version = manifest.get("version")
@@ -490,8 +494,8 @@ def submit(pid: str) -> dict:
         shutil.rmtree(staging, ignore_errors=True)
         raise
     screenshot = next((n for n in SCREENSHOT_NAMES if (folder / n).is_file()), None)
-    fetch_note = _ensure_registry()
-    checks = _registry_checks(root, folder, manifest)
+    fetch_note = _ensure_registry(checkout)
+    checks = _registry_checks(root, folder, manifest, checkout)
     if fetch_note and checks["by"] == "formext":
         checks["note"] = f"{fetch_note}, so form.ext ran its own Check, the kit's package rules and the metadata files instead of the registry's tools/check.py."
     try:

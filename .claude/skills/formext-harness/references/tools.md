@@ -349,6 +349,6 @@ Write the project into a folder in form.ext-registry's layout (extensions/[id]/ 
 | Argument | Type | Required | Meaning |
 | --- | --- | --- | --- |
 | `id` | string | yes | The project id (projects lists them). |
-| `checkout` | string | no | Your own clone of nodemode-dev/form.ext-registry to use instead of form.ext's copy (saved as the setting registry.checkout). |
+| `checkout` | string | no | Your own clone of nodemode-dev/form.ext-registry to use for this submit instead of form.ext's copy (to keep one for every submit, set registry.checkout in the form.ext window's Settings). |
 | `pull_request` | boolean | no | Also fork, push and open the pull request. Ask the person first: it posts publicly under their GitHub account. |
 | `ready` | boolean | no | Only report whether git and gh are installed and signed in. |

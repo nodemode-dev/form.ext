@@ -22,9 +22,16 @@ def send(pid: str):
     return publish.send(pid)
 
 
+def _checkout(body: dict | None) -> str | None:
+    chosen = (body or {}).get("checkout")
+    if chosen is not None and not isinstance(chosen, str):
+        raise ValueError("checkout is the path of a form.ext-registry checkout")
+    return chosen or None
+
+
 @router.post("/{pid}/registry")
-def submit(pid: str):
-    return publish.submit(pid)
+def submit(pid: str, body: dict | None = Body(None)):
+    return publish.submit(pid, _checkout(body))
 
 
 @router.get("/{pid}/registry/pull-request")
@@ -33,9 +40,9 @@ def pull_request_ready(pid: str):
 
 
 @router.post("/{pid}/registry/pull-request")
-def pull_request(pid: str):
+def pull_request(pid: str, body: dict | None = Body(None)):
     try:
-        return registry_pr.open_pull_request(pid)
+        return registry_pr.open_pull_request(pid, _checkout(body))
     except registry_pr.Needs as exc:
         return JSONResponse({"detail": exc.message, "needs": exc.needs}, status_code=exc.status)
 
