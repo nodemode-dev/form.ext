@@ -11,7 +11,7 @@ import secrets
 import time
 from pathlib import Path
 
-from app.services import agent_lookup, agent_start, claude_code, consent, paths, terminal
+from app.services import agent_lookup, claude_code, consent, paths, terminal
 
 TOKEN_VAR = "FORMEXT_INAPP_TOKEN"
 PROGRAMS = {
@@ -99,7 +99,7 @@ def open_terminal(kind: str, port: int, cols: int = 100, rows: int = 30, project
     path = found.path
     own = tab_folder(kind) if kind == "antigravity" else None
     folder = str(own) if own else claude_code.project_folder(project)
-    argv = agent_start.start_argv([path])
+    argv = agent_lookup.start_argv([path])
     token = secrets.token_urlsafe(32)
     env = claude_code.terminal_env(port, path, {TOKEN_VAR: token, "FORMEXT_MCP_URL": terminal.engine_url(port) + "/mcp"})
     consent.open_tab(token, "")

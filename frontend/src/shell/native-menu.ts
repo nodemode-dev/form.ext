@@ -39,7 +39,7 @@ export async function buildNativeMenus(): Promise<void> {
   };
   const top: unknown[] = [];
   const app = [
-    await api.PredefinedMenuItem.new({ item: { About: { name: 'form.ext', license: 'Apache-2.0' } }, text: 'About form.ext' }),
+    await api.PredefinedMenuItem.new({ item: { About: { name: 'form.ext', license: 'GPL-3.0-only' } }, text: 'About form.ext' }),
     await api.PredefinedMenuItem.new({ item: 'Separator' }),
     await make('settings'),
     await api.PredefinedMenuItem.new({ item: 'Separator' }),

@@ -20,7 +20,8 @@ type Row =
   | { kind: 'toggle'; label: string; path: string }
   | { kind: 'slider'; label: string; path: string; min: number; max: number }
   | { kind: 'themes' }
-  | { kind: 'note'; html: string; when?: string };
+  | { kind: 'note'; html: string; when?: string }
+  | { kind: 'notices' };
 
 interface Group {
   label: string;
@@ -166,6 +167,19 @@ const SECTIONS: Section[] = [
       },
     ],
   },
+  {
+    id: 'About',
+    icon: 'info',
+    groups: [
+      {
+        label: 'Licences and notices',
+        rows: [
+          { kind: 'note', html: 'form.ext is licensed under the GPL-3.0-only. The Form Extension Contract kit, the SDK and the starters are Apache-2.0, so the extensions you make are yours to license. NOTICE.md lists every component that ships and why; the full licence text of each is below and in THIRD-PARTY-NOTICES.txt beside the app.' },
+          { kind: 'notices' },
+        ],
+      },
+    ],
+  },
 ];
 
 let state: Json = { editor: {}, preview: {}, registry: {} };
@@ -249,8 +263,23 @@ const folded = new Set<string>(((): string[] => {
   }
 })());
 
+export async function loadNotices(box: HTMLDetailsElement): Promise<void> {
+  const text = box.querySelector('.pf-notices-text');
+  if (!box.open || !text || box.dataset.loaded) return;
+  box.dataset.loaded = '1';
+  try {
+    const body = await api.get<unknown>('/api/notices');
+    if (typeof body !== 'string') throw new Error('not text');
+    text.textContent = body;
+  } catch {
+    delete box.dataset.loaded;
+    text.textContent = 'The notices could not be loaded. THIRD-PARTY-NOTICES.txt beside the app holds the same text.';
+  }
+}
+
 function rowHtml(row: Row, idx: string): string {
   if (row.kind === 'note') return `<p class="pf-note"${row.when ? ` data-when="${esc(row.when)}" hidden` : ''}>${row.html}</p>`;
+  if (row.kind === 'notices') return `<details class="pf-notices"><summary>Third-party notices</summary><pre class="pf-notices-text" tabindex="0">Loading the notices...</pre></details>`;
   if (row.kind === 'themes') {
     return `<div class="pf-row pf-themes"><span>Theme</span><div class="pf-grid"><button type="button" class="pf-swatch dk" data-theme="dark" title="Studio Dark" aria-label="Studio Dark"><i></i></button><button type="button" class="pf-swatch lt" data-theme="light" title="Warm light paper" aria-label="Warm light paper"><i></i></button><button type="button" class="pf-swatch ob" data-theme="amoled" title="AMOLED Black" aria-label="AMOLED Black"><i></i></button></div></div>`;
   }
@@ -325,6 +354,8 @@ function build(): void {
     const head = (ev.target as HTMLElement).closest<HTMLElement>('.pf-sechead');
     if (head) foldSection(head.parentElement!.dataset.section!);
   });
+  const notices = scrim.querySelector<HTMLDetailsElement>('.pf-notices');
+  if (notices) notices.addEventListener('toggle', () => void loadNotices(notices));
   pages.addEventListener('scroll', queueSpy, { passive: true });
   window.addEventListener('resize', queueWire);
 

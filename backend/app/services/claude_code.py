@@ -14,7 +14,7 @@ import threading
 import time
 
 from app.cli import allowed_tools
-from app.services import agent_lookup, agent_start, agents, consent, paths, sources, terminal
+from app.services import agent_lookup, agents, consent, paths, sources, terminal
 from app.services.workspace import WorkspaceError, workspace
 
 log = logging.getLogger("formext.claude_code")
@@ -96,7 +96,7 @@ def _signed_in(path: str) -> bool | None:
     if os.environ.get("ANTHROPIC_API_KEY") or os.environ.get("CLAUDE_CODE_OAUTH_TOKEN"):
         return True
     try:
-        out = agent_start.run([path, "auth", "status"], child_env(path), CHECK_WAIT)
+        out = agent_lookup.run([path, "auth", "status"], child_env(path), CHECK_WAIT)
     except (OSError, subprocess.SubprocessError):
         return None
     try:
@@ -375,7 +375,7 @@ def start(mode: str = "ask", fresh: bool = False, port: int | None = None, proje
     set_state("starting")
     try:
         env = child_env(found["path"])
-        proc = subprocess.Popen(agent_start.start_argv(args, env), cwd=folder, env=env, stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True, bufsize=1)
+        proc = subprocess.Popen(agent_lookup.start_argv(args, env), cwd=folder, env=env, stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True, bufsize=1)
     except OSError as exc:
         consent.close_tab(AGENT.token)
         AGENT.token = None
@@ -439,7 +439,7 @@ def terminal_argv(path: str, mcp_file: str, folder: str, project: str | None, pr
         cmd += ["--resume", resume]
     if prompt:
         cmd.append(prompt)
-    return agent_start.start_argv(cmd)
+    return agent_lookup.start_argv(cmd)
 
 
 def open_terminal(port: int, prompt: str | None = None, resume: str | None = None, cols: int = 100, rows: int = 30,

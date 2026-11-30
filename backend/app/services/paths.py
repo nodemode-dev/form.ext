@@ -89,6 +89,10 @@ def docs_dir() -> Path:
     return _bundled("docs")
 
 
+def notices_file() -> Path:
+    return _bundled("THIRD-PARTY-NOTICES.txt")
+
+
 def frontend_dist() -> Path | None:
     env = os.environ.get("FORMEXT_DIST")
     candidates = [Path(env)] if env else []
