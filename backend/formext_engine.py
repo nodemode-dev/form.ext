@@ -62,6 +62,7 @@ def checks(contract) -> dict:
             "registry_pr_lock": registry_lock_serialises(Path(tmp) / ".lock"),
             "registry_pr_push_held": pull_requests_serialise(Path(tmp) / "registry"),
             "registry_pr_lock_gives_up": registry_lock_gives_up(Path(tmp) / "wait.lock"),
+            "registry_check_isolated": registry_check_isolated(Path(tmp) / "registry"),
             "window_key_writes": window_key_writes(),
             "window_key_bootstrap": window_key_bootstrap(),
             "seal_catches_edit": seal_catches_edit(),
@@ -317,6 +318,40 @@ def file_lock_taken(lock_file) -> bool:
         return False
 
 
+SELFCHECK_SCRIPT = """import os
+class Result:
+    def __init__(self, name):
+        self.name, self.passed, self.errors, self.notes = name, [], [], []
+class registry:
+    @staticmethod
+    def load_blocklist():
+        return set(), None
+def published_index(url, probe):
+    return {}
+def check_extension(folder, args, published, base, changed, blocked):
+    r = Result(folder.name)
+    r.passed.append(str(os.getpid()))
+    r.notes.append(os.environ.get("FORMEXT_SELFCHECK_PROBE", "absent"))
+    return r
+"""
+
+
+def registry_check_isolated(root) -> bool:
+    from app.services import registry_check
+
+    script = root / "tools" / "check.py"
+    script.parent.mkdir(parents=True)
+    script.write_text(SELFCHECK_SCRIPT, encoding="utf-8")
+    os.environ["FORMEXT_SELFCHECK_PROBE"] = "present"
+    try:
+        out, _ = registry_check.run(script, root, root, "")
+    except Exception:
+        return False
+    finally:
+        os.environ.pop("FORMEXT_SELFCHECK_PROBE", None)
+    return out.get("passed") not in ([], [str(os.getpid())]) and out.get("notes") == ["absent"] and not out.get("errors")
+
+
 def watch_shell(data) -> None:
     from app.services import runtime, startup
 
@@ -441,6 +476,8 @@ def main() -> int:
         return passthrough("app.cli", args[1:])
     if args and args[0] == "mcp":
         return passthrough("app.mcp", args[1:])
+    if args and args[0] == "registry-check":
+        return passthrough("app.services.registry_check_worker", args[1:])
     try:
         return serve()
     except Exception:
