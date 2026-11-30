@@ -19,7 +19,7 @@ from app.main import app  # noqa: E402
 from app.routers import notices as notices_route  # noqa: E402
 
 MIT_GRANT = "Permission is hereby granted, free of charge"
-COPIED = ("setup/notices.py", "setup/notices_python.py", "setup/notices_crates.py", "setup/freeze_backend", "backend/requirements.txt",
+COPIED = ("setup/notices.py", "setup/notices_python.py", "setup/notices_crates.py", "setup/notices_texts.py", "setup/freeze_backend", "backend/requirements.txt",
           "frontend/package-lock.json", "src-tauri/Cargo.lock", "THIRD-PARTY-NOTICES.txt")
 
 
@@ -41,6 +41,12 @@ def production_npm():
 def locked_crate(name):
     packages = tomllib.loads((ROOT / "src-tauri" / "Cargo.lock").read_text(encoding="utf-8"))["package"]
     return next(p["version"] for p in packages if p["name"] == name)
+
+
+def section_of(text, header):
+    section = text.split(f"\n{header}\n", 1)[1].split("\n" + "=" * 78, 1)[0]
+    shared = dict(re.findall(r"\[\[ begin shared text (T\d+) \]\]\n(.*?)\n\[\[ end shared text", text, re.S))
+    return re.sub(r"\[\[ file [^\]]*: shared text (T\d+) \]\]", lambda m: shared[m.group(1)], section)
 
 
 def run_check(root):
@@ -81,6 +87,18 @@ class ServedNotices(unittest.TestCase):
         body = self.text.split(f"[[ begin shared text {shared.group(1)} ]]", 1)[1] if shared else section
         self.assertIn(MIT_GRANT, body.split("[[ end", 1)[0])
 
+    def test_a_crate_published_without_a_licence_file_carries_its_upstream_text_and_names_where_it_came_from(self):
+        section = section_of(self.text, f"crate: objc2 {locked_crate('objc2')}")
+        self.assertIn(MIT_GRANT, section)
+        self.assertIn("https://github.com/madsmtm/objc2/blob/", section)
+        self.assertNotIn("its SPDX licence and repository are given above", section)
+
+    def test_a_crate_with_no_licence_file_upstream_carries_the_spdx_text_with_its_holder(self):
+        section = section_of(self.text, f"crate: sigchld {locked_crate('sigchld')}")
+        self.assertIn("reconstructed from the SPDX MIT text", section)
+        self.assertIn("Copyright (c) Jack O'Connor", section)
+        self.assertIn(MIT_GRANT, section)
+
     def test_a_build_without_the_file_says_so_instead_of_inventing_one(self):
         original = notices_route.paths.notices_file
         notices_route.paths.notices_file = lambda: Path(tempfile.mkdtemp()) / "none.txt"
@@ -98,6 +116,7 @@ class NoticesCheck(unittest.TestCase):
         for rel in COPIED:
             (root / rel).parent.mkdir(parents=True, exist_ok=True)
             shutil.copy2(ROOT / rel, root / rel)
+        shutil.copytree(ROOT / "setup" / "licence_texts", root / "setup" / "licence_texts")
         return root
 
     def test_the_committed_notices_cover_what_ships(self):
@@ -132,6 +151,25 @@ class NoticesCheck(unittest.TestCase):
         done = run_check(root)
         self.assertEqual(done.returncode, 1)
         self.assertIn("crate gone-crate 0.1.0 has a notice but no longer ships", done.stdout)
+
+    def test_a_kept_licence_text_the_notices_leave_out_fails_the_check_by_name(self):
+        root = self.copy_tree()
+        notices = root / "THIRD-PARTY-NOTICES.txt"
+        header = f"crate: sigchld {locked_crate('sigchld')}\n"
+        before, after = notices.read_text(encoding="utf-8").split(header, 1)
+        body, rest = after.split("\n" + "=" * 78, 1)
+        bare = "\n".join(line for line in body.split("\n") if line.startswith(("Licence: ", "Source: ")))
+        notices.write_text(before + header + bare + "\n\n" + "=" * 78 + rest, encoding="utf-8")
+        done = run_check(root)
+        self.assertEqual(done.returncode, 1)
+        self.assertIn("crate sigchld 0.2.5 has kept licence texts but its notice carries none", done.stdout)
+
+    def test_a_kept_licence_text_for_a_package_that_no_longer_ships_fails_the_check(self):
+        root = self.copy_tree()
+        shutil.copytree(root / "setup" / "licence_texts" / "crate" / "sigchld-0.2.5", root / "setup" / "licence_texts" / "crate" / "sigchld-0.1.0")
+        done = run_check(root)
+        self.assertEqual(done.returncode, 1)
+        self.assertIn("setup/licence_texts/crate/sigchld-0.1.0 is kept but no notice lists it", done.stdout)
 
 
 if __name__ == "__main__":
