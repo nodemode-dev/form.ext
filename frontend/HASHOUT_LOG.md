@@ -242,3 +242,44 @@ Checked in headless Chrome (1440 by 900, 4x CPU throttle, cache off) against Vit
 - logged: unreleased
 
 Preferences has an About section with one group, Licences and notices: a note that form.ext is GPL-3.0-only while the contract kit, the SDK and the starters are Apache-2.0, and a closed `details` row, Third-party notices, whose `pre` is in its final box from the first paint. Opening it the first time asks `GET /api/notices` (plain text) once and fills the `pre` in place; a failure names `THIRD-PARTY-NOTICES.txt` beside the app and the next open asks again. Closed, it asks nothing. The About dialog and the native About item now say GPL-3.0-only, as `LICENSE` and `tauri.conf.json` do; before they said Apache-2.0.
+
+## In-window menus keep under the bar and take a cap {#menu-cap}
+
+- refers-to: src/shell/menubar.ts :: menuCap, mountMenubar > open · src/styles/settings.css :: .fx-menu
+- kind: removed-code
+- logged: v0.13.0 · 2026-11-30
+
+FORM-MENU-OVERLAP-FIX 1.2.0, group C. The in-window menus already opened at the button's bottom edge plus 2 px and never moved up, but `.fx-menu` had no height limit, so a menu longer than the room under the bar ran off the bottom of the window. `open()` now sets an inline `max-height` of `menuCap(top)`, the smaller of three quarters of the window and the room down to 4 px above its bottom, while the card is `visibility: hidden`, before it shows; the rest scrolls. The top stays the button's bottom plus 2 px. The menu closes on `resize` as it does on `blur`, so the cap never goes stale. The macOS system menu (`native-menu.ts`) is untouched.
+
+Removed from `open()`:
+
+```ts
+    pop.style.left = `${r.left}px`;
+    pop.style.top = `${r.bottom + 2}px`;
+    pop.hidden = false;
+```
+
+## The more-below hint on the in-window menus {#menu-more}
+
+- refers-to: src/shell/menubar.ts :: mountMenubar (card markup, showMore, list scroll) · src/styles/settings.css :: .fx-menu-list, .fx-menu-more
+- kind: removed-code
+- logged: v0.13.0 · 2026-11-30
+
+A menu cut off by the cap shows a fade on its last rows and a 56 by 12 px pill with a down chevron 6 px above its bottom edge while rows remain below (guide rule 8). The card is built once with two children, `.fx-menu-list` (the rows, which scrolls) and `.fx-menu-more` (the pill, `aria-hidden`, no pointer events), so the mask goes on the list and the rows fade into the card's own background; a mask on the card would fade its border and shadow too. `open()` fills the list, not the card, and `max-height` stays on the card. `showMore(true)` runs while the card is still hidden, with `no-fade` on for one style read, so the hint is in place on the first painted frame and never fades in on opening; the list's `scroll` runs `showMore()`, so the hint leaves in 160 ms at the last row and comes back over 490 ms (the timing belongs to the state being entered). `--fx-menu-more` is a registered `@property` so the mask can animate. The pill uses the card's own tokens, `--bar` and `--edge-strong`, and `--ink-soft` for the chevron. Reduced motion shows and hides with no fade. Nothing outside `menubar.ts` reads the card's children or `scrollTop`. form.ext has no right-click or other point-anchored menu (searched `contextmenu`, `openAt(`, `place(`, `popover`, `role="menu"` under `src/`): the dock's `.ft-dock-menu` is a CSS-placed panel inside the shared module `src/dock/`, which is never edited here, and the palette is a dialog, so section 3b of the guide has nothing to change.
+
+Removed from `open()`, the rows now go into the list:
+
+```ts
+    pop.innerHTML = def.items.map(entry).join('');
+```
+
+```ts
+    pop.scrollTop = 0;
+```
+
+Removed from `.fx-menu`, the list scrolls instead of the card:
+
+```css
+  overflow-y: auto;
+  overscroll-behavior: contain;
+```

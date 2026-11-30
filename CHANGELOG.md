@@ -1,5 +1,17 @@
 # Changelog
 
+## v0.13.0 · 2026-11-30
+
+The menus in the window fit the window and say when there is more below.
+
+- **Fixed:** on Windows, Linux and in the browser demo, a menu in the window's menu bar had no height limit, so in a short window its last items ran off the bottom of the window and could not be reached. A menu is now at most three quarters of the window tall, never reaches past its bottom edge, and scrolls the rest. It still opens just under its name in the bar.
+- **New:** a menu that is cut off fades out its last rows and shows a small pill with a down arrow at its bottom while items remain below. Both go away at the last item and come back when you scroll up. A menu that fits shows nothing, and with reduced motion turned on the hint appears and goes without a fade.
+- **Changed:** an open menu now closes when the window is resized, as it already did when the window lost focus.
+- The macOS menu bar, which is the system's, is unchanged. form.ext has no right-click menus, so nothing else changed.
+- **The browser demo** in `demo/` is rebuilt and says 0.13.0.
+- Checked here, on Linux, in the rebuilt browser demo in headless Chrome with the CPU slowed 4 times: every menu at 1280 by 800, 1000 by 480 and 800 by 320 opened 2 px under its name, inside the window and within three quarters of its height; at 800 by 320, File and Project were cut to 240 px and showed the hint, which was gone at their last item. The interface tests (268) and the frontend build passed.
+- Not run for this version: the engine tests, the desktop shell, anything on macOS or Windows, the hint's fade timings, keyboard use and the 1871 by 1080 and 1280 by 720 sizes.
+
 ## v0.12.2 · 2026-11-29
 
 The engine tests pass again. Nothing a person uses changed.

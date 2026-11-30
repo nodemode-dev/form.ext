@@ -2,6 +2,9 @@ import { get, run } from './commands';
 import { esc, keyLabel } from './dom';
 import { APP_MENU, MENUS, SEP, SYSTEM_ITEMS } from './menus';
 
+const MENU_SHARE = 0.75, MENU_PAD = 4;
+const menuCap = (top: number): number => Math.max(0, Math.min(Math.floor(window.innerHeight * MENU_SHARE), Math.floor(window.innerHeight - top - MENU_PAD)));
+
 export function mountMenubar(bar: HTMLElement): void {
   const all = [APP_MENU, ...MENUS];
   bar.innerHTML = all.map((m) => `<button type="button" aria-haspopup="menu" aria-expanded="false" data-menu="${esc(m.label)}">${esc(m.label)}</button>`).join('');
@@ -9,6 +12,9 @@ export function mountMenubar(bar: HTMLElement): void {
   pop.className = 'fx-menu';
   pop.setAttribute('role', 'menu');
   pop.hidden = true;
+  pop.innerHTML = '<div class="fx-menu-list" role="none"></div><div class="fx-menu-more" aria-hidden="true"><svg viewBox="0 0 12 8"><path d="M1.5 1.5 6 6l4.5-4.5" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg></div>';
+  const list = pop.firstElementChild as HTMLElement;
+  const more = pop.lastElementChild as HTMLElement;
   document.body.append(pop);
   let openBtn: HTMLElement | null = null;
 
@@ -16,6 +22,16 @@ export function mountMenubar(bar: HTMLElement): void {
     pop.hidden = true;
     openBtn?.setAttribute('aria-expanded', 'false');
     openBtn = null;
+  }
+
+  function showMore(instant = false): void {
+    const rest = !pop.hidden && list.scrollHeight - list.clientHeight - list.scrollTop > 1;
+    if (instant) pop.classList.add('no-fade');
+    pop.classList.toggle('has-more', rest);
+    if (instant) {
+      void getComputedStyle(more).opacity;
+      pop.classList.remove('no-fade');
+    }
   }
 
   function entry(id: string): string {
@@ -32,11 +48,17 @@ export function mountMenubar(bar: HTMLElement): void {
     const def = all.find((m) => m.label === btn.dataset.menu);
     if (!def) return;
     close();
-    pop.innerHTML = def.items.map(entry).join('');
+    list.innerHTML = def.items.map(entry).join('');
     const r = btn.getBoundingClientRect();
+    const top = r.bottom + 2;
+    pop.style.visibility = 'hidden';
     pop.style.left = `${r.left}px`;
-    pop.style.top = `${r.bottom + 2}px`;
+    pop.style.top = `${top}px`;
+    pop.style.maxHeight = `${menuCap(top)}px`;
     pop.hidden = false;
+    list.scrollTop = 0;
+    showMore(true);
+    pop.style.visibility = '';
     btn.setAttribute('aria-expanded', 'true');
     openBtn = btn;
   }
@@ -61,6 +83,7 @@ export function mountMenubar(bar: HTMLElement): void {
     else void run(id);
   });
   pop.addEventListener('mousedown', (ev) => ev.preventDefault());
+  list.addEventListener('scroll', () => showMore(), { passive: true });
   document.addEventListener('pointerdown', (ev) => {
     if (!openBtn) return;
     const t = ev.target as HTMLElement;
@@ -70,4 +93,5 @@ export function mountMenubar(bar: HTMLElement): void {
     if (ev.key === 'Escape' && openBtn) close();
   });
   window.addEventListener('blur', close);
+  window.addEventListener('resize', close);
 }
