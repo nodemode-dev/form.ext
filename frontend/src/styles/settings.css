@@ -7,6 +7,8 @@
   border-radius: var(--radius-lg);
   background: var(--bar);
   box-shadow: var(--shadow-lg);
+  overflow-y: auto;
+  overscroll-behavior: contain;
 }
 .fx-menu[hidden] { display: none; }
 .fx-menu button { display: flex; align-items: center; justify-content: space-between; gap: var(--sp-4); width: 100%; height: var(--ctl-md); padding: 0 var(--sp-3); border: 0; border-radius: var(--radius); background: transparent; color: var(--ink); font: inherit; font-size: var(--fs-13); text-align: left; cursor: pointer; }

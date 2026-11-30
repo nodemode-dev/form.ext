@@ -2,6 +2,9 @@ import { get, run } from './commands';
 import { esc, keyLabel } from './dom';
 import { APP_MENU, MENUS, SEP, SYSTEM_ITEMS } from './menus';
 
+const MENU_SHARE = 0.75, MENU_PAD = 4;
+const menuCap = (top: number): number => Math.max(0, Math.min(Math.floor(window.innerHeight * MENU_SHARE), Math.floor(window.innerHeight - top - MENU_PAD)));
+
 export function mountMenubar(bar: HTMLElement): void {
   const all = [APP_MENU, ...MENUS];
   bar.innerHTML = all.map((m) => `<button type="button" aria-haspopup="menu" aria-expanded="false" data-menu="${esc(m.label)}">${esc(m.label)}</button>`).join('');
@@ -34,9 +37,14 @@ export function mountMenubar(bar: HTMLElement): void {
     close();
     pop.innerHTML = def.items.map(entry).join('');
     const r = btn.getBoundingClientRect();
+    const top = r.bottom + 2;
+    pop.style.visibility = 'hidden';
     pop.style.left = `${r.left}px`;
-    pop.style.top = `${r.bottom + 2}px`;
+    pop.style.top = `${top}px`;
+    pop.style.maxHeight = `${menuCap(top)}px`;
     pop.hidden = false;
+    pop.scrollTop = 0;
+    pop.style.visibility = '';
     btn.setAttribute('aria-expanded', 'true');
     openBtn = btn;
   }
@@ -70,4 +78,5 @@ export function mountMenubar(bar: HTMLElement): void {
     if (ev.key === 'Escape' && openBtn) close();
   });
   window.addEventListener('blur', close);
+  window.addEventListener('resize', close);
 }

@@ -242,3 +242,19 @@ Checked in headless Chrome (1440 by 900, 4x CPU throttle, cache off) against Vit
 - logged: unreleased
 
 Preferences has an About section with one group, Licences and notices: a note that form.ext is GPL-3.0-only while the contract kit, the SDK and the starters are Apache-2.0, and a closed `details` row, Third-party notices, whose `pre` is in its final box from the first paint. Opening it the first time asks `GET /api/notices` (plain text) once and fills the `pre` in place; a failure names `THIRD-PARTY-NOTICES.txt` beside the app and the next open asks again. Closed, it asks nothing. The About dialog and the native About item now say GPL-3.0-only, as `LICENSE` and `tauri.conf.json` do; before they said Apache-2.0.
+
+## In-window menus keep under the bar and take a cap {#menu-cap}
+
+- refers-to: src/shell/menubar.ts :: menuCap, mountMenubar > open · src/styles/settings.css :: .fx-menu
+- kind: removed-code
+- logged: v0.13.0 · 2026-11-30
+
+FORM-MENU-OVERLAP-FIX 1.2.0, group C. The in-window menus already opened at the button's bottom edge plus 2 px and never moved up, but `.fx-menu` had no height limit, so a menu longer than the room under the bar ran off the bottom of the window. `open()` now sets an inline `max-height` of `menuCap(top)`, the smaller of three quarters of the window and the room down to 4 px above its bottom, while the card is `visibility: hidden`, before it shows; the rest scrolls. The top stays the button's bottom plus 2 px. The menu closes on `resize` as it does on `blur`, so the cap never goes stale. The macOS system menu (`native-menu.ts`) is untouched.
+
+Removed from `open()`:
+
+```ts
+    pop.style.left = `${r.left}px`;
+    pop.style.top = `${r.bottom + 2}px`;
+    pop.hidden = false;
+```
