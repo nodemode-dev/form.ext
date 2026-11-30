@@ -258,3 +258,28 @@ Removed from `open()`:
     pop.style.top = `${r.bottom + 2}px`;
     pop.hidden = false;
 ```
+
+## The more-below hint on the in-window menus {#menu-more}
+
+- refers-to: src/shell/menubar.ts :: mountMenubar (card markup, showMore, list scroll) · src/styles/settings.css :: .fx-menu-list, .fx-menu-more
+- kind: removed-code
+- logged: v0.13.0 · 2026-11-30
+
+A menu cut off by the cap shows a fade on its last rows and a 56 by 12 px pill with a down chevron 6 px above its bottom edge while rows remain below (guide rule 8). The card is built once with two children, `.fx-menu-list` (the rows, which scrolls) and `.fx-menu-more` (the pill, `aria-hidden`, no pointer events), so the mask goes on the list and the rows fade into the card's own background; a mask on the card would fade its border and shadow too. `open()` fills the list, not the card, and `max-height` stays on the card. `showMore(true)` runs while the card is still hidden, with `no-fade` on for one style read, so the hint is in place on the first painted frame and never fades in on opening; the list's `scroll` runs `showMore()`, so the hint leaves in 160 ms at the last row and comes back over 490 ms (the timing belongs to the state being entered). `--fx-menu-more` is a registered `@property` so the mask can animate. The pill uses the card's own tokens, `--bar` and `--edge-strong`, and `--ink-soft` for the chevron. Reduced motion shows and hides with no fade. Nothing outside `menubar.ts` reads the card's children or `scrollTop`. form.ext has no right-click or other point-anchored menu (searched `contextmenu`, `openAt(`, `place(`, `popover`, `role="menu"` under `src/`): the dock's `.ft-dock-menu` is a CSS-placed panel inside the shared module `src/dock/`, which is never edited here, and the palette is a dialog, so section 3b of the guide has nothing to change.
+
+Removed from `open()`, the rows now go into the list:
+
+```ts
+    pop.innerHTML = def.items.map(entry).join('');
+```
+
+```ts
+    pop.scrollTop = 0;
+```
+
+Removed from `.fx-menu`, the list scrolls instead of the card:
+
+```css
+  overflow-y: auto;
+  overscroll-behavior: contain;
+```

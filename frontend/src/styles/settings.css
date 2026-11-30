@@ -7,10 +7,17 @@
   border-radius: var(--radius-lg);
   background: var(--bar);
   box-shadow: var(--shadow-lg);
-  overflow-y: auto;
-  overscroll-behavior: contain;
 }
 .fx-menu[hidden] { display: none; }
+@property --fx-menu-more { syntax: '<number>'; inherits: false; initial-value: 0; }
+.fx-menu:not([hidden]) { display: flex; flex-direction: column; overflow: hidden; }
+.fx-menu-list { flex: 1 1 auto; min-height: 0; overflow-y: auto; overscroll-behavior: contain; --fx-menu-more: 0; -webkit-mask-image: linear-gradient(to bottom, #000 calc(100% - min(88px, 40%)), rgb(0 0 0 / calc(1 - var(--fx-menu-more))) calc(100% - min(22px, 10%))); mask-image: linear-gradient(to bottom, #000 calc(100% - min(88px, 40%)), rgb(0 0 0 / calc(1 - var(--fx-menu-more))) calc(100% - min(22px, 10%))); transition: --fx-menu-more 160ms ease-out; }
+.fx-menu-more { position: absolute; left: 50%; bottom: 6px; width: 56px; height: 12px; margin-left: -28px; display: flex; align-items: center; justify-content: center; border: 1px solid var(--edge-strong); border-radius: var(--radius-pill); background: var(--bar); color: var(--ink-soft); pointer-events: none; opacity: 0; transition: opacity 160ms ease-out; }
+.fx-menu-more svg { width: 12px; height: 8px; }
+.fx-menu.has-more > .fx-menu-list { --fx-menu-more: 1; scroll-padding-block-end: min(88px, 40%); transition-duration: 490ms; }
+.fx-menu.has-more > .fx-menu-more { opacity: 1; transition-duration: 490ms; }
+.fx-menu.no-fade > .fx-menu-list, .fx-menu.no-fade > .fx-menu-more { transition: none; }
+@media (prefers-reduced-motion: reduce) { .fx-menu-list, .fx-menu-more { transition: none; } }
 .fx-menu button { display: flex; align-items: center; justify-content: space-between; gap: var(--sp-4); width: 100%; height: var(--ctl-md); padding: 0 var(--sp-3); border: 0; border-radius: var(--radius); background: transparent; color: var(--ink); font: inherit; font-size: var(--fs-13); text-align: left; cursor: pointer; }
 .fx-menu button:hover { background: var(--accent-color); color: var(--text-on-accent); }
 .fx-menu kbd { color: var(--ink-faint); font: inherit; font-size: var(--fs-12); }
