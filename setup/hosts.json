@@ -62,7 +62,7 @@
     {
       "id": "formmcp",
       "app": "formMCP",
-      "name": "formMCP",
+      "name": "FormMCP",
       "repo": "formMCP",
       "repository": "nodemode-dev/formMCP",
       "licence": "GPL-3.0-only",
@@ -114,7 +114,7 @@
     {
       "id": "formskills",
       "app": "formskills",
-      "name": "formskills",
+      "name": "FormSkills",
       "repo": "formskills",
       "repository": "nodemode-dev/formskills",
       "licence": "GPL-3.0-only",
