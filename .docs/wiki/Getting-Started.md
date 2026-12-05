@@ -22,7 +22,7 @@ Node 20.19+ and Python 3.12. The desktop app also needs Rust and the Tauri 2 too
 3. **Check** (F7): what the contract, the sandbox or a host would refuse, at its file and line. Clicking a problem opens Edit there.
 4. **Run in App** (F5): FormCut lists the extension under Extensions as a Development extension and reloads it on every save.
 5. **Package**: the deterministic `beat-board-0.1.0.formpkg`, its SHA-256, a reproducibility check, and a signature with your publisher key.
-6. **Publish**: the index entry and submission folder for formai.studio, and Send to FormPortal.
+6. **Publish**: the index entry and submission folder for formai.tools, and Send to FormPortal.
 
 Mod+K lists every command. Mod is Cmd on macOS and Ctrl elsewhere.
 

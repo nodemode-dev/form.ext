@@ -19,7 +19,7 @@ Builds live in `builds/<project>/<sha256>/` with a `build.json` record.
 
 ## Publish
 
-Prepare Submission builds (if needed), signs with the default publisher key and writes `submissions/<id>-<version>/`: the `.formpkg`, `entry.json`, a one-package `extensions.json` checked against the contract's `extensions.schema.json`, the publisher entry, a `README.md` for the reviewer and `submission.json`. The package address defaults to `https://formai.studio/extensions/packages/<id>-<version>.formpkg`.
+Prepare Submission builds (if needed), signs with the default publisher key and writes `submissions/<id>-<version>/`: the `.formpkg`, `entry.json`, a one-package `extensions.json` checked against the contract's `extensions.schema.json`, the publisher entry, a `README.md` for the reviewer and `submission.json`. The package address defaults to `https://formai.tools/extensions/packages/<id>-<version>.formpkg`.
 
 Send to FormPortal installs the package with `formportal cli extension-install --path <package>` when FormPortal's command line is found, otherwise opens it with FormPortal or the system's handler for `.formpkg`. FormPortal's own checks and signature policy apply.
 

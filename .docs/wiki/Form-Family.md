@@ -7,7 +7,7 @@ Extensions move through four places, each with one job:
 | form.ext | makes, previews, checks, packages, signs and publishes extensions |
 | FormPortal | installs them (from the catalogue or a `.formpkg`), writes each app's `enabled.json`, and manages permissions and updates |
 | the twelve host apps | load them in a sandboxed frame, show the Extensions menu and panel, ask for consent, and offer them to agents |
-| formai.studio | lists them in the extensions index and serves the packages |
+| formai.tools | lists them in the extensions index and serves the packages |
 
 ## form.ext and the apps
 
@@ -17,9 +17,9 @@ Run in App is the development path: form.ext writes `extensions/<product>/dev.js
 
 Send to FormPortal hands it a built package (through `formportal cli extension-install --path`, or by opening the file). FormPortal checks it as it checks any package from a file, and installs it for its app. Manage in FormPortal opens `formai://extensions?product=<product>`.
 
-## form.ext and formai.studio
+## form.ext and formai.tools
 
-Publish writes a submission folder with the package, its index entry (`formai-extensions`, format 1, checked against the contract's schema), the publisher's public key and a README for the reviewer. The site's extensions index takes the entry; the package goes to `https://formai.studio/extensions/packages/<id>-<version>.formpkg`.
+Publish writes a submission folder with the package, its index entry (`formai-extensions`, format 1, checked against the contract's schema), the publisher's public key and a README for the reviewer. The site's extensions index takes the entry; the package goes to `https://formai.tools/extensions/packages/<id>-<version>.formpkg`.
 
 ## form.ext, formMCP and FormSkills
 
