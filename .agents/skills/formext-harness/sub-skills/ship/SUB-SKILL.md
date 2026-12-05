@@ -1,6 +1,6 @@
 ---
 name: ship
-description: "Shipping a Form extension from form.ext: Run in App through FormPortal's dev.json, the installed apps, deterministic .formpkg packages and the reproducibility check, Ed25519 publisher keys, signing and verifying builds, formai-extensions index entries, the formai.studio submission folder, sending a package to FormPortal to install, and submitting to form.ext-registry (form.ext's own registry copy, its tools/check.py, whether git and gh are ready, opening the pull request). Use when the person wants the extension loaded in the real app, packaged, signed, published, installed or registered."
+description: "Shipping a Form extension from form.ext: Run in App through FormPortal's dev.json, the installed apps, deterministic .formpkg packages and the reproducibility check, Ed25519 publisher keys, signing and verifying builds, formai-extensions index entries, the formai.tools submission folder, sending a package to FormPortal to install, and submitting to form.ext-registry (form.ext's own registry copy, its tools/check.py, whether git and gh are ready, opening the pull request). Use when the person wants the extension loaded in the real app, packaged, signed, published, installed or registered."
 ---
 
 # ship
@@ -20,7 +20,7 @@ description: "Shipping a Form extension from form.ext: Run in App through FormPo
 
 - `keys` lists the publisher keys in form.ext's data folder; `keys {action: "create", id, name, url?, passphrase?}` makes an Ed25519 key; `keys {action: "export", id}` gives the public part and fingerprint for the index's `publishers`. Never export or show a private key.
 - `sign {id, key, sha?, passphrase?}` signs a build (the latest when `sha` is left out; a unique prefix is enough) and verifies the signature. `verify {id, sha?}` checks every signature again.
-- `entry {id, sha?, url?, publisher?}` is the `formai-extensions` index entry, with the signature when signed. The default URL is the build's formai.studio address.
+- `entry {id, sha?, url?, publisher?}` is the `formai-extensions` index entry, with the signature when signed. The default URL is the build's formai.tools address.
 
 ## Publish
 
