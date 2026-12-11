@@ -35,6 +35,8 @@
     else if (older) mode = 'dark';
     if (tint && /^#[0-9a-f]{6}$/i.test(tint)) accent = tint;
     else if (older) accent = '#f97316';
+    if (!saved) localStorage.setItem('formext.theme', mode);
+    if (!tint) localStorage.setItem('formext.accent', accent);
   } catch (e) {}
   var root = document.documentElement;
   root.setAttribute('data-theme', mode);
