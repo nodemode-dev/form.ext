@@ -8,6 +8,7 @@ mod reveal;
 #[cfg(target_os = "linux")]
 mod system_wayland;
 mod traffic_lights;
+mod ui_scale;
 #[cfg(windows)]
 mod win_job;
 
@@ -142,6 +143,7 @@ fn open_main(handle: &tauri::AppHandle, url: &str, key: Option<&str>) -> bool {
     let built = built.title_bar_style(tauri::TitleBarStyle::Overlay).hidden_title(true);
     let built = built
         .on_page_load(|window, payload| {
+            ui_scale::apply(window.as_ref());
             if matches!(payload.event(), tauri::webview::PageLoadEvent::Finished) {
                 traffic_lights::place(&window.as_ref().window());
             }
@@ -301,7 +303,7 @@ fn main() {
                 traffic_lights::place(window);
             }
         })
-        .invoke_handler(tauri::generate_handler![reveal::app_ready, engine_url, traffic_lights::set_window_title, desktop_entry_status, desktop_entry_set])
+        .invoke_handler(tauri::generate_handler![reveal::app_ready, engine_url, traffic_lights::set_window_title, desktop_entry_status, desktop_entry_set, ui_scale::ui_scale_get, ui_scale::ui_scale_set])
         .setup(|app| {
             let handle = app.handle().clone();
             #[cfg(target_os = "linux")]

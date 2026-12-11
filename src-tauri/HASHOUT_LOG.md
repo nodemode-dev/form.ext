@@ -32,6 +32,12 @@ src-tauri/
 
 The family's `system_wayland.rs` (FormVis 2.10.1) with this app's names: `FORMEXT_BUNDLED_WAYLAND=1` keeps the AppImage's own libwayland copies, and the one message starts with `form.ext:`. `main()` calls `use_system_wayland()` on Linux right after `packaged::command_line()` (the `formext cli` and `formext mcp` start that exits) and before `reveal::mark_launch()`, so the restart with the system's copies in `LD_PRELOAD` happens before anything else and the splash timing counts from the process that stays. It does nothing outside an AppImage, so deb, rpm and Flatpak are not affected. Not run on a real Wayland desktop here.
 
+## Interface size is the window's page zoom {#ui-scale}
+- refers-to: src/ui_scale.rs · src/main.rs :: open_main on_page_load, invoke_handler · build.rs · capabilities/default.json · ../frontend/src/shell/ui-scale.ts
+- logged: v0.14.0 · 2026-12-11
+
+The family's `ui_scale.rs`, unchanged: the scale is `ui-scale.json` in the app's config folder, clamped to 50 to 200 %, and `apply` sets it as the main web view's zoom from `on_page_load` (before the existing traffic-light step, on every load event), so the page never paints at 100 % first and text stays sharp. `ui_scale_get` and `ui_scale_set` are registered, in the build manifest, and allowed with `core:webview:allow-set-webview-zoom` in the default capability. The splash keeps 100 %.
+
 ## The AppImage adds itself to the applications menu {#desktop-entry}
 - refers-to: src/desktop_entry.rs · src/main.rs :: DESKTOP, desktop_entry_status, desktop_entry_set · build.rs · capabilities/default.json · Cargo.toml · ../frontend/src/shell/desktop-entry.ts
 - logged: v0.14.0 · 2026-12-11
