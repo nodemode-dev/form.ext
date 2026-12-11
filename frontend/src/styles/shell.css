@@ -228,6 +228,7 @@
 .fx-toast { --hue-line: color-mix(in srgb, var(--hue-ext) 80%, transparent); }
 .fx-toast > svg, .fx-toast .close { display: none; }
 .fx-toast .msg { flex: 1; min-width: 0; overflow-wrap: anywhere; white-space: pre-wrap; }
+.fx-toast .act { flex: none; }
 .fx-toast.warning { --hue-line: var(--warning); color: var(--warning); }
 .fx-toast.error { --hue-line: var(--error); color: var(--error); }
 .fx-toast.leaving { opacity: 0; transition: opacity var(--dur) var(--ease-out); }

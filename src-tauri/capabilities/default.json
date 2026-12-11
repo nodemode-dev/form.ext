@@ -17,6 +17,8 @@
     "dialog:allow-ask",
     "allow-app-ready",
     "allow-engine-url",
-    "allow-set-window-title"
+    "allow-set-window-title",
+    "allow-desktop-entry-status",
+    "allow-desktop-entry-set"
   ]
 }

@@ -10,7 +10,12 @@ export function mountToasts(el: HTMLElement): void {
   host = el;
 }
 
-export function notify(message: string, level: Level = 'info'): void {
+export interface ToastAction {
+  label: string;
+  run: () => void;
+}
+
+export function notify(message: string, level: Level = 'info', action?: ToastAction): void {
   write('form.ext', message, level);
   if (!host) {
     console.log(`[${level}] ${message}`);
@@ -25,10 +30,18 @@ export function notify(message: string, level: Level = 'info'): void {
     el.classList.add('leaving');
     window.setTimeout(() => el.remove(), 240);
   };
+  if (action) {
+    const act = document.createElement('button');
+    act.type = 'button';
+    act.className = 'btn sm act';
+    act.textContent = action.label;
+    act.addEventListener('click', () => action.run());
+    el.querySelector('.msg')!.after(act);
+  }
   el.addEventListener('click', dismiss);
   host.prepend(el);
   while (host.children.length > MAX) host.lastElementChild!.remove();
-  const ttl = level === 'error' ? 8000 : level === 'warning' ? 6000 : 3800;
+  const ttl = action ? 15000 : level === 'error' ? 8000 : level === 'warning' ? 6000 : 3800;
   let timer = window.setTimeout(dismiss, ttl);
   el.addEventListener('mouseenter', () => clearTimeout(timer));
   el.addEventListener('mouseleave', () => {

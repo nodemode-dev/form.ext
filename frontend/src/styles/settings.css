@@ -73,6 +73,7 @@
 .pf-sec.is-folded .pf-chev { rotate: -90deg; }
 .pf-secbody { display: flex; flex-direction: column; gap: 10px; padding: 0 14px 14px; }
 .pf-sec.is-folded .pf-secbody { display: none; }
+.pf-group[hidden] { display: none; }
 .pf-group { display: flex; flex-direction: column; gap: var(--sp-3); min-width: 0; padding: var(--sp-3) 14px 14px; border-radius: 10px; background: color-mix(in srgb, var(--raise) 55%, var(--bar)); box-shadow: var(--shadow-sm); }
 .pf-label { margin: 0; color: var(--accent-color); font-size: var(--fs-11); font-weight: 600; letter-spacing: 0.07em; text-transform: uppercase; }
 .pf-row { display: grid; grid-template-columns: minmax(0, 1fr) minmax(150px, 46%); align-items: center; column-gap: var(--sp-3); padding: var(--sp-1) 0; color: var(--ink-soft); font-size: var(--fs-12); }

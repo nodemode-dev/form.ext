@@ -32,6 +32,12 @@ src-tauri/
 
 The family's `system_wayland.rs` (FormVis 2.10.1) with this app's names: `FORMEXT_BUNDLED_WAYLAND=1` keeps the AppImage's own libwayland copies, and the one message starts with `form.ext:`. `main()` calls `use_system_wayland()` on Linux right after `packaged::command_line()` (the `formext cli` and `formext mcp` start that exits) and before `reveal::mark_launch()`, so the restart with the system's copies in `LD_PRELOAD` happens before anything else and the splash timing counts from the process that stays. It does nothing outside an AppImage, so deb, rpm and Flatpak are not affected. Not run on a real Wayland desktop here.
 
+## The AppImage adds itself to the applications menu {#desktop-entry}
+- refers-to: src/desktop_entry.rs · src/main.rs :: DESKTOP, desktop_entry_status, desktop_entry_set · build.rs · capabilities/default.json · Cargo.toml · ../frontend/src/shell/desktop-entry.ts
+- logged: v0.14.0 · 2026-12-11
+
+The family's `desktop_entry.rs`, unchanged. `DESKTOP` is `ai.nodemode.formext`, form.ext, the catalogue summary and `Development;`. On Linux `setup` manages `DesktopEntry` and calls `sync` first (the Wayland restart has already happened in `main`); `desktop_entry_status` and `desktop_entry_set(on)` are registered, in the build manifest and allowed in the default capability. Elsewhere the same two commands answer `{ outcome: none, appimage: false, enabled: false, path: "" }`. `serde` (derive) is named in Cargo.toml for the module's `Serialize`; it was already in the lock through Tauri. The window side is in `frontend/HASHOUT_LOG.md#desktop-entry`.
+
 ## The Windows installer stops the engine first {#nsis-stop}
 - refers-to: windows/hooks.nsh · tauri.conf.json :: bundle.windows.nsis.installerHooks
 - logged: v0.14.0 · 2026-12-11

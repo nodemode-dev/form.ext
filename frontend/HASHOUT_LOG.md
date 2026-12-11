@@ -183,6 +183,14 @@ form.ext keeps its own palette and its three themes, and every token name of For
 
 Checked: the browser demo built from the tip before and after, opened from `file://` at 1440 by 900 in Studio Dark, light and AMOLED Black on Home, the Studio with Golden Hour and Docs: the resolved value of all 344 names on the root was dumped in each theme; the 244 that resolved before are unchanged and the 100 new ones resolve. In the first run the nine screenshots were the same bytes; in two more runs eight were, and the AMOLED Studio differed in 379 pixels, the bracket highlight of CodeMirror's first and last line, which the same build without the change also drew in its first run (its timing, not a token).
 
+## The applications menu notice and setting {#desktop-entry}
+
+- refers-to: src/shell/desktop-entry.ts · src/shell/toast.ts · src/shell/shell.ts :: revealed · src/shell/settings.ts · src/styles/shell.css · src/styles/settings.css · ../src-tauri/HASHOUT_LOG.md#desktop-entry
+- kind: decision
+- logged: v0.14.0 · 2026-12-11
+
+In the desktop app, once the window is revealed, `checkDesktopEntry` asks `desktop_entry_status`; when the outcome is `added` (only the first start of an AppImage, or after the setting is turned back on) the app's own toast says "form.ext was added to your applications menu. You can remove it now or turn this off at any time in Settings." with a Remove button that calls `desktop_entry_set(false)`. `notify` takes an optional action for this: one button after the message, and the toast stays 15 s. Preferences, Interface has a group "Desktop app" with the switch "Add to the applications menu (AppImage)"; the group carries `data-when="__appimage"`, so outside an AppImage it is hidden from the first paint and never appears. The switch reads and writes the shell's state, not `settings.json`. form.ext's window has no translation tables, so the sentences are English only, like every other sentence in it.
+
 ## The shared panel at module 2.3.1 {#panel-231}
 
 - refers-to: src/dock/ · ../setup/agents.py · ../tests/test_dock_module.py · ../agents/manifest.json

@@ -1,5 +1,6 @@
 import { api, errorMessage } from './api';
 import { esc } from './dom';
+import { desktopEntry, setDesktopEntry } from './desktop-entry';
 import { emit } from './events';
 import { icon } from './icons';
 import { HOSTS } from './products';
@@ -26,6 +27,7 @@ type Row =
 interface Group {
   label: string;
   rows: Row[];
+  when?: string;
 }
 
 interface Section {
@@ -71,6 +73,13 @@ const SECTIONS: Section[] = [
         rows: [
           { kind: 'themes' },
           { kind: 'note', html: 'Studio Dark, warm light paper or AMOLED Black (true black for OLED screens), for the whole window. The command Toggle Light and Dark Theme has the shortcut <code>Mod+Shift+L</code>. The simulated app in Preview has its own theme.' },
+        ],
+      },
+      {
+        label: 'Desktop app',
+        when: '__appimage',
+        rows: [
+          { kind: 'toggle', label: 'Add to the applications menu (AppImage)', path: '__desktop' },
         ],
       },
     ],
@@ -187,6 +196,8 @@ let loaded = false;
 
 function getPath(path: string): any {
   if (path === '__mcp') return './formext mcp';
+  if (path === '__desktop') return desktopEntry.enabled;
+  if (path === '__appimage') return desktopEntry.appimage;
   return path.split('.').reduce<any>((o, k) => (o == null ? undefined : o[k]), state);
 }
 
@@ -305,7 +316,7 @@ function build(): void {
   const sections = SECTIONS.map(
     (s) =>
       `<section class="pf-sec" data-section="${s.id}" role="tabpanel"><button class="pf-sechead" type="button" aria-expanded="true"><span class="pf-secicon">${icon(s.icon, 16)}</span><span class="pf-seclabel">${s.id}</span><span class="pf-chev">${icon('chevron-down', 16)}</span></button><div class="pf-secbody">${s.groups
-        .map((g) => `<section class="pf-group"><h3 class="pf-label">${esc(g.label)}</h3>${g.rows.map((r) => rowHtml(r, String(n++))).join('')}</section>`)
+        .map((g) => `<section class="pf-group"${g.when ? ` data-when="${esc(g.when)}" hidden` : ''}><h3 class="pf-label">${esc(g.label)}</h3>${g.rows.map((r) => rowHtml(r, String(n++))).join('')}</section>`)
         .join('')}</div></section>`,
   ).join('');
   const tabs = SECTIONS.map((s) => `<button class="pf-tab" type="button" role="tab" data-section="${s.id}" title="${s.id}"><span class="pf-tabicon">${icon(s.icon, 18)}</span><span class="pf-tablabel">${s.id}</span></button>`).join('');
@@ -376,6 +387,10 @@ function onInput(t: HTMLInputElement): void {
   const path = t.dataset?.path;
   if (!path) return;
   let value: unknown = t.value;
+  if (path === '__desktop') {
+    void setDesktopEntry(t.checked);
+    return;
+  }
   if (t.type === 'checkbox') value = t.checked;
   else if (t.type === 'range') {
     value = Number(t.value);

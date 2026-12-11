@@ -12,6 +12,7 @@ import { productName, appArt } from './products';
 import { storage } from './storage';
 import { VERSION } from './version';
 import { openSettings, settingsOpen, loadSettings } from './settings';
+import { checkDesktopEntry } from './desktop-entry';
 import { mountMenubar } from './menubar';
 import { buildNativeMenus, wantsNativeMenus } from './native-menu';
 import { registerDemos, closeDemo } from '../demo/commands';
@@ -322,6 +323,7 @@ function revealed(): void {
   if (w.__TAURI_INTERNALS__) {
     requestAnimationFrame(() => {
       import('@tauri-apps/api/core').then((m) => m.invoke('app_ready')).catch(() => undefined);
+      void checkDesktopEntry();
     });
   }
 }
