@@ -78,7 +78,11 @@ def workroot() -> Path:
 
 def login_shell() -> list[str]:
     if os.name == "nt":
-        return [os.environ.get("COMSPEC", "cmd.exe")]
+        given = (os.environ.get("COMSPEC") or "").strip().strip('"')
+        for found in (given, shutil.which("cmd.exe"), shutil.which("powershell.exe")):
+            if found and os.path.isfile(found):
+                return [found]
+        return ["cmd.exe"]
     shell = os.environ.get("SHELL") or shutil.which("bash") or "/bin/sh"
     return [shell, "-l"]
 
