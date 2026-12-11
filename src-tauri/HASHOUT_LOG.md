@@ -26,6 +26,12 @@ src-tauri/
 
 ---
 
+## The Windows installer stops the engine first {#nsis-stop}
+- refers-to: windows/hooks.nsh · tauri.conf.json :: bundle.windows.nsis.installerHooks
+- logged: v0.14.0 · 2026-12-11
+
+An update or uninstall while form.ext, or an engine it left behind, was running could not replace `formext-engine.exe` and stopped with an error. `windows/hooks.nsh` runs `"$SYSDIR\taskkill.exe" /F /T /IM formext-engine.exe` (the sidecar's installed name) in `NSIS_HOOK_PREINSTALL` and `NSIS_HOOK_PREUNINSTALL`, pops its result whether or not an engine was running, and waits 800 ms for Windows to let go of the file. As in formpdf. Not run on Windows here.
+
 ## Splash parity with the family {#splash}
 - refers-to: src/reveal.rs · frontend/public/splash.html · tauri.conf.json :: app.windows[splash]
 - kind: decision
