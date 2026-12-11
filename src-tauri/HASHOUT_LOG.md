@@ -26,6 +26,12 @@ src-tauri/
 
 ---
 
+## The AppImage uses the system's Wayland libraries {#wayland}
+- refers-to: src/system_wayland.rs · src/main.rs :: main
+- logged: v0.14.0 · 2026-12-11
+
+The family's `system_wayland.rs` (FormVis 2.10.1) with this app's names: `FORMEXT_BUNDLED_WAYLAND=1` keeps the AppImage's own libwayland copies, and the one message starts with `form.ext:`. `main()` calls `use_system_wayland()` on Linux right after `packaged::command_line()` (the `formext cli` and `formext mcp` start that exits) and before `reveal::mark_launch()`, so the restart with the system's copies in `LD_PRELOAD` happens before anything else and the splash timing counts from the process that stays. It does nothing outside an AppImage, so deb, rpm and Flatpak are not affected. Not run on a real Wayland desktop here.
+
 ## The Windows installer stops the engine first {#nsis-stop}
 - refers-to: windows/hooks.nsh · tauri.conf.json :: bundle.windows.nsis.installerHooks
 - logged: v0.14.0 · 2026-12-11
