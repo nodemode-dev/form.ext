@@ -183,6 +183,14 @@ form.ext keeps its own palette and its three themes, and every token name of For
 
 Checked: the browser demo built from the tip before and after, opened from `file://` at 1440 by 900 in Studio Dark, light and AMOLED Black on Home, the Studio with Golden Hour and Docs: the resolved value of all 344 names on the root was dumped in each theme; the 244 that resolved before are unchanged and the 100 new ones resolve. In the first run the nine screenshots were the same bytes; in two more runs eight were, and the AMOLED Studio differed in 379 pixels, the bracket highlight of CodeMirror's first and last line, which the same build without the change also drew in its first run (its timing, not a token).
 
+## Home side panel and About {#home-about}
+
+- refers-to: src/shell/shell.ts :: side brand · src/shell/settings.ts :: About
+- kind: decision
+- logged: v0.14.0 · 2026-12-11
+
+The start layout's side panel already opens with the family header FormDeck has: the form.ext mark (`appArt('formext')`), the name and "by nodemode.ai", so it is unchanged. The About dialog already says the version from `version.ts`; Preferences, About now starts with "form.ext [version] by nodemode.ai." from the same constant.
+
 ## Interface size {#ui-scale}
 
 - refers-to: src/shell/ui-scale.ts · src/main.ts · src/shell/shell.ts :: registerBuiltins, boot · src/shell/menus.ts · src/shell/settings.ts :: scale row · src/styles/settings.css · ../src-tauri/HASHOUT_LOG.md#ui-scale

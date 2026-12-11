@@ -8,6 +8,7 @@ import { storage } from './storage';
 import { ACCENTS, theme } from './theme';
 import { THEMES } from './themes';
 import { readScale, setScale, UI_SCALE_EVENT, UI_SCALE_PRESETS } from './ui-scale';
+import { VERSION } from './version';
 import { notify } from './toast';
 
 type Json = Record<string, any>;
@@ -193,6 +194,7 @@ const SECTIONS: Section[] = [
       {
         label: 'Licences and notices',
         rows: [
+          { kind: 'note', html: `form.ext ${esc(VERSION)} by nodemode.ai.` },
           { kind: 'note', html: 'form.ext is licensed under the GPL-3.0-only. The Form Extension Contract kit, the SDK and the starters are Apache-2.0, so the extensions you make are yours to license. NOTICE.md lists every component that ships and why; the full licence text of each is below and in THIRD-PARTY-NOTICES.txt beside the app.' },
           { kind: 'notices' },
         ],
