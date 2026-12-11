@@ -2,6 +2,12 @@
 
 The living log of the form.ext engine. Read it before editing `backend/`. Core files belong to the engine module; module routers and services (`routers/<module>.py`, `services/<module>.py`) keep their own notes in their own HASHOUT logs.
 
+## Unreleased: the family sprint, Grok, Install buttons and Windows starts {#form-suite}
+
+- refers-to: app/services/agent_lookup.py; ../setup/agents.py; ../tests/test_agent_start.py; ../tests/test_agent_manifest.py
+- `agent_lookup.py` is the shared 1.2.0 copy, byte for byte; `LOOKUP_HASHES` keeps every older hash and adds 1.2.0. New in it: Grok (`grok`, `~/.grok/bin`, `%USERPROFILE%\.grok\bin`, `%LOCALAPPDATA%\Programs\grok`), Cursor's Windows install line, `install_argv` (PowerShell on Windows, the login shell elsewhere) and `short_name`: through `cmd.exe` a refused start is tried again with every spaced word given by its 8.3 name. It imports `ctypes` for that, so the finder's import list in the manifest test names it.
+- The test for a spaced script path with a second spaced or empty word expects the refusal only where Windows gives no short name, and the start with the short name otherwise; it passes on Linux and with short names stood in.
+
 ## Unreleased: one Windows launcher, the shared finder 1.1.0, and the licence texts {#one-launcher}
 
 - refers-to: app/services/agent_lookup.py; app/services/claude_code.py; app/services/agent_programs.py; app/services/paths.py; app/routers/notices.py; ../setup/agents.py; ../setup/notices.py; ../setup/notices_python.py; ../setup/notices_crates.py; ../setup/freeze_backend; ../tests/test_agent_start.py; ../tests/test_notices.py

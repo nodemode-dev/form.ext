@@ -66,7 +66,7 @@ class SharedFinder(unittest.TestCase):
 
     def test_the_shared_finder_imports_nothing_from_the_app(self):
         imports = set(re.findall(r"^\s*(?:from|import)\s+([\w.]+)", (ROOT / self.LOOKUP).read_text(encoding="utf-8"), re.M))
-        self.assertEqual(imports, {"__future__", "dataclasses", "os", "pathlib", "re", "shutil", "signal", "subprocess", "sys", "threading", "time", "winreg"})
+        self.assertEqual(imports, {"__future__", "ctypes", "dataclasses", "os", "pathlib", "re", "shutil", "signal", "subprocess", "sys", "threading", "time", "winreg"})
 
 
 if __name__ == "__main__":
