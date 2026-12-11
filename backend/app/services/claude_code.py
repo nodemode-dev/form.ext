@@ -12,6 +12,7 @@ import subprocess
 import sys
 import threading
 import time
+from pathlib import Path
 
 from app.cli import allowed_tools
 from app.services import agent_lookup, agents, consent, paths, sources, terminal
@@ -29,6 +30,9 @@ MISSING = f"Claude Code is not installed. Install it with: {INSTALL}"
 PERMISSION_WAIT = 600
 TAB_SERVER = "formext_tab"
 LOG_KEEP = 3000
+BESIDE = (".formext", "tab")
+PASTE = ("\x1b[200~", "\x1b[201~")
+FILES: dict[str, list[Path]] = {}
 _cache: dict = {"at": 0.0, "value": None}
 
 
@@ -128,6 +132,69 @@ def tab_config(port: int) -> tuple[str, str]:
         f.write(json.dumps({"mcpServers": servers}))
     consent.open_tab(token, str(path))
     return token, str(path)
+
+
+def _private_file(path: Path, text: str) -> Path:
+    fd = os.open(path, os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o600)
+    with os.fdopen(fd, "w", encoding="utf-8") as f:
+        f.write(text)
+    return path
+
+
+def note_file(token: str, text: str) -> str:
+    folder = paths.home() / "AgentTokens"
+    folder.mkdir(mode=0o700, parents=True, exist_ok=True)
+    path = _private_file(folder / f"note-{secrets.token_hex(8)}.txt", text)
+    FILES.setdefault(token, []).append(path)
+    return str(path)
+
+
+def spaced(word: str) -> bool:
+    return any(c in word for c in " \t")
+
+
+def beside(folder: str, token: str, *files: str) -> list[str]:
+    home = Path(folder).joinpath(*BESIDE)
+    home.mkdir(mode=0o700, parents=True, exist_ok=True)
+    out = []
+    for file in files:
+        copy = _private_file(home / f"{secrets.token_hex(8)}{Path(file).suffix}", Path(file).read_text(encoding="utf-8"))
+        FILES.setdefault(token, []).append(copy)
+        out.append(os.path.join(*BESIDE, copy.name))
+    return out
+
+
+def windows_words(path: str, mcp_file: str, token: str, folder: str, text: str) -> tuple[str, str, str]:
+    note_path = note_file(token, text)
+    path, mcp_file, note_path = agent_lookup.short_name(path), agent_lookup.short_name(mcp_file), agent_lookup.short_name(note_path)
+    if spaced(mcp_file) or spaced(note_path):
+        mcp_file, note_path = beside(folder, token, mcp_file, note_path)
+    return path, mcp_file, note_path
+
+
+def release(token: str | None) -> None:
+    consent.close_tab(token)
+    for gone in FILES.pop(token, []) if token else []:
+        try:
+            gone.unlink()
+            if gone.parent.name == BESIDE[-1] and gone.parent.parent.name == BESIDE[0]:
+                gone.parent.rmdir()
+        except OSError:
+            pass
+
+
+def type_when_ready(session: terminal.Session, text: str, limit: float = 45.0) -> None:
+    def wait() -> None:
+        started, seen, still = time.time(), "", 0.0
+        while session.alive and time.time() - started < limit:
+            time.sleep(0.3)
+            now = session.scrollback()[-2000:]
+            still = still + 0.3 if now and now == seen else 0.0
+            seen = now
+            if still >= 1.5:
+                terminal.write(session.id, PASTE[0] + text + PASTE[1] + "\r")
+                return
+    threading.Thread(target=wait, name=f"first-message-{session.id}", daemon=True).start()
 
 
 def extra_dirs(project: str | None = None) -> list[str]:
@@ -343,6 +410,25 @@ def _drain(proc: subprocess.Popen, gen: int) -> None:
         del AGENT.stderr_tail[:-20]
 
 
+def chat_argv(path: str, mcp_file: str, folder: str, project: str | None, mode: str, env: dict, note_path: str | None = None) -> list[str]:
+    told = ["--append-system-prompt-file", note_path] if note_path else ["--append-system-prompt", note(folder, project)]
+    args = [path, "-p", "--input-format", "stream-json", "--output-format", "stream-json", "--verbose", "--include-partial-messages",
+            "--permission-prompt-tool", "stdio", "--permission-mode", MODES[mode], *told, "--mcp-config", mcp_file, *extra_dirs(project)]
+    if AGENT.session:
+        args += ["--resume", AGENT.session]
+    return agent_lookup.start_argv(args, env)
+
+
+def chat_launch(path: str, mcp_file: str, folder: str, project: str | None, mode: str, token: str, env: dict) -> list[str]:
+    try:
+        return chat_argv(path, mcp_file, folder, project, mode, env)
+    except agent_lookup.CommandLineRefused:
+        if not agent_lookup.windows():
+            raise
+    path, mcp_file, note_path = windows_words(path, mcp_file, token, folder, note(folder, project))
+    return chat_argv(path, mcp_file, folder, project, mode, env, note_path)
+
+
 def start(mode: str = "ask", fresh: bool = False, port: int | None = None, project: str | None = None) -> dict:
     if mode not in MODES:
         raise ValueError("The mode is ask, auto-edits or plan.")
@@ -362,11 +448,13 @@ def start(mode: str = "ask", fresh: bool = False, port: int | None = None, proje
     AGENT.mode = mode
     AGENT.project = project
     AGENT.token, mcp_file = tab_config(port or 8640)
-    args = [found["path"], "-p", "--input-format", "stream-json", "--output-format", "stream-json", "--verbose", "--include-partial-messages",
-            "--permission-prompt-tool", "stdio", "--permission-mode", MODES[mode], "--append-system-prompt", note(folder, project),
-            "--mcp-config", mcp_file, *extra_dirs(project)]
-    if AGENT.session:
-        args += ["--resume", AGENT.session]
+    env = child_env(found["path"])
+    try:
+        argv = chat_launch(found["path"], mcp_file, folder, project, mode, AGENT.token, env)
+    except OSError as exc:
+        release(AGENT.token)
+        AGENT.token = None
+        raise RuntimeError(f"Claude Code could not start: {exc}")
     AGENT.gen += 1
     gen = AGENT.gen
     AGENT.stderr_tail.clear()
@@ -374,10 +462,9 @@ def start(mode: str = "ask", fresh: bool = False, port: int | None = None, proje
     AGENT.names.clear()
     set_state("starting")
     try:
-        env = child_env(found["path"])
-        proc = subprocess.Popen(agent_lookup.start_argv(args, env), cwd=folder, env=env, stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True, bufsize=1)
+        proc = subprocess.Popen(argv, cwd=folder, env=env, stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True, bufsize=1)
     except OSError as exc:
-        consent.close_tab(AGENT.token)
+        release(AGENT.token)
         AGENT.token = None
         set_state("exited")
         raise RuntimeError(f"Claude Code could not start: {exc}")
@@ -402,7 +489,7 @@ def stop(quiet: bool = False) -> dict:
     proc = AGENT.proc
     AGENT.gen += 1
     AGENT.proc = None
-    consent.close_tab(AGENT.token)
+    release(AGENT.token)
     AGENT.token = None
     for gate in list(AGENT.waiting.values()):
         gate["allow"] = False
@@ -433,13 +520,32 @@ def terminal_env(port: int, path: str | None = None, extra: dict | None = None) 
     return agent_lookup.child_env(path, base=terminal.base_env(port), front=own_front(), extra=own_extra() | (extra or {}), shell_timeout=SHELL_WAIT)
 
 
-def terminal_argv(path: str, mcp_file: str, folder: str, project: str | None, prompt: str | None, resume: str | None) -> list[str]:
-    cmd = [path, "--mcp-config", mcp_file, "--allowedTools", *allowed_tools(TAB_SERVER), "--append-system-prompt", note(folder, project), *extra_dirs(project)]
+def terminal_argv(path: str, mcp_file: str, folder: str, project: str | None, prompt: str | None, resume: str | None, note_path: str | None = None) -> list[str]:
+    told = ["--append-system-prompt-file", note_path] if note_path else ["--append-system-prompt", note(folder, project)]
+    cmd = [path, "--mcp-config", mcp_file, "--allowedTools", *allowed_tools(TAB_SERVER), *told, *extra_dirs(project)]
     if resume:
         cmd += ["--resume", resume]
     if prompt:
         cmd.append(prompt)
     return agent_lookup.start_argv(cmd)
+
+
+def launch(path: str, mcp_file: str, folder: str, project: str | None, prompt: str | None, resume: str | None, token: str) -> tuple[list[str], str | None]:
+    """The tab's words, and a first prompt to type once the tab is ready when it cannot be passed. On Windows, when cmd.exe would
+    refuse the words, the note goes in a private file, every path by its short name, the settings and note beside the folder when
+    a path still has a space, and last the prompt is held back to be typed."""
+    try:
+        return terminal_argv(path, mcp_file, folder, project, prompt, resume), None
+    except agent_lookup.CommandLineRefused:
+        if not agent_lookup.windows():
+            raise
+    path, mcp_file, note_path = windows_words(path, mcp_file, token, folder, note(folder, project))
+    try:
+        return terminal_argv(path, mcp_file, folder, project, prompt, resume, note_path), None
+    except agent_lookup.CommandLineRefused:
+        if not prompt:
+            raise
+    return terminal_argv(path, mcp_file, folder, project, None, resume, note_path), prompt
 
 
 def open_terminal(port: int, prompt: str | None = None, resume: str | None = None, cols: int = 100, rows: int = 30,
@@ -460,9 +566,12 @@ def open_terminal(port: int, prompt: str | None = None, resume: str | None = Non
         title = "Claude Code (from Chat)" if resume else "Claude Code"
         token, mcp_file = tab_config(port)
         try:
-            session = terminal.open_session(folder, cols, rows, title, terminal_argv(path, mcp_file, folder, project, prompt, resume), terminal_env(port, path), "claude")
+            cmd, later = launch(path, mcp_file, folder, project, prompt, resume, token)
+            session = terminal.open_session(folder, cols, rows, title, cmd, terminal_env(port, path), "claude")
         except BaseException:
-            consent.close_tab(token)
+            release(token)
             raise
-        session.on_close.append(lambda: consent.close_tab(token))
+        session.on_close.append(lambda: release(token))
+        if later:
+            type_when_ready(session, later)
         return session.describe()
