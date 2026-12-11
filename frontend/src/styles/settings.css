@@ -83,6 +83,7 @@
 .pf-in.ro { color: var(--ink-soft); background: transparent; }
 .pf-in::placeholder { color: var(--ink-faint); }
 .pf-selwrap { position: relative; display: block; }
+.pf-scale { display: grid; grid-template-columns: minmax(0, 1fr) 64px; gap: var(--sp-2); }
 .pf-selwrap select { appearance: none; padding-right: var(--sp-5); }
 .pf-selwrap svg { position: absolute; right: var(--sp-2); top: 50%; translate: 0 -50%; color: var(--ink-soft); pointer-events: none; }
 .pf-tg { grid-template-columns: minmax(0, 1fr) auto; cursor: pointer; }

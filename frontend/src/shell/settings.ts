@@ -7,6 +7,7 @@ import { HOSTS } from './products';
 import { storage } from './storage';
 import { ACCENTS, theme } from './theme';
 import { THEMES } from './themes';
+import { readScale, setScale, UI_SCALE_EVENT, UI_SCALE_PRESETS } from './ui-scale';
 import { notify } from './toast';
 
 type Json = Record<string, any>;
@@ -22,6 +23,7 @@ type Row =
   | { kind: 'toggle'; label: string; path: string }
   | { kind: 'slider'; label: string; path: string; min: number; max: number }
   | { kind: 'themes' }
+  | { kind: 'scale' }
   | { kind: 'note'; html: string; when?: string }
   | { kind: 'notices' };
 
@@ -74,6 +76,13 @@ const SECTIONS: Section[] = [
         rows: [
           { kind: 'themes' },
           { kind: 'note', html: '26 themes for the whole window, six of them light; FORM-DARK and AMOLED Black are true black for OLED screens. The accent colours buttons, switches and selections, and text on it turns black or white so it stays readable. The command Toggle Light and Dark Theme has the shortcut <code>Mod+Shift+L</code>. The simulated app in Preview has its own theme.' },
+        ],
+      },
+      {
+        label: 'Interface size',
+        rows: [
+          { kind: 'scale' },
+          { kind: 'note', html: 'The size of the whole window: text, controls and panels. Choose a size or type one from 50 to 200 %. Zoom In, Zoom Out and Actual Size in the View menu do the same, with <code>Mod+=</code>, <code>Mod+-</code> and <code>Mod+0</code>.' },
         ],
       },
       {
@@ -298,6 +307,10 @@ function rowHtml(row: Row, idx: string): string {
     return `<div class="pf-row pf-themes stack"><span>Theme <em class="pf-theme-now"></em></span><div class="pf-grid">${swatches}</div></div><div class="pf-row pf-themes stack"><span>Accent</span><div class="pf-grid">${accents}</div></div>`;
   }
   const id = `pf-${idx}`;
+  if (row.kind === 'scale') {
+    const presets = UI_SCALE_PRESETS.map((p) => `<option value="${p}">${Math.round(p * 100)} %</option>`).join('');
+    return `<div class="pf-row"><label for="${id}">Interface size</label><span class="pf-scale"><span class="pf-selwrap"><select class="pf-in" id="${id}" data-scale="preset">${presets}<option value="custom">Custom</option></select>${icon('chevron-down', 12)}</span><input class="pf-in pf-scale-pct" type="number" min="50" max="200" step="5" data-scale="custom" aria-label="Custom interface size in percent" /></span></div>`;
+  }
   if (row.kind === 'text') {
     return `<div class="pf-row${row.stack ? ' stack' : ''}"><label for="${id}">${esc(row.label)}</label><input class="pf-in${row.ro ? ' ro' : ''}" id="${id}" type="text" data-path="${esc(row.path)}" ${row.ro ? 'readonly' : ''} placeholder="${esc(row.ph ?? '')}" autocomplete="off" spellcheck="false" /></div>`;
   }
@@ -375,6 +388,11 @@ function build(): void {
 
   pages.addEventListener('input', (ev) => onInput(ev.target as HTMLInputElement));
   pages.addEventListener('change', (ev) => onInput(ev.target as HTMLInputElement));
+  pages.addEventListener('change', (ev) => {
+    const t = ev.target as HTMLInputElement;
+    if (t.dataset?.scale) onScale(t, true);
+  });
+  document.addEventListener(UI_SCALE_EVENT, (ev) => paintScale((ev as CustomEvent<{ scale: number }>).detail.scale));
   pages.addEventListener('click', (ev) => {
     const sw = (ev.target as HTMLElement).closest<HTMLElement>('.pf-swatch');
     if (sw?.dataset.accent) {
@@ -388,7 +406,28 @@ function build(): void {
   });
 }
 
+function paintScale(scale = readScale()): void {
+  const sel = scrim.querySelector<HTMLSelectElement>('[data-scale="preset"]');
+  const pct = scrim.querySelector<HTMLInputElement>('[data-scale="custom"]');
+  if (!sel || !pct) return;
+  const preset = UI_SCALE_PRESETS.find((p) => Math.abs(p - scale) < 0.001);
+  const want = preset === undefined ? 'custom' : String(preset);
+  if (sel.value !== want) sel.value = want;
+  if (document.activeElement !== pct && pct.value !== String(Math.round(scale * 100))) pct.value = String(Math.round(scale * 100));
+}
+
+function onScale(t: HTMLInputElement | HTMLSelectElement, done: boolean): void {
+  if (t.dataset.scale === 'preset') {
+    if (t.value !== 'custom') void setScale(Number(t.value));
+    return;
+  }
+  const pct = Number(t.value);
+  if (!done || !Number.isFinite(pct) || t.value === '') return;
+  void setScale(Math.min(200, Math.max(50, pct)) / 100);
+}
+
 function onInput(t: HTMLInputElement): void {
+  if (t.dataset?.scale) return;
   const path = t.dataset?.path;
   if (!path) return;
   let value: unknown = t.value;
@@ -435,6 +474,7 @@ function sync(): void {
   }
   for (const el of scrim.querySelectorAll<HTMLElement>('[data-when]')) el.hidden = !getPath(el.dataset.when!);
   paintThemes();
+  paintScale();
 }
 
 function foldSection(name: string, silent = false): void {

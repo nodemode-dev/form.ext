@@ -13,6 +13,7 @@ import { storage } from './storage';
 import { VERSION } from './version';
 import { openSettings, settingsOpen, loadSettings } from './settings';
 import { checkDesktopEntry } from './desktop-entry';
+import { scaleChord, syncScale, zoomIn, zoomOut, zoomReset } from './ui-scale';
 import { mountMenubar } from './menubar';
 import { buildNativeMenus, wantsNativeMenus } from './native-menu';
 import { registerDemos, closeDemo } from '../demo/commands';
@@ -303,6 +304,9 @@ function registerBuiltins(defs: PaneDef[]): void {
   register({ id: 'shell.project', title: 'Open Project', keys: 'Mod+O', icon: 'folder-open', run: chooseProject });
   register({ id: 'shell.close-project', title: 'Close Project', icon: 'close', run: () => { closeProject(); openPane('home'); } });
   register({ id: 'shell.theme', title: 'Toggle Light and Dark Theme', keys: 'Mod+Shift+L', icon: 'sun', run: toggleTheme });
+  register({ id: 'view.zoom-in', title: 'Zoom In', keys: 'Mod+=', icon: 'plus', run: () => void zoomIn() });
+  register({ id: 'view.zoom-out', title: 'Zoom Out', keys: 'Mod+-', icon: 'sliders', run: () => void zoomOut() });
+  register({ id: 'view.zoom-reset', title: 'Actual Size', keys: 'Mod+0', icon: 'window', run: () => void zoomReset() });
   register({ id: 'shell.reconnect', title: 'Reconnect to the Engine', icon: 'refresh', run: () => { reconnect(); void checkEngine(); } });
   register({ id: 'settings', title: 'Preferences...', keys: 'Mod+,', icon: 'settings', run: () => openSettings() });
   register({
@@ -339,9 +343,13 @@ export function boot(): void {
   const defs = discover();
   buildLayout(defs);
   registerBuiltins(defs);
+  window.addEventListener('keydown', (ev) => {
+    if (!ev.defaultPrevented && !ev.repeat && scaleChord(ev)) ev.preventDefault();
+  }, true);
   bindKeys(() => isDialogOpen() || isPaletteOpen() || settingsOpen());
   mountMenubar(qs(document, '.fx-menubar'));
   void loadSettings();
+  void syncScale();
 
   renderTheme();
   renderProject(null);
