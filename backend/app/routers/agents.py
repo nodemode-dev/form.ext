@@ -1,9 +1,11 @@
 import asyncio
 import json
+from typing import Literal
 
-from fastapi import APIRouter, Body, HTTPException, Request, WebSocket, WebSocketDisconnect
+from fastapi import APIRouter, Body, Depends, HTTPException, Request, WebSocket, WebSocketDisconnect
+from pydantic import BaseModel, Field
 
-from app.routers.terminal import origin_ok, release_socket, take_socket
+from app.routers.terminal import bound, origin_ok, release_socket, take_socket
 from app.services import agent_feed, agent_programs, consent, settings, terminal, window_key
 
 router = APIRouter(prefix="/api/agents", tags=["agents"])
@@ -32,6 +34,25 @@ async def answer_request(request: Request, request_id: str, body: dict = Body(..
 def programs(request: Request, fresh: bool = False) -> dict:
     _window(request)
     return agent_programs.status(fresh=fresh)
+
+
+class InstallBody(BaseModel):
+    kind: Literal["claude", "codex", "cursor", "antigravity", "grok"]
+    cols: int = Field(100, ge=10, le=500)
+    rows: int = Field(30, ge=4, le=200)
+
+
+@router.post("/install", dependencies=[Depends(bound)])
+def install(body: InstallBody, request: Request) -> dict:
+    _window(request)
+    try:
+        return agent_programs.install_tab(body.kind, body.cols, body.rows)
+    except KeyError as exc:
+        raise HTTPException(404, str(exc.args[0]))
+    except LookupError as exc:
+        raise HTTPException(400, str(exc))
+    except OSError as exc:
+        raise HTTPException(500, f"The install could not start: {exc}")
 
 
 @router.websocket("/stream")

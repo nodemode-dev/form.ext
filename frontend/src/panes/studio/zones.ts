@@ -200,6 +200,9 @@ export function mountZones(el: HTMLElement, ctx: ShellContext): Zones {
   });
   ctx.commands.register({ id: 'terminal.claude', title: 'Claude Code', run: () => { showTerminal(); void dock.show('claude'); } });
   ctx.commands.register({ id: 'terminal.chat', title: 'Chat with Claude', run: () => { showTerminal(); void dock.show('chat'); } });
+  for (const [kind, name] of [['claude', 'Claude Code'], ['codex', 'Codex'], ['cursor', 'Cursor'], ['antigravity', 'Antigravity'], ['grok', 'Grok']] as const) {
+    ctx.commands.register({ id: `terminal.install.${kind}`, title: `Install ${name}`, run: () => { showTerminal(); void dock.install(kind); } });
+  }
 
   const sum = q('[data-rbody="check"]');
   sum.innerHTML = `

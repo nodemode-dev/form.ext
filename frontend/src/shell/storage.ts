@@ -1,4 +1,4 @@
-const SHARED = new Set(['formext.theme', 'formext.rail']);
+const SHARED = new Set(['formext.theme', 'formext.accent', 'formext.rail']);
 
 function scoped(key: string): string {
   if (document.documentElement.dataset.demo !== 'studio' || !key.startsWith('formext.') || key.startsWith('formext.demo.') || SHARED.has(key)) return key;

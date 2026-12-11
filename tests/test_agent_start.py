@@ -81,10 +81,14 @@ class WindowsLauncher(unittest.TestCase):
         launcher = folder / "tool.bat"
         launcher.write_text("@echo off\r\n", encoding="utf-8")
         self.assertEqual(agent_lookup.start_argv([str(launcher), "run"], ENV, "win32"), ["cmd.exe", "/c", str(launcher), "run"])
+        short = agent_lookup.short_name(str(launcher))
         for word in ("two words", ""):
             with self.subTest(word=word):
-                with self.assertRaises(agent_lookup.CommandLineRefused):
-                    agent_lookup.start_argv([str(launcher), word], ENV, "win32")
+                if short == str(launcher):
+                    with self.assertRaises(agent_lookup.CommandLineRefused):
+                        agent_lookup.start_argv([str(launcher), word], ENV, "win32")
+                else:
+                    self.assertEqual(agent_lookup.start_argv([str(launcher), word], ENV, "win32"), ["cmd.exe", "/c", short, word])
 
     def test_a_script_path_holding_a_refused_character_is_refused(self):
         folder = self.box / "a&b"

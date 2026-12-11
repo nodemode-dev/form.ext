@@ -198,7 +198,7 @@ function mount(el: HTMLElement, ctx: ShellContext): () => void {
   const dialogQueue: (() => void)[] = [];
 
   ui.auto.checked = storage.get(AUTO_KEY) !== '0';
-  ui.mode.checked = (storage.get(MODE_KEY) ?? theme.mode()) === 'light';
+  ui.mode.checked = (storage.get(MODE_KEY) ?? (theme.light() ? 'light' : 'dark')) === 'light';
 
   const offPerms = (): string[] => storage.json<Record<string, string[]>>(OFF_KEY, {})[answer?.record.id ?? ''] ?? [];
   const setOffPerms = (list: string[]) => {

@@ -1,5 +1,5 @@
 """Every test file imports this first, so no test can start a real agent program: the home folder, the data folder, PATH and the
-login shell are a scratch folder's, the finder's system folders are empty, and claude, codex, cursor-agent, agent and agy on PATH
+login shell are a scratch folder's, the finder's system folders are empty, and claude, codex, cursor-agent, agent, agy and grok on PATH
 are stand-ins that write one line per start. The line printed when the run ends says how often they were started."""
 
 import atexit
@@ -10,7 +10,7 @@ import tempfile
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
-NAMES = ("claude", "codex", "cursor-agent", "agent", "agy")
+NAMES = ("claude", "codex", "cursor-agent", "agent", "agy", "grok")
 LOOKUP_VARS = ("NPM_CONFIG_PREFIX", "npm_config_prefix", "PNPM_HOME", "VOLTA_HOME", "BUN_INSTALL", "NVM_SYMLINK")
 SHELL = """#!/bin/sh
 script=""

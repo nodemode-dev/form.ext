@@ -183,6 +183,50 @@ form.ext keeps its own palette and its three themes, and every token name of For
 
 Checked: the browser demo built from the tip before and after, opened from `file://` at 1440 by 900 in Studio Dark, light and AMOLED Black on Home, the Studio with Golden Hour and Docs: the resolved value of all 344 names on the root was dumped in each theme; the 244 that resolved before are unchanged and the 100 new ones resolve. In the first run the nine screenshots were the same bytes; in two more runs eight were, and the AMOLED Studio differed in 379 pixels, the bracket highlight of CodeMirror's first and last line, which the same build without the change also drew in its first run (its timing, not a token).
 
+## Home side panel and About {#home-about}
+
+- refers-to: src/shell/shell.ts :: side brand · src/shell/settings.ts :: About
+- kind: decision
+- logged: v0.14.0 · 2026-12-11
+
+The start layout's side panel already opens with the family header FormDeck has: the form.ext mark (`appArt('formext')`), the name and "by nodemode.ai", so it is unchanged. The About dialog already says the version from `version.ts`; Preferences, About now starts with "form.ext [version] by nodemode.ai." from the same constant.
+
+## Interface size {#ui-scale}
+
+- refers-to: src/shell/ui-scale.ts · src/main.ts · src/shell/shell.ts :: registerBuiltins, boot · src/shell/menus.ts · src/shell/settings.ts :: scale row · src/styles/settings.css · ../src-tauri/HASHOUT_LOG.md#ui-scale
+- kind: decision
+- logged: v0.14.0 · 2026-12-11
+
+`ui-scale.ts` is the family's file, unchanged (`formai.uiScale` in storage). `bootScale()` runs first in `main.ts`, before the shell is built, so in a browser the CSS zoom is in place before the window is revealed; in the desktop app the shell has already set the page zoom. `syncScale()` at boot copies the desktop app's saved value into storage. Preferences, Interface, "Interface size": a select with 75, 90, 100, 110, 125 and 150 % and Custom, and beside it a number box from 50 to 200 that applies on change (Enter or leaving the box); both are always there, so nothing appears or shifts, and both follow a change made from the menu or the keys (`formai:ui-scale`). The View menu and the palette have Zoom In, Zoom Out and Actual Size (`view.zoom-*`, shown as Mod+=, Mod+- and Mod+0); the keys go through `scaleChord` in a capture listener that marks the event handled, so the command table does not run them twice. Nothing in form.ext used those chords (the code editor and the Preview frame have no zoom of their own). form.ext had no zoom or size setting before, so there is nothing to carry over. The window has no translation tables; the new words are English like the rest.
+
+Checked in headless Chrome against the built interface: 75 % and 150 % from storage give the zoom, the select and the box at those values, Mod+= goes to 110 % and Mod+0 back to 100 %. In a browser tab the page at 75 % fills three quarters of the viewport and at 150 % runs past it, the family's known limit of CSS zoom with viewport units; the desktop app uses the web view's zoom instead.
+
+## 26 themes, FORM-DARK and the accent {#family-themes}
+
+- refers-to: src/styles/themes.css · src/shell/themes.ts · src/shell/theme.ts · index.html :: inline script · src/styles/tokens.css · src/shell/settings.ts :: themes row · src/styles/settings.css · src/shell/storage.ts
+- kind: decision
+- logged: v0.14.0 · 2026-12-11
+
+The window offers the family's 26 themes, six light. form.ext's own three are the family's Studio Dark, Light and AMOLED Black under their old ids (`dark`, `light`, `amoled`), so a saved choice still means the same thing; the other 23 come from the family set with ids as there. `themes.css` holds one `:root[data-theme]` block each, the family variables mapped onto form.ext's (`--bg-*`, `--border-*`, `--text-*` as they are, `--bg-node` to `--raise`, `--canvas-bg` to `--main`, `--bar` from `--bg-primary`); `themes.ts` lists id, label, light, oled and the swatch colours. Every rule that meant "the light theme" now hangs on `data-tone="light"`, which the boot script and `setTheme` set for any light theme; `data-oled` is set for AMOLED Black and FORM-DARK, and under it `--raise` and `--float` are black too, so menus and raised surfaces are true black.
+
+New users (no `formext.*` key in storage) start on FORM-DARK with the accent #4f6bff, the app's hue, and the boot script saves both at once, so the keys the first session writes do not make the next start look like an older user's. Anyone who already used form.ext keeps what they had: a saved theme stays, a window with keys but no saved theme stays on Studio Dark, and with no saved accent the old orange #f97316 stays. Nothing is migrated or rewritten. The accent is new: Preferences, Interface, Theme has eight accent swatches, saved as `formext.accent` (shared with the demo like the theme). The boot script and `setAccent` set `--accent-color` and `--accent-contrast` (black or white by contrast, the family's `accentInk`) on the root before the first paint; `--text-on-accent`, which every accent-filled element already used, reads `--accent-contrast`. (`--accent-ink` was taken by FormVis's derived names.) The top bar's toggle and Mod+Shift+L go between Light and FORM-DARK. Preview's simulated app follows light or dark from the tone.
+
+## The applications menu notice and setting {#desktop-entry}
+
+- refers-to: src/shell/desktop-entry.ts · src/shell/toast.ts · src/shell/shell.ts :: revealed · src/shell/settings.ts · src/styles/shell.css · src/styles/settings.css · ../src-tauri/HASHOUT_LOG.md#desktop-entry
+- kind: decision
+- logged: v0.14.0 · 2026-12-11
+
+In the desktop app, once the window is revealed, `checkDesktopEntry` asks `desktop_entry_status`; when the outcome is `added` (only the first start of an AppImage, or after the setting is turned back on) the app's own toast says "form.ext was added to your applications menu. You can remove it now or turn this off at any time in Settings." with a Remove button that calls `desktop_entry_set(false)`. `notify` takes an optional action for this: one button after the message, and the toast stays 15 s. Preferences, Interface has a group "Desktop app" with the switch "Add to the applications menu (AppImage)"; the group carries `data-when="__appimage"`, so outside an AppImage it is hidden from the first paint and never appears. The switch reads and writes the shell's state, not `settings.json`. form.ext's window has no translation tables, so the sentences are English only, like every other sentence in it.
+
+## The shared panel at module 2.3.1 {#panel-231}
+
+- refers-to: src/dock/ · ../setup/agents.py · ../tests/test_dock_module.py · ../agents/manifest.json
+- kind: decision
+- logged: v0.14.0 · 2026-12-11
+
+`src/dock/` is module 2.3.1, every file copied unchanged from the family's reference folder, `CONTRACT.md` and `MANIFEST.json` included. 2.3.0 adds Grok as a further kind, the Install buttons (shown only when the adapter gives `install`) and Claude Code as the first tab; 2.3.1 gives the Install buttons the adapter's `classes.button` too. `setup/agents.py` `DOCK_VERSION` says 2.3.1 and `DOCK.tabs` lists `grok` after `antigravity`, so `agents/manifest.json` does as well. An adapter written for 2.2.x compiles unchanged; Grok and Install are wired in the adapter in their own changes. This supersedes #panel-221 below.
+
 ## The shared panel at module 2.2.1 {#panel-221}
 
 - refers-to: src/dock/ · ../setup/agents.py · ../tests/test_dock_module.py · ../docs/MANUAL.md

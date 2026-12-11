@@ -1,13 +1,14 @@
-"""The agent programs the Studio can run in a terminal tab: Claude Code (services/claude_code.py), Codex, Cursor's agent and
-Antigravity (agy), each found by the family's finder (services/agent_lookup.py). One status answer for all four, and the launch of
-the last three. Such a tab gets its own tab token in the child's environment (FORMEXT_INAPP_TOKEN, with FORMEXT_URL and
-FORMEXT_MCP_URL beside it), never on a command line, and the token stops counting when the tab closes. Antigravity reads its MCP
-servers from a file, so its tab runs in form.ext's own folder inside the data folder and gets the entry formext_tab there, taken
-out again when the tab closes. A plain Terminal tab gets none."""
+"""The agent programs the Studio can run in a terminal tab: Claude Code (services/claude_code.py), Codex, Cursor's agent,
+Antigravity (agy) and Grok (grok), each found by the family's finder (services/agent_lookup.py). One status answer for all five,
+and the launch of the last four. Such a tab gets its own tab token in the child's environment (FORMEXT_INAPP_TOKEN, with FORMEXT_URL
+and FORMEXT_MCP_URL beside it), never on a command line, and the token stops counting when the tab closes. Antigravity and Grok
+read their MCP servers from a file, so their tabs run in form.ext's own folder inside the data folder and get the entry formext_tab
+there, taken out again when the tab closes. A plain Terminal tab gets none."""
 
 import json
 import os
 import secrets
+import threading
 import time
 from pathlib import Path
 
@@ -15,11 +16,14 @@ from app.services import agent_lookup, claude_code, consent, paths, terminal
 
 TOKEN_VAR = "FORMEXT_INAPP_TOKEN"
 PROGRAMS = {
-    "codex": {"bin": "codex", "title": "Codex", "install": "npm install -g @openai/codex"},
-    "cursor": {"bin": "cursor-agent", "title": "Cursor", "install": "curl https://cursor.com/install -fsS | bash"},
+    "codex": {"bin": "codex", "title": "Codex", "install": agent_lookup.install("codex")},
+    "cursor": {"bin": "cursor-agent", "title": "Cursor", "install": agent_lookup.install("cursor")},
     "antigravity": {"bin": "agy", "title": "Antigravity", "install": agent_lookup.install("antigravity")},
+    "grok": {"bin": "grok", "title": "Grok", "install": agent_lookup.install("grok")},
 }
-TABS = ("codex", "cursor", "antigravity")
+TABS = ("codex", "cursor", "antigravity", "grok")
+OWN_FOLDER = ("antigravity", "grok")
+TITLES = {"claude": "Claude Code", **{kind: p["title"] for kind, p in PROGRAMS.items()}}
 TAB_HEADER = "X-Formext-Inapp"
 _cache: dict = {"at": 0.0, "value": None}
 
@@ -29,7 +33,7 @@ def find(kind: str) -> str | None:
 
 
 def tab_folder(kind: str) -> Path:
-    """The working folder of a program that reads its MCP servers from a file in its workspace (Antigravity): form.ext's own,
+    """The working folder of a program that reads its MCP servers from a file in its workspace (Antigravity, Grok): form.ext's own,
     inside the data folder, so a tab's token is never written into a folder of the person's extension project."""
     folder = paths.home() / "agent-tabs" / kind
     folder.mkdir(parents=True, exist_ok=True)
@@ -37,7 +41,14 @@ def tab_folder(kind: str) -> Path:
 
 
 def _mcp_file(folder: Path) -> Path:
-    return folder / ".agents" / "mcp_config.json"
+    return folder / ".mcp.json" if folder.name == "grok" else folder / ".agents" / "mcp_config.json"
+
+
+def _entry(folder: Path, port: int, token: str) -> dict:
+    url = terminal.engine_url(port) + "/mcp"
+    if folder.name == "grok":
+        return {"type": "http", "url": url, "headers": {TAB_HEADER: token}}
+    return {"serverUrl": url, "headers": {TAB_HEADER: token}}
 
 
 def _servers(path: Path) -> dict:
@@ -56,11 +67,12 @@ def _replace(path: Path, data: dict) -> None:
 
 
 def write_tab_entry(folder: Path, port: int, token: str) -> None:
-    """The tab's own entry, formext_tab, in [folder]/.agents/mcp_config.json: the engine's address and the tab's token. Every
-    other entry and key in the file is kept; the file is replaced whole and is the user's alone."""
+    """The tab's own entry, formext_tab, in [folder]/.agents/mcp_config.json (Antigravity) or [folder]/.mcp.json in Claude Code's
+    form (Grok): the engine's address and the tab's token. Every other entry and key in the file is kept; the file is replaced
+    whole and is the user's alone."""
     path = _mcp_file(folder)
     data = _servers(path)
-    data.setdefault("mcpServers", {})[claude_code.TAB_SERVER] = {"serverUrl": terminal.engine_url(port) + "/mcp", "headers": {TAB_HEADER: token}}
+    data.setdefault("mcpServers", {})[claude_code.TAB_SERVER] = _entry(folder, port, token)
     _replace(path, data)
 
 
@@ -97,7 +109,7 @@ def open_terminal(kind: str, port: int, cols: int = 100, rows: int = 30, project
     if found.state != "runs":
         raise LookupError(claude_code.said(found))
     path = found.path
-    own = tab_folder(kind) if kind == "antigravity" else None
+    own = tab_folder(kind) if kind in OWN_FOLDER else None
     folder = str(own) if own else claude_code.project_folder(project)
     argv = agent_lookup.start_argv([path])
     token = secrets.token_urlsafe(32)
@@ -116,3 +128,32 @@ def open_terminal(kind: str, port: int, cols: int = 100, rows: int = 30, project
     if own:
         session.on_close.append(lambda: remove_tab_entry(own, token))
     return session.describe()
+
+
+def _forget_when_done(session: terminal.Session) -> None:
+    def wait() -> None:
+        while session.alive:
+            time.sleep(1.0)
+        agent_lookup.forget()
+        _cache["value"] = None
+        claude_code._cache["value"] = None
+    threading.Thread(target=wait, name=f"install-{session.id}", daemon=True).start()
+
+
+def install_tab(kind: str, cols: int = 100, rows: int = 30) -> dict:
+    """A terminal tab, "Install [Program]", running the maker's install command for this computer (PowerShell on Windows, the login
+    shell elsewhere) in the home folder, with the command written at its top. A second press while it runs gives the same tab. When
+    it ends the finder forgets what it found, so the dock's next status sees the new program."""
+    if kind not in TITLES:
+        raise KeyError(f"There is no agent program called {kind}.")
+    argv = agent_lookup.install_argv(kind)
+    if not argv:
+        raise LookupError(f"form.ext has no install command for {TITLES[kind]} on this computer.")
+    title = f"Install {TITLES[kind]}"
+    running = next((s for s in terminal.SESSIONS.values() if s.kind == "shell" and s.alive and s.title == title), None)
+    if running is not None:
+        return running.describe()
+    session = terminal.open_session(str(Path.home()), cols, rows, title, argv, terminal.base_env(), "shell")
+    session.keep(f"\x1b[2m{agent_lookup.install(kind)}\x1b[0m\r\n")
+    _forget_when_done(session)
+    return session.describe() | {"install": agent_lookup.install(kind)}

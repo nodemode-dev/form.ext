@@ -1,10 +1,14 @@
 import { api, errorMessage } from './api';
 import { esc } from './dom';
+import { desktopEntry, setDesktopEntry } from './desktop-entry';
 import { emit } from './events';
 import { icon } from './icons';
 import { HOSTS } from './products';
 import { storage } from './storage';
-import { theme } from './theme';
+import { ACCENTS, theme } from './theme';
+import { THEMES } from './themes';
+import { readScale, setScale, UI_SCALE_EVENT, UI_SCALE_PRESETS } from './ui-scale';
+import { VERSION } from './version';
 import { notify } from './toast';
 
 type Json = Record<string, any>;
@@ -20,12 +24,14 @@ type Row =
   | { kind: 'toggle'; label: string; path: string }
   | { kind: 'slider'; label: string; path: string; min: number; max: number }
   | { kind: 'themes' }
+  | { kind: 'scale' }
   | { kind: 'note'; html: string; when?: string }
   | { kind: 'notices' };
 
 interface Group {
   label: string;
   rows: Row[];
+  when?: string;
 }
 
 interface Section {
@@ -70,7 +76,21 @@ const SECTIONS: Section[] = [
         label: 'Theme',
         rows: [
           { kind: 'themes' },
-          { kind: 'note', html: 'Studio Dark, warm light paper or AMOLED Black (true black for OLED screens), for the whole window. The command Toggle Light and Dark Theme has the shortcut <code>Mod+Shift+L</code>. The simulated app in Preview has its own theme.' },
+          { kind: 'note', html: '26 themes for the whole window, six of them light; FORM-DARK and AMOLED Black are true black for OLED screens. The accent colours buttons, switches and selections, and text on it turns black or white so it stays readable. The command Toggle Light and Dark Theme has the shortcut <code>Mod+Shift+L</code>. The simulated app in Preview has its own theme.' },
+        ],
+      },
+      {
+        label: 'Interface size',
+        rows: [
+          { kind: 'scale' },
+          { kind: 'note', html: 'The size of the whole window: text, controls and panels. Choose a size or type one from 50 to 200 %. Zoom In, Zoom Out and Actual Size in the View menu do the same, with <code>Mod+=</code>, <code>Mod+-</code> and <code>Mod+0</code>.' },
+        ],
+      },
+      {
+        label: 'Desktop app',
+        when: '__appimage',
+        rows: [
+          { kind: 'toggle', label: 'Add to the applications menu (AppImage)', path: '__desktop' },
         ],
       },
     ],
@@ -162,7 +182,7 @@ const SECTIONS: Section[] = [
           { kind: 'text', label: 'MCP server', path: '__mcp', ro: true, stack: true },
           { kind: 'select', label: 'Outside agents', path: 'agent_access', options: () => [['', 'Ask'], ['allowed', 'Allowed'], ['blocked', 'Blocked']] },
           { kind: 'note', html: 'The saved agent permission was changed outside form.ext, so it is back to Ask.', when: 'agentAccessReset' },
-          { kind: 'note', html: 'Claude Code, Codex, Cursor and Antigravity use the same engine through the command line and the MCP server, so a change an agent makes appears in the open window at once. With Ask, form.ext asks you in this window before an agent or the command line changes anything; reading always works, and without an open window the change is refused. Allowed lets them change projects without asking; Blocked refuses every change. The Studio\'s own Claude Code, Codex, Cursor, Antigravity and Chat tabs are not outside agents and are not asked, but Blocked stops their changes too.' },
+          { kind: 'note', html: 'Claude Code, Codex, Cursor, Antigravity and Grok use the same engine through the command line and the MCP server, so a change an agent makes appears in the open window at once. With Ask, form.ext asks you in this window before an agent or the command line changes anything; reading always works, and without an open window the change is refused. Allowed lets them change projects without asking; Blocked refuses every change. The Studio\'s own Claude Code, Codex, Cursor, Antigravity, Grok and Chat tabs are not outside agents and are not asked, but Blocked stops their changes too.' },
         ],
       },
     ],
@@ -174,6 +194,7 @@ const SECTIONS: Section[] = [
       {
         label: 'Licences and notices',
         rows: [
+          { kind: 'note', html: `form.ext ${esc(VERSION)} by nodemode.ai.` },
           { kind: 'note', html: 'form.ext is licensed under the GPL-3.0-only. The Form Extension Contract kit, the SDK and the starters are Apache-2.0, so the extensions you make are yours to license. NOTICE.md lists every component that ships and why; the full licence text of each is below and in THIRD-PARTY-NOTICES.txt beside the app.' },
           { kind: 'notices' },
         ],
@@ -187,6 +208,8 @@ let loaded = false;
 
 function getPath(path: string): any {
   if (path === '__mcp') return './formext mcp';
+  if (path === '__desktop') return desktopEntry.enabled;
+  if (path === '__appimage') return desktopEntry.appimage;
   return path.split('.').reduce<any>((o, k) => (o == null ? undefined : o[k]), state);
 }
 
@@ -281,9 +304,15 @@ function rowHtml(row: Row, idx: string): string {
   if (row.kind === 'note') return `<p class="pf-note"${row.when ? ` data-when="${esc(row.when)}" hidden` : ''}>${row.html}</p>`;
   if (row.kind === 'notices') return `<details class="pf-notices"><summary>Third-party notices</summary><pre class="pf-notices-text" tabindex="0">Loading the notices...</pre></details>`;
   if (row.kind === 'themes') {
-    return `<div class="pf-row pf-themes"><span>Theme</span><div class="pf-grid"><button type="button" class="pf-swatch dk" data-theme="dark" title="Studio Dark" aria-label="Studio Dark"><i></i></button><button type="button" class="pf-swatch lt" data-theme="light" title="Warm light paper" aria-label="Warm light paper"><i></i></button><button type="button" class="pf-swatch ob" data-theme="amoled" title="AMOLED Black" aria-label="AMOLED Black"><i></i></button></div></div>`;
+    const swatches = THEMES.map((t) => `<button type="button" class="pf-swatch" data-theme="${t.id}" title="${esc(t.label)}" aria-label="${esc(t.label)}" style="background: linear-gradient(135deg, ${t.swatch[0]} 55%, ${t.swatch[1]} 55%); box-shadow: inset 0 0 0 1px color-mix(in srgb, ${t.swatch[2]} 22%, transparent)"><i></i></button>`).join('');
+    const accents = ACCENTS.map(([hex, name]) => `<button type="button" class="pf-swatch pf-accent" data-accent="${hex}" title="${esc(name)}" aria-label="${esc(name)}" style="background: ${hex}"></button>`).join('');
+    return `<div class="pf-row pf-themes stack"><span>Theme <em class="pf-theme-now"></em></span><div class="pf-grid">${swatches}</div></div><div class="pf-row pf-themes stack"><span>Accent</span><div class="pf-grid">${accents}</div></div>`;
   }
   const id = `pf-${idx}`;
+  if (row.kind === 'scale') {
+    const presets = UI_SCALE_PRESETS.map((p) => `<option value="${p}">${Math.round(p * 100)} %</option>`).join('');
+    return `<div class="pf-row"><label for="${id}">Interface size</label><span class="pf-scale"><span class="pf-selwrap"><select class="pf-in" id="${id}" data-scale="preset">${presets}<option value="custom">Custom</option></select>${icon('chevron-down', 12)}</span><input class="pf-in pf-scale-pct" type="number" min="50" max="200" step="5" data-scale="custom" aria-label="Custom interface size in percent" /></span></div>`;
+  }
   if (row.kind === 'text') {
     return `<div class="pf-row${row.stack ? ' stack' : ''}"><label for="${id}">${esc(row.label)}</label><input class="pf-in${row.ro ? ' ro' : ''}" id="${id}" type="text" data-path="${esc(row.path)}" ${row.ro ? 'readonly' : ''} placeholder="${esc(row.ph ?? '')}" autocomplete="off" spellcheck="false" /></div>`;
   }
@@ -305,7 +334,7 @@ function build(): void {
   const sections = SECTIONS.map(
     (s) =>
       `<section class="pf-sec" data-section="${s.id}" role="tabpanel"><button class="pf-sechead" type="button" aria-expanded="true"><span class="pf-secicon">${icon(s.icon, 16)}</span><span class="pf-seclabel">${s.id}</span><span class="pf-chev">${icon('chevron-down', 16)}</span></button><div class="pf-secbody">${s.groups
-        .map((g) => `<section class="pf-group"><h3 class="pf-label">${esc(g.label)}</h3>${g.rows.map((r) => rowHtml(r, String(n++))).join('')}</section>`)
+        .map((g) => `<section class="pf-group"${g.when ? ` data-when="${esc(g.when)}" hidden` : ''}><h3 class="pf-label">${esc(g.label)}</h3>${g.rows.map((r) => rowHtml(r, String(n++))).join('')}</section>`)
         .join('')}</div></section>`,
   ).join('');
   const tabs = SECTIONS.map((s) => `<button class="pf-tab" type="button" role="tab" data-section="${s.id}" title="${s.id}"><span class="pf-tabicon">${icon(s.icon, 18)}</span><span class="pf-tablabel">${s.id}</span></button>`).join('');
@@ -361,21 +390,53 @@ function build(): void {
 
   pages.addEventListener('input', (ev) => onInput(ev.target as HTMLInputElement));
   pages.addEventListener('change', (ev) => onInput(ev.target as HTMLInputElement));
+  pages.addEventListener('change', (ev) => {
+    const t = ev.target as HTMLInputElement;
+    if (t.dataset?.scale) onScale(t, true);
+  });
+  document.addEventListener(UI_SCALE_EVENT, (ev) => paintScale((ev as CustomEvent<{ scale: number }>).detail.scale));
   pages.addEventListener('click', (ev) => {
     const sw = (ev.target as HTMLElement).closest<HTMLElement>('.pf-swatch');
-    if (sw) {
-      const picked = sw.dataset.theme;
-      theme.set(picked === 'light' || picked === 'amoled' ? picked : 'dark');
+    if (sw?.dataset.accent) {
+      theme.setAccent(sw.dataset.accent);
+      paintThemes();
+    } else if (sw?.dataset.theme) {
+      theme.set(sw.dataset.theme);
       queue({ theme: theme.mode() });
       paintThemes();
     }
   });
 }
 
+function paintScale(scale = readScale()): void {
+  const sel = scrim.querySelector<HTMLSelectElement>('[data-scale="preset"]');
+  const pct = scrim.querySelector<HTMLInputElement>('[data-scale="custom"]');
+  if (!sel || !pct) return;
+  const preset = UI_SCALE_PRESETS.find((p) => Math.abs(p - scale) < 0.001);
+  const want = preset === undefined ? 'custom' : String(preset);
+  if (sel.value !== want) sel.value = want;
+  if (document.activeElement !== pct && pct.value !== String(Math.round(scale * 100))) pct.value = String(Math.round(scale * 100));
+}
+
+function onScale(t: HTMLInputElement | HTMLSelectElement, done: boolean): void {
+  if (t.dataset.scale === 'preset') {
+    if (t.value !== 'custom') void setScale(Number(t.value));
+    return;
+  }
+  const pct = Number(t.value);
+  if (!done || !Number.isFinite(pct) || t.value === '') return;
+  void setScale(Math.min(200, Math.max(50, pct)) / 100);
+}
+
 function onInput(t: HTMLInputElement): void {
+  if (t.dataset?.scale) return;
   const path = t.dataset?.path;
   if (!path) return;
   let value: unknown = t.value;
+  if (path === '__desktop') {
+    void setDesktopEntry(t.checked);
+    return;
+  }
   if (t.type === 'checkbox') value = t.checked;
   else if (t.type === 'range') {
     value = Number(t.value);
@@ -393,7 +454,11 @@ function paintRange(t: HTMLInputElement): void {
 }
 
 function paintThemes(): void {
-  for (const b of scrim.querySelectorAll<HTMLElement>('.pf-swatch')) b.classList.toggle('on', b.dataset.theme === theme.mode());
+  const accent = theme.accent().toLowerCase();
+  for (const b of scrim.querySelectorAll<HTMLElement>('.pf-swatch')) b.classList.toggle('on', b.dataset.accent ? b.dataset.accent === accent : b.dataset.theme === theme.mode());
+  const now = scrim.querySelector('.pf-theme-now');
+  const label = THEMES.find((t) => t.id === theme.mode())?.label ?? '';
+  if (now && now.textContent !== label) now.textContent = label;
 }
 
 function sync(): void {
@@ -411,6 +476,7 @@ function sync(): void {
   }
   for (const el of scrim.querySelectorAll<HTMLElement>('[data-when]')) el.hidden = !getPath(el.dataset.when!);
   paintThemes();
+  paintScale();
 }
 
 function foldSection(name: string, silent = false): void {

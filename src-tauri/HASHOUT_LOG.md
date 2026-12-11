@@ -26,6 +26,30 @@ src-tauri/
 
 ---
 
+## The AppImage uses the system's Wayland libraries {#wayland}
+- refers-to: src/system_wayland.rs · src/main.rs :: main
+- logged: v0.14.0 · 2026-12-11
+
+The family's `system_wayland.rs` (FormVis 2.10.1) with this app's names: `FORMEXT_BUNDLED_WAYLAND=1` keeps the AppImage's own libwayland copies, and the one message starts with `form.ext:`. `main()` calls `use_system_wayland()` on Linux right after `packaged::command_line()` (the `formext cli` and `formext mcp` start that exits) and before `reveal::mark_launch()`, so the restart with the system's copies in `LD_PRELOAD` happens before anything else and the splash timing counts from the process that stays. It does nothing outside an AppImage, so deb, rpm and Flatpak are not affected. Not run on a real Wayland desktop here.
+
+## Interface size is the window's page zoom {#ui-scale}
+- refers-to: src/ui_scale.rs · src/main.rs :: open_main on_page_load, invoke_handler · build.rs · capabilities/default.json · ../frontend/src/shell/ui-scale.ts
+- logged: v0.14.0 · 2026-12-11
+
+The family's `ui_scale.rs`, unchanged: the scale is `ui-scale.json` in the app's config folder, clamped to 50 to 200 %, and `apply` sets it as the main web view's zoom from `on_page_load` (before the existing traffic-light step, on every load event), so the page never paints at 100 % first and text stays sharp. `ui_scale_get` and `ui_scale_set` are registered, in the build manifest, and allowed with `core:webview:allow-set-webview-zoom` in the default capability. The splash keeps 100 %.
+
+## The AppImage adds itself to the applications menu {#desktop-entry}
+- refers-to: src/desktop_entry.rs · src/main.rs :: DESKTOP, desktop_entry_status, desktop_entry_set · build.rs · capabilities/default.json · Cargo.toml · ../frontend/src/shell/desktop-entry.ts
+- logged: v0.14.0 · 2026-12-11
+
+The family's `desktop_entry.rs`, unchanged. `DESKTOP` is `ai.nodemode.formext`, form.ext, the catalogue summary and `Development;`. On Linux `setup` manages `DesktopEntry` and calls `sync` first (the Wayland restart has already happened in `main`); `desktop_entry_status` and `desktop_entry_set(on)` are registered, in the build manifest and allowed in the default capability. Elsewhere the same two commands answer `{ outcome: none, appimage: false, enabled: false, path: "" }`. `serde` (derive) is named in Cargo.toml for the module's `Serialize`; it was already in the lock through Tauri. The window side is in `frontend/HASHOUT_LOG.md#desktop-entry`.
+
+## The Windows installer stops the engine first {#nsis-stop}
+- refers-to: windows/hooks.nsh · tauri.conf.json :: bundle.windows.nsis.installerHooks
+- logged: v0.14.0 · 2026-12-11
+
+An update or uninstall while form.ext, or an engine it left behind, was running could not replace `formext-engine.exe` and stopped with an error. `windows/hooks.nsh` runs `"$SYSDIR\taskkill.exe" /F /T /IM formext-engine.exe` (the sidecar's installed name) in `NSIS_HOOK_PREINSTALL` and `NSIS_HOOK_PREUNINSTALL`, pops its result whether or not an engine was running, and waits 800 ms for Windows to let go of the file. As in formpdf. Not run on Windows here.
+
 ## Splash parity with the family {#splash}
 - refers-to: src/reveal.rs · frontend/public/splash.html · tauri.conf.json :: app.windows[splash]
 - kind: decision

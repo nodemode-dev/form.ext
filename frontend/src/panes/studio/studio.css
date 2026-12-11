@@ -14,7 +14,7 @@
   --edit-active-line: color-mix(in srgb, var(--ink) 4%, transparent);
   --edit-match: color-mix(in srgb, var(--hue-ext) 22%, transparent);
 }
-:root[data-theme="light"] .edit-pane {
+:root[data-tone="light"] .edit-pane {
   --edit-syn-keyword: #7c3aed;
   --edit-syn-string: #2e7d32;
   --edit-syn-number: #c2410c;

@@ -11,15 +11,16 @@ import { isPaletteOpen } from './shell/palette';
 import { openSettings, settingsOpen } from './shell/settings';
 import { keyHeaders, windowHello } from './shell/window-key';
 
-type Kind = Exclude<PtyKind, 'agent'> | 'antigravity';
+type Extra = 'antigravity' | 'grok';
+type Kind = Exclude<PtyKind, 'agent'> | Extra;
 interface Row { id: string; title: string; cwd?: string; alive?: boolean; kind?: string }
 interface Program { installed: boolean; version: string | null; install: string; signedIn: boolean | null }
 interface ChatStatus extends Program { running: boolean; state: string; session: string | null; mode?: ChatMode; folder?: string; formmcp?: boolean }
 interface Ask { id: string; agent?: string; what?: string; tool?: string; title?: string; project?: string; answers?: string[]; always?: string; expires?: number }
 interface Access { access: string; requests: Ask[]; sealReset?: boolean }
 
-const KINDS: Kind[] = ['shell', 'claude', 'codex', 'cursor', 'antigravity'];
-const NAMES: Record<Kind, string> = { shell: 'shell', claude: 'Claude Code', codex: 'Codex', cursor: 'Cursor', antigravity: 'Antigravity' };
+const KINDS: Kind[] = ['shell', 'claude', 'codex', 'cursor', 'antigravity', 'grok'];
+const NAMES: Record<Kind, string> = { shell: 'shell', claude: 'Claude Code', codex: 'Codex', cursor: 'Cursor', antigravity: 'Antigravity', grok: 'Grok' };
 const CHOICES: ConsentChoice[] = ['deny', 'once', 'always'];
 const WINDOW_KEYS = ['Mod+K', 'Mod+,', 'Mod+Shift+H', 'Mod+Shift+P', 'Mod+Shift+L', 'Mod+Shift+O'];
 const ONCE_NOTE = 'Allow once lets this one call run.';
@@ -30,7 +31,7 @@ export interface DockDeps {
 }
 
 export interface StudioDock {
-  dock: Dock<'antigravity'>;
+  dock: Dock<Extra>;
   terminals(): number;
 }
 
@@ -56,7 +57,7 @@ export function studioDock(ctx: ShellContext, deps: DockDeps): StudioDock {
   const open = new Map<string, Kind>();
   const project = (): string | undefined => ctx.project.current()?.id;
 
-  const record = (row: Row): DockTerminal<'antigravity'> => {
+  const record = (row: Row): DockTerminal<Extra> => {
     const kind = kindOf(row.kind);
     open.set(row.id, kind);
     return { id: row.id, title: row.title, alive: row.alive !== false, kind, ...(row.cwd ? { tip: row.cwd } : {}) };
@@ -154,7 +155,7 @@ export function studioDock(ctx: ShellContext, deps: DockDeps): StudioDock {
   const chatLead = (s: ChatStatus): string =>
     `Ask Claude to make, check, preview, package or run an extension in the line below. It works ${s.folder ? `in ${s.folder}, ` : ''}through the formext tools${s.formmcp ? ' and formMCP' : " (formMCP is not installed, so the host apps' own tools are out of reach)"}. Every call shows here and each file change shows in the editor.`;
 
-  const adapter: DockAdapter<'antigravity'> = {
+  const adapter: DockAdapter<Extra> = {
     words: {
       app: 'form.ext',
       noun: 'extension',
@@ -173,7 +174,7 @@ export function studioDock(ctx: ShellContext, deps: DockDeps): StudioDock {
     passKey: (event) => WINDOW_KEYS.some((keys) => matchKeys(event, keys)),
     isDockChord: (event) => matchKeys(event, 'Mod+J') && !isDialogOpen() && !isPaletteOpen() && !settingsOpen(),
     chordLabel: () => keyLabel('Mod+J').join(isMac ? '' : '+'),
-    tabs: () => ({ builtin: ['chat', 'shell', 'claude', 'codex', 'cursor', 'antigravity'] }),
+    tabs: () => ({ builtin: ['chat', 'shell', 'claude', 'codex', 'cursor', 'antigravity', 'grok'] }),
     classes: { iconButton: 'fx-dock-ibtn', button: 'btn sm', primaryButton: 'primary', input: 'input', select: 'select', note: 'fx-dock-note' },
     t: (_key, english) => english,
     onTheme: (handler) => {
@@ -208,10 +209,11 @@ export function studioDock(ctx: ShellContext, deps: DockDeps): StudioDock {
       channel,
       scrollback: 5000,
     },
-    agentStatus: async (): Promise<DockAgentStatus<'antigravity'> | null> => {
+    install: async (kind, o) => record(await api.post<Row>('/api/agents/install', { kind, cols: o.cols, rows: o.rows })),
+    agentStatus: async (): Promise<DockAgentStatus<Extra> | null> => {
       if (demo()) return null;
-      const status = await api.get<{ claude?: Program; codex?: Program; cursor?: Program; antigravity?: Program }>('/api/agents/status');
-      const out: DockAgentStatus<'antigravity'> = {};
+      const status = await api.get<{ claude?: Program; codex?: Program; cursor?: Program; antigravity?: Program; grok?: Program }>('/api/agents/status');
+      const out: DockAgentStatus<Extra> = {};
       const claude = program(status.claude);
       const codex = program(status.codex);
       const cursor = program(status.cursor);
@@ -220,6 +222,8 @@ export function studioDock(ctx: ShellContext, deps: DockDeps): StudioDock {
       if (codex) out.codex = codex;
       if (cursor) out.cursor = cursor;
       if (antigravity) out.antigravity = antigravity;
+      const grok = program(status.grok);
+      if (grok) out.grok = grok;
       return out;
     },
     chat: {

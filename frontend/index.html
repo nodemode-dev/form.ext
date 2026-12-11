@@ -13,7 +13,7 @@
   <link rel="preload" href="/fonts/jetbrains-mono-latin-400-normal.woff2" as="font" type="font/woff2" crossorigin>
   <style>
     html, body { background: #0a0a0a; margin: 0; padding: 0; height: 100%; overflow: hidden; }
-    html[data-theme="light"], html[data-theme="light"] body { background: #ecebe6; }
+    html[data-tone="light"], html[data-tone="light"] body { background: #ecebe6; }
     html[data-oled], html[data-oled] body { background: #000000; }
     #app { visibility: hidden; }
     body.app-ready #app { visibility: visible; }
@@ -21,16 +21,33 @@
   </style>
   <script>
 (function () {
-  var mode = 'dark';
+  var KNOWN = /^(form-dark|dark|nodemode-dark|light|github-dark|midnight|forest|ember|violet|slate|mono|sand|ocean|rose|terminal|contrast|amoled|paper|mist|sage|blossom|graphite|dusk|fjord|aurora|cocoa)$/;
+  var LIGHT = { 'light': 1, 'sand': 1, 'paper': 1, 'mist': 1, 'sage': 1, 'blossom': 1 };
+  var OLED = { 'amoled': 1, 'form-dark': 1 };
+  var mode = 'form-dark';
+  var accent = '#4f6bff';
   try {
+    var older = false;
+    for (var i = 0; i < localStorage.length; i++) if (/^formext\./.test(localStorage.key(i) || '') && localStorage.key(i) !== 'formext.window-key') older = true;
     var saved = localStorage.getItem('formext.theme');
-    if (saved === 'light' || saved === 'dark' || saved === 'amoled') mode = saved;
+    var tint = localStorage.getItem('formext.accent');
+    if (saved && KNOWN.test(saved)) mode = saved;
+    else if (older) mode = 'dark';
+    if (tint && /^#[0-9a-f]{6}$/i.test(tint)) accent = tint;
+    else if (older) accent = '#f97316';
+    if (!saved) localStorage.setItem('formext.theme', mode);
+    if (!tint) localStorage.setItem('formext.accent', accent);
   } catch (e) {}
   var root = document.documentElement;
-  var OLED = { 'amoled': 1 };
   root.setAttribute('data-theme', mode);
+  if (LIGHT[mode]) root.setAttribute('data-tone', 'light');
   if (OLED[mode]) root.setAttribute('data-oled', '');
-  root.style.colorScheme = mode === 'light' ? 'light' : 'dark';
+  root.style.colorScheme = LIGHT[mode] ? 'light' : 'dark';
+  var n = parseInt(accent.slice(1), 16);
+  var lin = function (c) { c = c / 255; return c <= 0.03928 ? c / 12.92 : Math.pow((c + 0.055) / 1.055, 2.4); };
+  var lum = 0.2126 * lin((n >> 16) & 255) + 0.7152 * lin((n >> 8) & 255) + 0.0722 * lin(n & 255);
+  root.style.setProperty('--accent-color', accent);
+  root.style.setProperty('--accent-contrast', (lum + 0.05) / 0.05 >= 1.05 / (lum + 0.05) ? '#000000' : '#ffffff');
   if (window.__TAURI_INTERNALS__ && /Mac/.test(navigator.platform)) {
     root.classList.add('has-native-menus', 'has-overlay-titlebar');
   }
