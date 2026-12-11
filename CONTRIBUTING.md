@@ -95,8 +95,8 @@ commits keep their signatures.
 
 ## Releases
 
-A release is a version, and only a maintainer makes one: the version moves in every place together and the
-`CHANGELOG.md` entry is written in the release commit, the last one on its pull request. The desktop builds are made
+A release is a version, and only a maintainer makes one: the version moves in every place together (the README's
+version badge and its Live status badge included) and the `CHANGELOG.md` entry is written in the release commit, the last one on its pull request. The desktop builds are made
 by FormCompiler. No push from a contributor starts a release.
 
 ## Licensing
