@@ -209,6 +209,7 @@ export function studioDock(ctx: ShellContext, deps: DockDeps): StudioDock {
       channel,
       scrollback: 5000,
     },
+    install: async (kind, o) => record(await api.post<Row>('/api/agents/install', { kind, cols: o.cols, rows: o.rows })),
     agentStatus: async (): Promise<DockAgentStatus<Extra> | null> => {
       if (demo()) return null;
       const status = await api.get<{ claude?: Program; codex?: Program; cursor?: Program; antigravity?: Program; grok?: Program }>('/api/agents/status');

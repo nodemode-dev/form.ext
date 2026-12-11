@@ -8,6 +8,7 @@ there, taken out again when the tab closes. A plain Terminal tab gets none."""
 import json
 import os
 import secrets
+import threading
 import time
 from pathlib import Path
 
@@ -15,13 +16,14 @@ from app.services import agent_lookup, claude_code, consent, paths, terminal
 
 TOKEN_VAR = "FORMEXT_INAPP_TOKEN"
 PROGRAMS = {
-    "codex": {"bin": "codex", "title": "Codex", "install": "npm install -g @openai/codex"},
-    "cursor": {"bin": "cursor-agent", "title": "Cursor", "install": "curl https://cursor.com/install -fsS | bash"},
+    "codex": {"bin": "codex", "title": "Codex", "install": agent_lookup.install("codex")},
+    "cursor": {"bin": "cursor-agent", "title": "Cursor", "install": agent_lookup.install("cursor")},
     "antigravity": {"bin": "agy", "title": "Antigravity", "install": agent_lookup.install("antigravity")},
     "grok": {"bin": "grok", "title": "Grok", "install": agent_lookup.install("grok")},
 }
 TABS = ("codex", "cursor", "antigravity", "grok")
 OWN_FOLDER = ("antigravity", "grok")
+TITLES = {"claude": "Claude Code", **{kind: p["title"] for kind, p in PROGRAMS.items()}}
 TAB_HEADER = "X-Formext-Inapp"
 _cache: dict = {"at": 0.0, "value": None}
 
@@ -126,3 +128,32 @@ def open_terminal(kind: str, port: int, cols: int = 100, rows: int = 30, project
     if own:
         session.on_close.append(lambda: remove_tab_entry(own, token))
     return session.describe()
+
+
+def _forget_when_done(session: terminal.Session) -> None:
+    def wait() -> None:
+        while session.alive:
+            time.sleep(1.0)
+        agent_lookup.forget()
+        _cache["value"] = None
+        claude_code._cache["value"] = None
+    threading.Thread(target=wait, name=f"install-{session.id}", daemon=True).start()
+
+
+def install_tab(kind: str, cols: int = 100, rows: int = 30) -> dict:
+    """A terminal tab, "Install [Program]", running the maker's install command for this computer (PowerShell on Windows, the login
+    shell elsewhere) in the home folder, with the command written at its top. A second press while it runs gives the same tab. When
+    it ends the finder forgets what it found, so the dock's next status sees the new program."""
+    if kind not in TITLES:
+        raise KeyError(f"There is no agent program called {kind}.")
+    argv = agent_lookup.install_argv(kind)
+    if not argv:
+        raise LookupError(f"form.ext has no install command for {TITLES[kind]} on this computer.")
+    title = f"Install {TITLES[kind]}"
+    running = next((s for s in terminal.SESSIONS.values() if s.kind == "shell" and s.alive and s.title == title), None)
+    if running is not None:
+        return running.describe()
+    session = terminal.open_session(str(Path.home()), cols, rows, title, argv, terminal.base_env(), "shell")
+    session.keep(f"\x1b[2m{agent_lookup.install(kind)}\x1b[0m\r\n")
+    _forget_when_done(session)
+    return session.describe() | {"install": agent_lookup.install(kind)}
