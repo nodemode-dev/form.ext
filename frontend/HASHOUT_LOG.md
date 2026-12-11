@@ -183,6 +183,14 @@ form.ext keeps its own palette and its three themes, and every token name of For
 
 Checked: the browser demo built from the tip before and after, opened from `file://` at 1440 by 900 in Studio Dark, light and AMOLED Black on Home, the Studio with Golden Hour and Docs: the resolved value of all 344 names on the root was dumped in each theme; the 244 that resolved before are unchanged and the 100 new ones resolve. In the first run the nine screenshots were the same bytes; in two more runs eight were, and the AMOLED Studio differed in 379 pixels, the bracket highlight of CodeMirror's first and last line, which the same build without the change also drew in its first run (its timing, not a token).
 
+## The shared panel at module 2.3.1 {#panel-231}
+
+- refers-to: src/dock/ · ../setup/agents.py · ../tests/test_dock_module.py · ../agents/manifest.json
+- kind: decision
+- logged: v0.14.0 · 2026-12-11
+
+`src/dock/` is module 2.3.1, every file copied unchanged from the family's reference folder, `CONTRACT.md` and `MANIFEST.json` included. 2.3.0 adds Grok as a further kind, the Install buttons (shown only when the adapter gives `install`) and Claude Code as the first tab; 2.3.1 gives the Install buttons the adapter's `classes.button` too. `setup/agents.py` `DOCK_VERSION` says 2.3.1 and `DOCK.tabs` lists `grok` after `antigravity`, so `agents/manifest.json` does as well. An adapter written for 2.2.x compiles unchanged; Grok and Install are wired in the adapter in their own changes. This supersedes #panel-221 below.
+
 ## The shared panel at module 2.2.1 {#panel-221}
 
 - refers-to: src/dock/ · ../setup/agents.py · ../tests/test_dock_module.py · ../docs/MANUAL.md
