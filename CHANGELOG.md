@@ -1,5 +1,26 @@
 # Changelog
 
+## v0.14.0 · 2026-12-11
+
+Grok as the fifth agent, Install buttons, safer starts on Windows, the Linux AppImage fixes, 26 themes and the interface size.
+
+- **New:** Grok (xAI's `grok`, Grok Build) is the fifth agent program beside Claude Code, Codex, Cursor and Antigravity. It gets a tab of its own in the Studio's Terminal panel with the formext tools connected through a private `.mcp.json` in its own folder, taken out when the tab closes. `FORMEXT_GROK_BIN` points at another copy.
+- **New:** Install buttons. A program that is not on the computer has an Install button in the panel's More agents menu, and Claude Code's not-installed note has one too; the command palette has Install Claude Code, Codex, Cursor, Antigravity and Grok. One click runs the maker's own install command in a new tab (PowerShell on Windows, your login shell elsewhere) with the command shown, and the program opens when it is done.
+- **New:** the panel opens on Claude Code when it is installed (the shared panel module 2.3.1), and the shared agent finder is 1.2.0.
+- **New:** 26 themes, six of them light, with FORM-DARK and AMOLED Black true black on every surface, and an accent colour choice; text on the accent turns black or white so it stays readable. New users start on FORM-DARK with form.ext's blue. If you used form.ext before, your theme and the orange accent stay exactly as they were, and you can switch in Preferences, Interface.
+- **New:** Interface size in Preferences, Interface: 75, 90, 100, 110, 125 or 150 %, or any size from 50 to 200 %. The View menu has Zoom In, Zoom Out and Actual Size (Ctrl or Cmd with `=`, `-` and `0`). The desktop app uses the window's own zoom, applied before the window first paints.
+- **New:** the Linux AppImage adds form.ext to your applications menu, with its icon, the first time it starts. A notice says so with a Remove button, and Preferences, Interface, Desktop app has the switch to turn it off at any time. The deb and rpm are unchanged.
+- **New:** Preferences, About names the version.
+- **Fixed:** Linux AppImage no longer crashes at start on Wayland desktops; it uses the system's Wayland libraries when present; FORMEXT_BUNDLED_WAYLAND=1 keeps the AppImage's own copies; deb, rpm and Flatpak are not affected.
+- **Fixed:** on Windows, Claude Code tabs and Chat could be refused when the instructions, a path with a space or a first prompt held characters the command interpreter reads. The instructions now go in a private file, paths are given by their short names, and a first prompt that would be refused is typed into the tab when it is ready. Chat already sent every message on standard input.
+- **Fixed:** on Windows, the Terminal tab did not open when `COMSPEC` was quoted, empty or wrong; it now falls back to `cmd.exe`, then PowerShell.
+- **Fixed:** the Windows installer stops a running form.ext engine before it replaces or removes files, so an update or uninstall no longer stops with an error.
+- **Fixed:** a prompt of several lines sent to an open Claude Code tab arrives whole instead of going off at its first line. Cursor's install command shown on Windows is its PowerShell line.
+- **Ports:** form.ext keeps 8640 and 5640. None of the eight family apps whose ports moved (FormTools, FormRig, FormFabric, FormCraft, FormBlocks, FormAvatar, FormSocial and FormNET's development client) is simulated or named with a port here, so nothing else changed.
+- **The browser demo** in `demo/` is rebuilt and says 0.14.0.
+- Checked here, on Linux: the engine tests, the interface tests, the type check and build, the agents and dock check, the notices check and `cargo check` of the desktop shell; the window in headless Chrome at 75 % and 150 %, the themes and the accent for a new user, an earlier user and a saved choice, and the demo from `file://`.
+- Not run for this version: anything on Windows or macOS, a real Wayland desktop and a real AppImage, real installs and sign-ins of the five agent programs, and signed builds.
+
 ## v0.13.0 · 2026-11-30
 
 The menus in the window fit the window and say when there is more below.
