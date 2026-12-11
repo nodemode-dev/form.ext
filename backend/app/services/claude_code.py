@@ -557,7 +557,7 @@ def open_terminal(port: int, prompt: str | None = None, resume: str | None = Non
         running = next((s for s in terminal.SESSIONS.values() if s.kind == "claude" and s.alive and s.cwd == folder), None)
         if running is not None and not fresh and not resume:
             if prompt:
-                terminal.write(running.id, prompt.replace("\r\n", "\n").replace("\r", "\n") + "\r")
+                terminal.write(running.id, PASTE[0] + prompt.replace("\r\n", "\n").replace("\r", "\n") + PASTE[1] + "\r")
             return running.describe()
         found = usable("claude")
         if found.state != "runs":
