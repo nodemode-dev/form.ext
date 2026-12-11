@@ -56,7 +56,7 @@ The Studio's bottom panel has Terminal, Claude Code and Chat tabs. They run in t
 
 ## Outside agents
 
-An outside agent is any program that reaches form.ext from outside the app: Claude Code, Codex, Cursor or Antigravity through `./formext mcp`, any other MCP client through the engine, and `./formext cli` itself. Of the 33 MCP tools, the 19 that only read always run. The 14 that change something follow one setting, Settings, Developer, Outside agents:
+An outside agent is any program that reaches form.ext from outside the app: Claude Code, Codex, Cursor, Antigravity or Grok through `./formext mcp`, any other MCP client through the engine, and `./formext cli` itself. Of the 33 MCP tools, the 19 that only read always run. The 14 that change something follow one setting, Settings, Developer, Outside agents:
 
 | Setting | What happens when an outside agent changes something |
 | --- | --- |

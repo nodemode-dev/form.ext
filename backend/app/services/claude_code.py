@@ -19,7 +19,7 @@ from app.services.workspace import WorkspaceError, workspace
 
 log = logging.getLogger("formext.claude_code")
 KEEP_ENV = agent_lookup.KEEP_ENV
-OVERRIDES = {"claude": ("FORMEXT_CLAUDE_BIN",), "codex": ("FORMEXT_CODEX_BIN",), "cursor": ("FORMEXT_CURSOR_BIN",), "antigravity": ("FORMEXT_ANTIGRAVITY_BIN",)}
+OVERRIDES = {"claude": ("FORMEXT_CLAUDE_BIN",), "codex": ("FORMEXT_CODEX_BIN",), "cursor": ("FORMEXT_CURSOR_BIN",), "antigravity": ("FORMEXT_ANTIGRAVITY_BIN",), "grok": ("FORMEXT_GROK_BIN",)}
 SHELL_WAIT = 10.0
 CHECK_WAIT = 15.0
 OTHERWISE = ""
