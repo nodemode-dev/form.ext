@@ -5,7 +5,8 @@ import { emit } from './events';
 import { icon } from './icons';
 import { HOSTS } from './products';
 import { storage } from './storage';
-import { theme } from './theme';
+import { ACCENTS, theme } from './theme';
+import { THEMES } from './themes';
 import { notify } from './toast';
 
 type Json = Record<string, any>;
@@ -72,7 +73,7 @@ const SECTIONS: Section[] = [
         label: 'Theme',
         rows: [
           { kind: 'themes' },
-          { kind: 'note', html: 'Studio Dark, warm light paper or AMOLED Black (true black for OLED screens), for the whole window. The command Toggle Light and Dark Theme has the shortcut <code>Mod+Shift+L</code>. The simulated app in Preview has its own theme.' },
+          { kind: 'note', html: '26 themes for the whole window, six of them light; FORM-DARK and AMOLED Black are true black for OLED screens. The accent colours buttons, switches and selections, and text on it turns black or white so it stays readable. The command Toggle Light and Dark Theme has the shortcut <code>Mod+Shift+L</code>. The simulated app in Preview has its own theme.' },
         ],
       },
       {
@@ -292,7 +293,9 @@ function rowHtml(row: Row, idx: string): string {
   if (row.kind === 'note') return `<p class="pf-note"${row.when ? ` data-when="${esc(row.when)}" hidden` : ''}>${row.html}</p>`;
   if (row.kind === 'notices') return `<details class="pf-notices"><summary>Third-party notices</summary><pre class="pf-notices-text" tabindex="0">Loading the notices...</pre></details>`;
   if (row.kind === 'themes') {
-    return `<div class="pf-row pf-themes"><span>Theme</span><div class="pf-grid"><button type="button" class="pf-swatch dk" data-theme="dark" title="Studio Dark" aria-label="Studio Dark"><i></i></button><button type="button" class="pf-swatch lt" data-theme="light" title="Warm light paper" aria-label="Warm light paper"><i></i></button><button type="button" class="pf-swatch ob" data-theme="amoled" title="AMOLED Black" aria-label="AMOLED Black"><i></i></button></div></div>`;
+    const swatches = THEMES.map((t) => `<button type="button" class="pf-swatch" data-theme="${t.id}" title="${esc(t.label)}" aria-label="${esc(t.label)}" style="background: linear-gradient(135deg, ${t.swatch[0]} 55%, ${t.swatch[1]} 55%); box-shadow: inset 0 0 0 1px color-mix(in srgb, ${t.swatch[2]} 22%, transparent)"><i></i></button>`).join('');
+    const accents = ACCENTS.map(([hex, name]) => `<button type="button" class="pf-swatch pf-accent" data-accent="${hex}" title="${esc(name)}" aria-label="${esc(name)}" style="background: ${hex}"></button>`).join('');
+    return `<div class="pf-row pf-themes stack"><span>Theme <em class="pf-theme-now"></em></span><div class="pf-grid">${swatches}</div></div><div class="pf-row pf-themes stack"><span>Accent</span><div class="pf-grid">${accents}</div></div>`;
   }
   const id = `pf-${idx}`;
   if (row.kind === 'text') {
@@ -374,9 +377,11 @@ function build(): void {
   pages.addEventListener('change', (ev) => onInput(ev.target as HTMLInputElement));
   pages.addEventListener('click', (ev) => {
     const sw = (ev.target as HTMLElement).closest<HTMLElement>('.pf-swatch');
-    if (sw) {
-      const picked = sw.dataset.theme;
-      theme.set(picked === 'light' || picked === 'amoled' ? picked : 'dark');
+    if (sw?.dataset.accent) {
+      theme.setAccent(sw.dataset.accent);
+      paintThemes();
+    } else if (sw?.dataset.theme) {
+      theme.set(sw.dataset.theme);
       queue({ theme: theme.mode() });
       paintThemes();
     }
@@ -408,7 +413,11 @@ function paintRange(t: HTMLInputElement): void {
 }
 
 function paintThemes(): void {
-  for (const b of scrim.querySelectorAll<HTMLElement>('.pf-swatch')) b.classList.toggle('on', b.dataset.theme === theme.mode());
+  const accent = theme.accent().toLowerCase();
+  for (const b of scrim.querySelectorAll<HTMLElement>('.pf-swatch')) b.classList.toggle('on', b.dataset.accent ? b.dataset.accent === accent : b.dataset.theme === theme.mode());
+  const now = scrim.querySelector('.pf-theme-now');
+  const label = THEMES.find((t) => t.id === theme.mode())?.label ?? '';
+  if (now && now.textContent !== label) now.textContent = label;
 }
 
 function sync(): void {

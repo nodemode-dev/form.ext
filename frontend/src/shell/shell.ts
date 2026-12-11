@@ -5,7 +5,7 @@ import { notify, mountToasts } from './toast';
 import { dialog, mountDialogs, isDialogOpen } from './dialog';
 import { commands, bindKeys, register, run as commandRun } from './commands';
 import { mountPalette, openPalette, pick, isPaletteOpen } from './palette';
-import { toggleTheme, themeMode } from './theme';
+import { toggleTheme, themeLight } from './theme';
 import { icon } from './icons';
 import { esc, qs, setText, keyLabel, isMac } from './dom';
 import { productName, appArt } from './products';
@@ -239,7 +239,7 @@ function renderEngine(state: 'up' | 'down' | 'wait', label: string): void {
 
 function renderTheme(): void {
   const btn = qs(document, '[data-action="theme"]');
-  const dark = themeMode() !== 'light';
+  const dark = !themeLight();
   const glyph = dark ? 'sun' : 'moon';
   if (btn.dataset.glyph !== glyph) {
     btn.innerHTML = icon(glyph);
