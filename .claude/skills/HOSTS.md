@@ -8,6 +8,7 @@ The Form apps that load form.ext extensions, public apps only.
 
 | Host app | Spec id | Repository | Host API | MCP server | Host API from |
 | --- | --- | --- | --- | --- | --- |
+| FormChem | formchem | nodemode-dev/formchem | 1 | yes | the spec |
 | FormCut | formcut | nodemode-dev/formcut | 1 | yes | the spec |
 | FormEncoder | formencoder | nodemode-dev/formencoder | 1 | yes | the spec |
 | FormLit | formlit | nodemode-dev/formlit | 1 | yes | the spec |
@@ -40,7 +41,7 @@ Skills copied byte for byte from the Form apps' own repositories (`https://githu
 
 Left out on purpose: the skillsets (`*-skillset`, and `formvis-harness` and `formlit-harness`, which are for changing an app's own code), `formvis-editing` (superseded by `formvis-driving`) and `formvis-colour-science`.
 
-Host apps with no skill that teaches an agent to use them yet: Form.md, FormSkills and FormTray (Form.md: its only skill, contextual-compression, is about compression policy, not driving the app). For these, read the app's API page through the formext `docs` tool, pull its source with the `source` tool and read the files it names, and, when formMCP is installed, use its `app_tools` (Form.md has its own MCP server; FormSkills and FormTray have none).
+Host apps with no skill that teaches an agent to use them yet: FormChem, Form.md, FormSkills and FormTray (Form.md: its only skill, contextual-compression, is about compression policy, not driving the app). For these, read the app's API page through the formext `docs` tool, pull its source with the `source` tool and read the files it names, and, when formMCP is installed, use its `app_tools` (FormChem and Form.md have their own MCP server; FormSkills and FormTray have none).
 
 The same copies can be taken from form.ext's own source store: `./formext cli source [app]` pulls an app's repository into the data folder (`sources/[repository]/`), and its `.claude/skills` there is the origin for a refresh.
 
