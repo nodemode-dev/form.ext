@@ -12,7 +12,7 @@ import time
 from datetime import datetime, timezone
 from pathlib import Path
 
-from app.services import paths, settings
+from app.services import formportal_paths, paths, settings
 from app.services.bus import bus
 from app.services.workspace import NotFound, WorkspaceError, workspace
 
@@ -64,8 +64,12 @@ def root() -> dict:
     elif chosen:
         folder, source = Path(os.path.expanduser(chosen)), "settings"
     else:
-        folder, source = formext_host.portal_root(), "default"
+        folder, source = formportal_paths.portal_root(), "default"
     return {"path": str(folder), "source": source, "exists": folder.is_dir()}
+
+
+def apps_folder(product: str) -> Path:
+    return formportal_paths.apps_folder(product, root_dir())
 
 
 def root_dir() -> Path:
@@ -170,6 +174,7 @@ def installs() -> dict:
             "path": path,
             "installed_at": current.get("installed_at"),
             "present": bool(path) and Path(path).exists(),
+            "in_apps_folder": bool(path) and formportal_paths.is_portal_install(product, Path(path), base),
             "target": str(target) if target else None,
             "previous": str(previous.get("version", "")) if previous else None,
         })
@@ -362,6 +367,7 @@ def overview() -> dict:
         apps.append({
             "product": product,
             "name": name,
+            "apps_folder": str(apps_folder(product)),
             "installs": found["installs"].get(product, []),
             "version": version or None,
             "launchable": any(i["target"] for i in found["installs"].get(product, [])),

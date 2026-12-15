@@ -2,12 +2,13 @@ import './run.css';
 import { icon, esc, setText, appIcon, productName, PRODUCTS, chooseProject, activePane, errorMessage } from '../../shell';
 import type { PaneDef, ShellContext, ProjectRef } from '../../shell';
 
-interface Install { channel: string; version: string; path: string; installed_at: number | null; present: boolean; target: string | null; previous: string | null }
+interface Install { channel: string; version: string; path: string; installed_at: number | null; present: boolean; in_apps_folder?: boolean; target: string | null; previous: string | null }
 interface HostView { state: string; reason: string; name?: string; version?: string; panels?: { id: string; title: string }[]; commands?: { id: string; title: string }[]; permissions?: string[]; app_version?: string | null }
 interface DevRow { id: string; path: string; added?: string; project: { id: string; name: string } | null; host: HostView }
 interface AppRow {
   product: string;
   name: string;
+  apps_folder?: string;
   installs: Install[];
   version: string | null;
   launchable: boolean;
@@ -164,7 +165,7 @@ function mount(el: HTMLElement, ctx: ShellContext): () => void {
 
   function installText(list: Install[]): string {
     if (!list.length) return 'Not installed';
-    return list.map((i) => `${i.version || '?'}${i.channel !== 'stable' ? ` ${i.channel}` : ''}${i.present ? '' : ' (folder missing)'}`).join(', ');
+    return list.map((i) => `${i.version || '?'}${i.channel !== 'stable' ? ` ${i.channel}` : ''}${i.present ? '' : ' (folder missing)'}${i.present && i.in_apps_folder === false ? ' (outside the apps folder)' : ''}`).join(', ');
   }
 
   function renderProject(): void {
@@ -243,7 +244,9 @@ function mount(el: HTMLElement, ctx: ShellContext): () => void {
     for (const app of overview.apps) {
       const tr = rows.get(app.product);
       if (!tr) continue;
-      setText(tr.querySelector('.run-cell-installed'), installText(app.installs));
+      const installed = tr.querySelector<HTMLElement>('.run-cell-installed');
+      setText(installed, installText(app.installs));
+      if (installed && app.apps_folder && installed.title !== `Apps folder: ${app.apps_folder}`) installed.title = `Apps folder: ${app.apps_folder}`;
       const devCell = tr.querySelector<HTMLElement>('.run-cell-dev')!;
       const dev = app.dev.extensions;
       const sig = JSON.stringify(dev.map((d) => [d.id, d.path, d.host.state, d.host.reason, d.project?.id]).concat(app.dev.problems));
