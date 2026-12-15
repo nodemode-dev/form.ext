@@ -17,6 +17,7 @@ import { scaleChord, syncScale, zoomIn, zoomOut, zoomReset } from './ui-scale';
 import { mountMenubar } from './menubar';
 import { AssistantPanel } from './providers';
 import { mountTitlebar } from './titlebar';
+import { onAndroid, startAndroid } from './android';
 import { buildNativeMenus, wantsNativeMenus } from './native-menu';
 import { registerDemos, closeDemo } from '../demo/commands';
 import type { PaneDef, ShellContext, ProjectRef } from './types';
@@ -314,6 +315,17 @@ function registerBuiltins(defs: PaneDef[]): void {
   const assistant = new AssistantPanel(qs(document, '.fx-assist'), () => openSettings('Providers'));
   register({ id: 'assistant.toggle', title: 'Assistant', keys: 'Mod+Shift+A', icon: 'sparkles', run: () => assistant.toggle() });
   register({
+    id: 'formslot.status',
+    title: 'FormSlot Status',
+    icon: 'nodes',
+    run: async () => {
+      const s = await api.get<{ available: boolean; said?: string; tools: unknown[] }>('/api/formslot');
+      if (!s.available) return notify(s.said || 'FormSlot is not in this build.', 'info');
+      const r = await api.post<{ content?: { text?: string }[] }>('/api/formslot/call', { name: 'slot_status', arguments: {} });
+      notify(`FormSlot answers with ${s.tools.length} tools. ${(r.content?.[0]?.text ?? '').slice(0, 400)}`, 'info');
+    },
+  });
+  register({
     id: 'shell.about',
     title: 'About form.ext',
     icon: 'info',
@@ -386,6 +398,7 @@ export function boot(): void {
   const first = initialPane(defs);
   if (first) openPane(first);
   if (wantsNativeMenus()) void buildNativeMenus().catch(() => notify('The menu bar could not be built; every command is still in the Command Palette.', 'warning'));
+  else if (onAndroid()) startAndroid();
   else void mountTitlebar();
 
   connect();

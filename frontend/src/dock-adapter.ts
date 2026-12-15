@@ -10,6 +10,8 @@ import { isDialogOpen } from './shell/dialog';
 import { isPaletteOpen } from './shell/palette';
 import { openSettings, settingsOpen } from './shell/settings';
 import { keyHeaders, windowHello } from './shell/window-key';
+import { onAndroid } from './shell/android';
+import { termuxTab } from './dock-termux';
 
 type Extra = 'antigravity' | 'grok' | 'opencode' | 'ollama';
 type Kind = Exclude<PtyKind, 'agent'> | Extra;
@@ -178,7 +180,7 @@ export function studioDock(ctx: ShellContext, deps: DockDeps): StudioDock {
     passKey: (event) => WINDOW_KEYS.some((keys) => matchKeys(event, keys)),
     isDockChord: (event) => matchKeys(event, 'Mod+J') && !isDialogOpen() && !isPaletteOpen() && !settingsOpen(),
     chordLabel: () => keyLabel('Mod+J').join(isMac ? '' : '+'),
-    tabs: () => ({ builtin: TABS }),
+    tabs: () => (onAndroid() ? { builtin: [], own: [termuxTab()] } : { builtin: TABS }),
     classes: { iconButton: 'fx-dock-ibtn', button: 'btn sm', primaryButton: 'primary', input: 'input', select: 'select', note: 'fx-dock-note' },
     t: (_key, english) => english,
     onTheme: (handler) => {
@@ -215,7 +217,7 @@ export function studioDock(ctx: ShellContext, deps: DockDeps): StudioDock {
     },
     install: async (kind, o) => record(await api.post<Row>('/api/agents/install', { kind, cols: o.cols, rows: o.rows })),
     agentStatus: async (): Promise<DockAgentStatus<Extra> | null> => {
-      if (demo()) return null;
+      if (demo() || onAndroid()) return null;
       const status = await api.get<Partial<Record<Exclude<Kind, 'shell'>, Program>>>('/api/agents/status');
       const out: DockAgentStatus<Extra> = {};
       for (const kind of KINDS) {
