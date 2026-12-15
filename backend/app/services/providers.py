@@ -1,10 +1,12 @@
 from __future__ import annotations
 
 import json
+import os
 import re
 import urllib.error
 import urllib.request
 from dataclasses import dataclass
+from pathlib import Path
 
 KEYCHAIN_SERVICE = "form.ext model providers"
 ANTHROPIC_VERSION = "2023-06-01"
@@ -109,7 +111,67 @@ def find(data: dict, pid: str | None = None) -> dict | None:
     return next((p for p in data["list"] if p["id"] == want), None)
 
 
-_memory: dict[str, str] = {}
+SECRETS_FILE = "provider-keys.sealed"
+SECRETS_KEY_FILE = "provider-keys.key"
+SEAL_TAG = b"fxk1"
+_sealing: dict[str, bytes] = {}
+
+
+def use_secrets_key(key: bytes) -> None:
+    if len(key) != 32:
+        raise ProviderError("the secrets key must be 32 bytes")
+    _sealing["key"] = key
+
+
+def _secrets_dir() -> Path:
+    from app.services import paths
+
+    return paths.home()
+
+
+def _private_write(path: Path, data: bytes) -> None:
+    part = path.with_name(path.name + f".part-{os.getpid()}")
+    with os.fdopen(os.open(part, os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600), "wb") as f:
+        f.write(data)
+    os.chmod(part, 0o600)
+    os.replace(part, path)
+
+
+def _sealing_key() -> bytes:
+    if "key" in _sealing:
+        return _sealing["key"]
+    held = _secrets_dir() / SECRETS_KEY_FILE
+    if not held.is_file():
+        _private_write(held, os.urandom(32))
+    key = held.read_bytes()
+    if len(key) != 32:
+        raise ProviderError(f"{held} is not a key form.ext wrote; remove it and save the provider keys again")
+    _sealing["key"] = key
+    return key
+
+
+def _sealed() -> dict[str, str]:
+    from cryptography.exceptions import InvalidTag
+    from cryptography.hazmat.primitives.ciphers.aead import AESGCM
+
+    try:
+        blob = (_secrets_dir() / SECRETS_FILE).read_bytes()
+    except OSError:
+        return {}
+    if not blob.startswith(SEAL_TAG) or len(blob) < len(SEAL_TAG) + 12 + 16:
+        return {}
+    try:
+        data = json.loads(AESGCM(_sealing_key()).decrypt(blob[4:16], blob[16:], SEAL_TAG))
+    except (InvalidTag, ValueError):
+        return {}
+    return {k: v for k, v in data.items() if isinstance(k, str) and isinstance(v, str)} if isinstance(data, dict) else {}
+
+
+def _seal_keys(keys: dict[str, str]) -> None:
+    from cryptography.hazmat.primitives.ciphers.aead import AESGCM
+
+    nonce = os.urandom(12)
+    _private_write(_secrets_dir() / SECRETS_FILE, SEAL_TAG + nonce + AESGCM(_sealing_key()).encrypt(nonce, json.dumps(keys).encode(), SEAL_TAG))
 
 
 def _keyring():
@@ -130,15 +192,17 @@ def key_set(pid: str, key: str) -> str:
         raise ProviderError("that does not look like a key")
     ring = _keyring()
     if ring is None:
-        _memory[pid] = key
-        return "session"
+        _seal_keys({**_sealed(), pid: key})
+        return "file"
     ring.set_password(KEYCHAIN_SERVICE, key_ref(pid), key)
-    _memory.pop(pid, None)
     return "keychain"
 
 
 def key_clear(pid: str) -> None:
-    _memory.pop(pid, None)
+    sealed = _sealed()
+    if pid in sealed:
+        sealed.pop(pid)
+        _seal_keys(sealed)
     ring = _keyring()
     if ring is not None:
         try:
@@ -147,23 +211,27 @@ def key_clear(pid: str) -> None:
             return
 
 
-def _key(pid: str) -> str | None:
-    if pid in _memory:
-        return _memory[pid]
+def _kept(pid: str) -> tuple[str | None, str | None]:
     ring = _keyring()
     if ring is None:
-        return None
+        key = _sealed().get(pid)
+        return key, "file" if key else None
     try:
-        return ring.get_password(KEYCHAIN_SERVICE, key_ref(pid))
+        key = ring.get_password(KEYCHAIN_SERVICE, key_ref(pid))
     except Exception:
-        return None
+        key = None
+    return key, "keychain" if key else None
+
+
+def _key(pid: str) -> str | None:
+    return _kept(pid)[0]
 
 
 def key_views(data: dict) -> list[dict]:
     out = []
     for p in data["list"]:
-        key = _key(p["id"])
-        out.append({"id": p["id"], "present": bool(key), "last4": key[-4:] if key and len(key) >= 8 else None, "kept": ("session" if p["id"] in _memory else "keychain") if key else None})
+        key, kept = _kept(p["id"])
+        out.append({"id": p["id"], "present": bool(key), "last4": key[-4:] if key and len(key) >= 8 else None, "kept": kept})
     return out
 
 

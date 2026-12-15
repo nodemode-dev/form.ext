@@ -41,11 +41,15 @@ def apps_file() -> str:
     return os.environ.get("FORMEXT_ANDROID_APPS", "")
 
 
-def start(home: str, native: str = "") -> str:
+def start(home: str, native: str = "", secrets_key: str = "") -> str:
     if _HELD.get("address"):
         return _HELD["address"]
     port = _free_port()
     data = _environment(home, native, port)
+    if secrets_key:
+        from app.services import providers
+
+        providers.use_secrets_key(bytes.fromhex(secrets_key))
 
     import uvicorn
 
