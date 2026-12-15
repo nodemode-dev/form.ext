@@ -34,7 +34,7 @@ formMCP (`formmcp mcp`) is the family hub that reaches every installed Form app'
 
 - `.claude/skills/formext-harness`: using form.ext through MCP to make an extension for any Form app, from choosing the app's API calls to a signed package.
 - `.claude/skills/formext-hosts`: for each of the twelve host apps, what an extension can do, which host skill explains the app and how to test live through Run in App and formMCP.
-- Host skills copied byte for byte from the apps (`formvis-driving`, `formcut-mcp`, `formwav-harness` and the others), with their source commits in `.claude/skills/HOSTS.md`.
+- Host skills copied from the apps under `formext-` names (`formext-formvis-driving`, `formext-formcut-mcp`, `formext-formwav-harness` and the others), with their source skills and commits in `.claude/skills/HOSTS.md`.
 - `.claude/skills/formext-skillset`: changing form.ext's own code (the panes, the engine modules, the contract kit rules).
 
 ## Working from the app's real source

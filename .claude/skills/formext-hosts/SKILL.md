@@ -19,7 +19,7 @@ The build loop is `formext-harness` (new, write, validate, preview, package, run
 ## Test live
 
 - Run in App needs the app installed by FormPortal (`apps` lists it). If `app.installs` is empty the entry is written and the app picks it up once installed.
-- Use the app's own tools to look at the result. With formMCP installed (`formmcp` on the path; `./formext agents status` says), call `app_tools` for the app and `call_app` for its tools (`extensions_list`, `extension_command`, and the app's document tools). Load `formmcp-harness` first. Without formMCP, the app's command line does the same (`./formwav cli extensions`, and the like) when it has one.
+- Use the app's own tools to look at the result. With formMCP installed (`formmcp` on the path; `./formext agents status` says), call `app_tools` for the app and `call_app` for its tools (`extensions_list`, `extension_command`, and the app's document tools). Load `formext-formmcp-harness` first. Without formMCP, the app's command line does the same (`./formwav cli extensions`, and the like) when it has one.
 - An agent run of `extension_command` needs the app window open; consent shows in that window.
 - Never call a tool that changes the person's document or files without asking. A document op is one undoable step in the app; say what you will change first.
 
