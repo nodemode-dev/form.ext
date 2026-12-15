@@ -26,6 +26,13 @@ src-tauri/
 
 ---
 
+## v0.15.0 · form.ext's own titlebar on Linux and Windows {#titlebar}
+- refers-to: src/titlebar.rs (new, the family's shared copy from FormVFX) · src/main.rs :: open_main, main · build.rs · capabilities/default.json
+- kind: feature (sprint contract C4, discussion #43)
+- logged: v0.15.0 · 2026-12-15 EST
+
+The main window is built with `decorations(titlebar::decorated(handle))`: none on Linux and Windows, the desktop's on Linux when `titlebar.json` in the app's config folder holds `{"desktop": true}`, and always on macOS, where the window keeps the overlay titlebar and its traffic lights and the menus are only in the global menu bar. The window learns which before it loads, through `window.__FORMEXT_TITLEBAR` ("own" or "desktop") in an initialization script, so the page sets `has-own-titlebar` before the first paint. `titlebar_set` writes the file and changes the decorations of the open window at once. The capability gains start-dragging, start-resize-dragging, is-maximized and the two titlebar commands; minimise, close and toggle-maximize were already allowed.
+
 ## The AppImage uses the system's Wayland libraries {#wayland}
 - refers-to: src/system_wayland.rs · src/main.rs :: main
 - logged: v0.14.0 · 2026-12-11
