@@ -28,6 +28,10 @@ The ops added with the family work are `family`, `source`, `source_files`, `sour
 
 After changing `OPS`, run `./formext agents sync`: it regenerates `.claude/skills/formext-harness/references/tools.md` and mirrors every skill to `.agents/skills`. Then update the harness sub-skill that teaches the changed tool. `.mcp.json` runs `./formext mcp`; `AGENTS.md` points Codex and other agents at the harness and at this skillset.
 
+## Agent programs
+
+The dock offers Claude Code, Codex, OpenCode, Grok Build, Cursor, Antigravity and Ollama (`services/agent_programs.py`, labels exactly so; never Grok Bot). OpenCode and Ollama are added to the shared finder with `agent_lookup.register` in `services/claude_code.py`, so the hashed finder file stays unchanged. OpenCode's tab gets `opencode.json` with the tab's MCP entry under `mcp.servers` in its own folder; Ollama's tab runs the model chosen for Ollama in Providers. `./formext agents install opencode` writes `~/.config/opencode/opencode.json`. On Android the dock shows only the Termux agents tab.
+
 ## Skills
 
-Both skills pass the skill creator's gates: name under 64 characters, description under 1024, no XML or HTML tags (use square-bracket placeholders such as `[product]`), no emoji, no em dashes, `SKILL.md` and `SUB-SKILL.md` spelled exactly, no README inside a skill folder. Run its `validate_skill.py` on both skill folders after editing them.
+The copies of other apps' skills are named `formext-[source name]` (written through `setup/hosts.py`, never by hand) so they never collide with the apps' own skills. Every skill passes the skill creator's gates: name under 64 characters, description under 1024, no XML or HTML tags (use square-bracket placeholders such as `[product]`), no emoji, no em dashes, `SKILL.md` and `SUB-SKILL.md` spelled exactly, no README inside a skill folder. Run its `validate_skill.py` on both skill folders after editing them.

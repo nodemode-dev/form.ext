@@ -32,6 +32,13 @@ The full notes are `frontend/HASHOUT_LOG.md` (#panes, #ctx, #styles, #theme).
 
 `src/sim/apps/[product].ts` is each app's simulated host (`AppSim`: document state, reads, commands, events, offers, tokens), driven through the contract's `host-bridge.ts`. Keep each simulation in step with that app's `docs/apps/[product].md`; an op the real app lacks must fail with -32004 here too.
 
+## Commands, menus, providers and the Assistant
+
+- One command list (`shell/commands.ts`): every menu item, shortcut, the palette, the Assistant's tools and Android's Commands button read it. Add a command with `register`, then its place in `shell/menus.ts`.
+- macOS: only the global menu bar (`native-menu.ts`); no menu bar is ever drawn inside the window there, even when building the native menu fails. Linux and Windows: the menu bar sits in form.ext's own titlebar (`titlebar.ts`, `has-own-titlebar`, set before the first paint from `window.__FORMEXT_TITLEBAR`); Linux has "Use the desktop's titlebar" in Preferences, General, Window.
+- Providers (contract C2): `shell/providers.ts` mounts Preferences, Providers (presets, custom entry, keys through `/api/providers/key`, kept in the keychain by `services/providers.py`). The Assistant (`assistant.toggle`, View, Assistant) is off until turned on; it offers the command list as tools and runs the commands the model asks for in the window. `/api/assistant` holds one conversation step at a time.
+- Android: `shell/android.ts` sets `fx-form-*` classes and talks to the `FormextAndroid` bridge; see `../android/SUB-SKILL.md`.
+
 ## Dependencies
 
 npm packages are pinned exactly in `frontend/package.json`, and each shipped one has a row in `NOTICE.md`. CodeMirror 6 is the only editor; no UI frameworks.

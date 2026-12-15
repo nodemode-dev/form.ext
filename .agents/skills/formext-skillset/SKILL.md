@@ -17,6 +17,9 @@ Route every change to form.ext's code through this file. It maps the subsystems,
 | Command line and MCP | `backend/app/cli.py` (engine client, the op table, the commands), `backend/app/mcp.py` (stdio server), `.mcp.json`, `.claude/skills/formext-harness`, `.agents/skills`, `AGENTS.md` | `sub-skills/agent-substrate/SUB-SKILL.md` |
 | Desktop and release | `src-tauri/`, `setup/freeze_backend`, `./formext`, `./formext_oc_install`, `./build_app` | `sub-skills/desktop-and-release/SUB-SKILL.md` |
 | Checking a change | the servers, headless Chrome, the CLI and an MCP client | `sub-skills/verification/SUB-SKILL.md` |
+| Android | `android/`, `setup/build_android`, `backend/formext_android.py`, `services/formslot.py`, `frontend/src/shell/android.ts` | `sub-skills/android/SUB-SKILL.md` |
+| Providers, Assistant, menus and titlebar | `services/providers.py`, `routers/assistant.py`, `frontend/src/shell/{providers,titlebar,menus,native-menu}.ts`, `src-tauri/src/titlebar.rs` | `sub-skills/interface/SUB-SKILL.md` and `sub-skills/desktop-and-release/SUB-SKILL.md` |
+| FormPortal's folders | `services/formportal_paths.py` (the family's shared copy: `portal_root`, `apps_folder`, `install_path`), used by `services/portal.py` | `sub-skills/engine-modules/SUB-SKILL.md` |
 
 ## How the pieces depend
 
