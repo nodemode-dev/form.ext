@@ -5,6 +5,7 @@ import { emit } from './events';
 import { icon } from './icons';
 import { HOSTS } from './products';
 import { ProvidersGroup } from './providers';
+import { titlebar, useDesktopTitlebar } from './titlebar';
 import { storage } from './storage';
 import { ACCENTS, theme } from './theme';
 import { THEMES } from './themes';
@@ -94,6 +95,14 @@ const SECTIONS: Section[] = [
         when: '__appimage',
         rows: [
           { kind: 'toggle', label: 'Add to the applications menu (AppImage)', path: '__desktop' },
+        ],
+      },
+      {
+        label: 'Window',
+        when: '__titlebarSetting',
+        rows: [
+          { kind: 'toggle', label: "Use the desktop's titlebar", path: '__titlebar' },
+          { kind: 'note', html: "On, the desktop draws the window's titlebar and form.ext's menus sit in a row of their own under it. Off, form.ext draws one titlebar with its menus, the window's title and the window buttons." },
         ],
       },
     ],
@@ -226,6 +235,8 @@ function getPath(path: string): any {
   if (path === '__mcp') return './formext mcp';
   if (path === '__desktop') return desktopEntry.enabled;
   if (path === '__appimage') return desktopEntry.appimage;
+  if (path === '__titlebar') return titlebar.desktop;
+  if (path === '__titlebarSetting') return titlebar.setting;
   return path.split('.').reduce<any>((o, k) => (o == null ? undefined : o[k]), state);
 }
 
@@ -454,6 +465,10 @@ function onInput(t: HTMLInputElement): void {
   let value: unknown = t.value;
   if (path === '__desktop') {
     void setDesktopEntry(t.checked);
+    return;
+  }
+  if (path === '__titlebar') {
+    void useDesktopTitlebar(t.checked).then(sync);
     return;
   }
   if (t.type === 'checkbox') value = t.checked;

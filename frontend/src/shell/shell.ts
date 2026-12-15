@@ -16,6 +16,7 @@ import { checkDesktopEntry } from './desktop-entry';
 import { scaleChord, syncScale, zoomIn, zoomOut, zoomReset } from './ui-scale';
 import { mountMenubar } from './menubar';
 import { AssistantPanel } from './providers';
+import { mountTitlebar } from './titlebar';
 import { buildNativeMenus, wantsNativeMenus } from './native-menu';
 import { registerDemos, closeDemo } from '../demo/commands';
 import type { PaneDef, ShellContext, ProjectRef } from './types';
@@ -384,7 +385,8 @@ export function boot(): void {
   for (const slot of slots.values()) mount(slot);
   const first = initialPane(defs);
   if (first) openPane(first);
-  if (wantsNativeMenus()) void buildNativeMenus().catch(() => document.documentElement.classList.remove('has-native-menus'));
+  if (wantsNativeMenus()) void buildNativeMenus().catch(() => notify('The menu bar could not be built; every command is still in the Command Palette.', 'warning'));
+  else void mountTitlebar();
 
   connect();
   void checkEngine();
