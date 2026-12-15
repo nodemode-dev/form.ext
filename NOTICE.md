@@ -34,6 +34,19 @@ The Python rows were read from the `*.dist-info/METADATA` of `backend/venv` (Pyt
 
 `THIRD-PARTY-NOTICES.txt` holds the full licence text (copyright lines, conditions and disclaimers) of every component above that ships, and of every Rust crate the desktop shell links on any platform. `setup/notices.py` writes it from the backend venv, the lock files and the cargo registry, and `setup/notices.py --check` runs in CI and fails when it no longer matches what ships. It is bundled beside this file in every installer, frozen into the engine, and shown in Preferences, About.
 
+## Android builds
+
+The FormSlot code in Android builds of this app is licensed under GPL-3.0. Source: https://github.com/nodemode-dev/formslot
+
+| Component | Use | License |
+| --- | --- | --- |
+| FormSlot (`nodemode-dev/formslot`, built for `aarch64-linux-android` and carried as `lib/arm64-v8a/libformslot.so`), its own program, started by form.ext and reached over MCP on stdio, never linked into form.ext; its crates are listed in its own notices, which the APK carries | codebase memory for agents working on extension projects on the device | GPL-3.0-only |
+| Chaquopy 17.2.0 with its embedded CPython 3.13 (and the OpenSSL, SQLite, bzip2 and xz it links) | runs the engine's Python inside the Android app | MIT (Chaquopy), PSF-2.0 (Python), each library its own |
+| AndroidX AppCompat, Activity, Core and WebKit; Kotlin standard library 2.2.21 | the Android app's shell | Apache-2.0 |
+| cryptography 42.0.8 and cffi 1.17.1 from Chaquopy's package index (in place of the desktop's cryptography 50.0.2) | signing and verifying packages in the Android engine | Apache-2.0 OR BSD-3-Clause (cryptography), MIT (cffi) |
+
+`setup/notices_android.py` writes the Android app's own `THIRD-PARTY-NOTICES.txt` into the APK on every build, from the packages actually installed for Android, with FormSlot's licence and notices in full.
+
 ## Desktop shell: crates under other licences
 
 Tauri links these crates unedited (no `[patch]`, no vendored copy): cssparser, selectors, dtoa-short and option-ext (MPL-2.0, Tauri's HTML handling in tauri-utils, source at crates.io) and r-efi (MIT OR Apache-2.0 OR LGPL-2.1-or-later, used under MIT). The Linux bundles use the system's WebKitGTK, GTK and GLib (LGPL-2.1-or-later) as shared libraries.
