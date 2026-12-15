@@ -1,4 +1,4 @@
-import type { ChatMode, ConsentChoice, ConsentRequest, DockAdapter, DockAgentStatus, DockChannel, DockChatEvent, DockChatStatus, DockErrorKind, DockProgramStatus, DockTerminal, PtyKind, StoredChoice, StoredChoiceState } from './dock/adapter';
+import type { ChatMode, ConsentChoice, ConsentRequest, DockAdapter, DockAgentStatus, DockChannel, DockKind, DockChatEvent, DockChatStatus, DockErrorKind, DockProgramStatus, DockTerminal, PtyKind, StoredChoice, StoredChoiceState } from './dock/adapter';
 import { Dock } from './dock/dock';
 import './dock/dock.css';
 import './styles/dock-tokens.css';
@@ -11,16 +11,17 @@ import { isPaletteOpen } from './shell/palette';
 import { openSettings, settingsOpen } from './shell/settings';
 import { keyHeaders, windowHello } from './shell/window-key';
 
-type Extra = 'antigravity' | 'grok';
+type Extra = 'antigravity' | 'grok' | 'opencode' | 'ollama';
 type Kind = Exclude<PtyKind, 'agent'> | Extra;
 interface Row { id: string; title: string; cwd?: string; alive?: boolean; kind?: string }
-interface Program { installed: boolean; version: string | null; install: string; signedIn: boolean | null }
+interface Program { installed: boolean; version: string | null; install: string; signedIn: boolean | null; label?: string; note?: string }
 interface ChatStatus extends Program { running: boolean; state: string; session: string | null; mode?: ChatMode; folder?: string; formmcp?: boolean }
 interface Ask { id: string; agent?: string; what?: string; tool?: string; title?: string; project?: string; answers?: string[]; always?: string; expires?: number }
 interface Access { access: string; requests: Ask[]; sealReset?: boolean }
 
-const KINDS: Kind[] = ['shell', 'claude', 'codex', 'cursor', 'antigravity', 'grok'];
-const NAMES: Record<Kind, string> = { shell: 'shell', claude: 'Claude Code', codex: 'Codex', cursor: 'Cursor', antigravity: 'Antigravity', grok: 'Grok' };
+const KINDS: Kind[] = ['shell', 'claude', 'codex', 'cursor', 'antigravity', 'grok', 'opencode', 'ollama'];
+const NAMES: Record<Kind, string> = { shell: 'shell', claude: 'Claude Code', codex: 'Codex', cursor: 'Cursor', antigravity: 'Antigravity', grok: 'Grok Build', opencode: 'OpenCode', ollama: 'Ollama' };
+const TABS: (DockKind | Extra)[] = ['chat', 'shell', 'claude', 'codex', 'opencode', 'grok', 'cursor', 'antigravity', 'ollama'];
 const CHOICES: ConsentChoice[] = ['deny', 'once', 'always'];
 const WINDOW_KEYS = ['Mod+K', 'Mod+,', 'Mod+Shift+H', 'Mod+Shift+P', 'Mod+Shift+L', 'Mod+Shift+O'];
 const ONCE_NOTE = 'Allow once lets this one call run.';
@@ -40,7 +41,7 @@ const kindOf = (value: string | undefined): Kind => (KINDS.includes(value as Kin
 const socketTo = (path: string): WebSocket => new WebSocket(`${location.protocol === 'https:' ? 'wss:' : 'ws:'}//${location.host}/api${path}`);
 
 function program(value: Program | undefined): DockProgramStatus | undefined {
-  return value ? { installed: value.installed === true, version: value.version ?? null, install: value.install ?? '', signedIn: value.signedIn ?? null } : undefined;
+  return value ? { installed: value.installed === true, version: value.version ?? null, install: value.install ?? '', signedIn: value.signedIn ?? null, ...(value.label ? { label: value.label } : {}), ...(value.note ? { note: value.note } : {}) } : undefined;
 }
 
 function errorKind(err: unknown): DockErrorKind | null {
@@ -169,12 +170,15 @@ export function studioDock(ctx: ShellContext, deps: DockDeps): StudioDock {
       chatPlaceholder: 'Ask Claude about this extension (Enter to send)',
       offlineStart: 'This needs the {app} engine on this computer, and it is not reachable from this page. Start it with {start}.',
       tourAskBody: 'If another AI program on this computer, or the formext command line, wants to change a project, {app} asks you first in a box in the middle of the window. Choose Deny, Allow once or Always allow. You can change your answer later under Outside agents in the menu here.',
+      grok: 'Grok Build',
+      tourInstalledBody: 'Claude Code is installed. The robot button here opens it; the first time, it may ask you to sign in. Codex, OpenCode, Grok Build, Cursor, Antigravity and Ollama each get a button of their own here when they are on this computer, and More agents installs any that are missing.',
+      tourReadyBody: 'Claude Code is installed and signed in. The robot button here opens it when you want it to take on a bigger job. Codex, OpenCode, Grok Build, Cursor, Antigravity and Ollama each get a button of their own here when they are on this computer, and More agents installs any that are missing.',
     },
     placement: { mode: 'hosted', request: (want) => deps.request(want) },
     passKey: (event) => WINDOW_KEYS.some((keys) => matchKeys(event, keys)),
     isDockChord: (event) => matchKeys(event, 'Mod+J') && !isDialogOpen() && !isPaletteOpen() && !settingsOpen(),
     chordLabel: () => keyLabel('Mod+J').join(isMac ? '' : '+'),
-    tabs: () => ({ builtin: ['chat', 'shell', 'claude', 'codex', 'cursor', 'antigravity', 'grok'] }),
+    tabs: () => ({ builtin: TABS }),
     classes: { iconButton: 'fx-dock-ibtn', button: 'btn sm', primaryButton: 'primary', input: 'input', select: 'select', note: 'fx-dock-note' },
     t: (_key, english) => english,
     onTheme: (handler) => {
@@ -212,18 +216,13 @@ export function studioDock(ctx: ShellContext, deps: DockDeps): StudioDock {
     install: async (kind, o) => record(await api.post<Row>('/api/agents/install', { kind, cols: o.cols, rows: o.rows })),
     agentStatus: async (): Promise<DockAgentStatus<Extra> | null> => {
       if (demo()) return null;
-      const status = await api.get<{ claude?: Program; codex?: Program; cursor?: Program; antigravity?: Program; grok?: Program }>('/api/agents/status');
+      const status = await api.get<Partial<Record<Exclude<Kind, 'shell'>, Program>>>('/api/agents/status');
       const out: DockAgentStatus<Extra> = {};
-      const claude = program(status.claude);
-      const codex = program(status.codex);
-      const cursor = program(status.cursor);
-      const antigravity = program(status.antigravity);
-      if (claude) out.claude = claude;
-      if (codex) out.codex = codex;
-      if (cursor) out.cursor = cursor;
-      if (antigravity) out.antigravity = antigravity;
-      const grok = program(status.grok);
-      if (grok) out.grok = grok;
+      for (const kind of KINDS) {
+        if (kind === 'shell') continue;
+        const found = program(status[kind]);
+        if (found) out[kind] = found;
+      }
       return out;
     },
     chat: {

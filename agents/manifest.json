@@ -117,9 +117,11 @@
       "shell",
       "claude",
       "codex",
+      "opencode",
+      "grok",
       "cursor",
       "antigravity",
-      "grok",
+      "ollama",
       "chat"
     ]
   },
