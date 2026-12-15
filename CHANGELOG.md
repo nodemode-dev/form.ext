@@ -1,5 +1,23 @@
 # Changelog
 
+## v0.15.0 · 2026-12-15
+
+form.ext for Android, your own language model provider and the Assistant, OpenCode and Ollama, form.ext's own titlebar, and FormPortal's apps folder honoured.
+
+- **New:** form.ext for Android 14 and newer (64-bit Arm), on tablets, Samsung DeX and Chromebook-class devices first and on phones too. The same window and engine as the desktop app run inside the app: the desktop layout on a wide window with a mouse, touch-sized controls on tablets, one column on phones. The Run pane lists the Form apps installed on the device; Run serves a project to the app, Send hands it the built package, Open starts it. A `.formpkg` shared to form.ext becomes a new project. Build it with `setup/build_android`.
+- **New:** on Android the dock's Termux agents tab starts Claude Code, Codex, OpenCode or Grok Build inside Termux, listing only the ones Termux has, and explains the two setup steps when they are missing.
+- **New:** Android builds carry FormSlot, the family's codebase memory for agents, as its own program reached over MCP (View, FormSlot Status). The FormSlot code in Android builds of this app is licensed under GPL-3.0. Source: https://github.com/nodemode-dev/formslot.
+- **New:** Preferences, Providers: OpenCode, OpenCode Go, Anthropic, OpenAI, xAI, Google, OpenRouter, Ollama, LM Studio, or your own OpenAI-compatible address. List Models asks the provider for its models; keys stay in the system keychain, or in form.ext's encrypted keys file where there is none (on Android sealed with a key from the Android Keystore), and go only to that provider. For OpenCode, form.ext uses OpenCode's current inference address and picks the right endpoint for each model.
+- **New:** the Assistant (View, Assistant, Ctrl or Cmd Shift A), off until you turn it on in Preferences, Providers. It answers in a small panel and runs form.ext's own commands, the same ones as the menus.
+- **New:** OpenCode and Ollama join the agent programs. An OpenCode tab is connected to the formext tools; an Ollama tab runs the model chosen for Ollama in Providers, and a running Ollama server is noted even when the program is not installed. `./formext agents install opencode` sets OpenCode up for your account. Grok is now labelled Grok Build.
+- **New:** on Linux and Windows form.ext draws one titlebar with the app icon, the menus, the title and the minimise, maximise and close buttons; drag its empty space to move the window and double-click it to maximise. On Linux, Preferences, General, Window, "Use the desktop's titlebar" gives the window back to your desktop's titlebar, with the menus in a row under it.
+- **Changed:** on macOS the menus are only ever in the menu bar at the top of the screen, also when building it fails.
+- **Fixed:** form.ext reads FormPortal's apps folder the way FormPortal does, including a folder you moved and a folder chosen for one app, so the Run pane and `formext cli apps` show where each app is and say when an install is outside that folder.
+- **Changed:** the skills copied from the other Form apps are named `formext-` plus their own name (for example `formext-formpdf-harness`), so they no longer clash with the apps' own skills installed beside them. `./formext agents install` installs them under the new names.
+- **Note:** on Android, Run and Send reach nothing on a device until the host apps read form.ext's served extensions and accept a shared `.formpkg`; form.ext's side is ready. Form apps reach each other's engines only when they are signed with the same key, and the Run pane says when one is not.
+- Checked here, on Linux: the engine tests (579 passed with pytest, 76 with unittest) and the interface tests (268 passed), the type check and the interface build, `cargo check` of the desktop shell, the engine started on a free port with every router loaded, the MCP server over stdio (`initialize` and `tools/list`, 33 tools), the providers and Assistant routes, the Android host list and served extensions with the engine set to Android, and the skill and agent checks (`./formext agents sync --check`, `setup/hosts.py --check`).
+- Not run for this version: an APK build and any run on an Android device (formcompiler builds the first APK), FormSlot itself, the frozen engine, anything on Windows or macOS, and the browser demo, which still says 0.14.0.
+
 ## v0.14.0 · 2026-12-11
 
 Grok as the fifth agent, Install buttons, safer starts on Windows, the Linux AppImage fixes, 26 themes and the interface size.
