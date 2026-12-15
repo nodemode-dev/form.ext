@@ -4,6 +4,7 @@ import { desktopEntry, setDesktopEntry } from './desktop-entry';
 import { emit } from './events';
 import { icon } from './icons';
 import { HOSTS } from './products';
+import { ProvidersGroup } from './providers';
 import { storage } from './storage';
 import { ACCENTS, theme } from './theme';
 import { THEMES } from './themes';
@@ -26,7 +27,8 @@ type Row =
   | { kind: 'themes' }
   | { kind: 'scale' }
   | { kind: 'note'; html: string; when?: string }
-  | { kind: 'notices' };
+  | { kind: 'notices' }
+  | { kind: 'providers' };
 
 interface Group {
   label: string;
@@ -44,6 +46,7 @@ const RAIL_KEY = 'formext.prefs.rail';
 const FOLD_KEY = 'formext.prefs.folded';
 
 let keyRows: KeyRow[] = [];
+let providers: ProvidersGroup | null = null;
 
 const SECTIONS: Section[] = [
   {
@@ -161,6 +164,19 @@ const SECTIONS: Section[] = [
           { kind: 'text', label: 'FormPortal folder', path: 'formportal_root', ph: 'default', stack: true },
           { kind: 'text', label: 'FormPortal command line', path: 'formportal_cli', ph: 'default', stack: true },
           { kind: 'note', html: 'The folder is where dev.json is written. Empty uses FormPortal&#39;s own folder; <code>FORMPORTAL_ROOT</code> overrides this setting. The command line is used by Install with FormPortal; empty finds <code>formportal-cli</code> on PATH or in an installed FormPortal, and <code>FORMPORTAL_CLI</code> overrides it.' },
+        ],
+      },
+    ],
+  },
+  {
+    id: 'Providers',
+    icon: 'sparkles',
+    groups: [
+      {
+        label: 'Language model provider',
+        rows: [
+          { kind: 'providers' },
+          { kind: 'note', html: 'OpenCode Zen, OpenCode Go, Anthropic, OpenAI, xAI, Google, OpenRouter, Ollama, LM Studio, or your own OpenAI-compatible address with Add Custom. List Models asks the provider for its models. Ollama and LM Studio run on your computer or network; their address can be changed.' },
         ],
       },
     ],
@@ -302,6 +318,7 @@ export async function loadNotices(box: HTMLDetailsElement): Promise<void> {
 
 function rowHtml(row: Row, idx: string): string {
   if (row.kind === 'note') return `<p class="pf-note"${row.when ? ` data-when="${esc(row.when)}" hidden` : ''}>${row.html}</p>`;
+  if (row.kind === 'providers') return '<div class="pf-providers"></div>';
   if (row.kind === 'notices') return `<details class="pf-notices"><summary>Third-party notices</summary><pre class="pf-notices-text" tabindex="0">Loading the notices...</pre></details>`;
   if (row.kind === 'themes') {
     const swatches = THEMES.map((t) => `<button type="button" class="pf-swatch" data-theme="${t.id}" title="${esc(t.label)}" aria-label="${esc(t.label)}" style="background: linear-gradient(135deg, ${t.swatch[0]} 55%, ${t.swatch[1]} 55%); box-shadow: inset 0 0 0 1px color-mix(in srgb, ${t.swatch[2]} 22%, transparent)"><i></i></button>`).join('');
@@ -383,6 +400,8 @@ function build(): void {
     const head = (ev.target as HTMLElement).closest<HTMLElement>('.pf-sechead');
     if (head) foldSection(head.parentElement!.dataset.section!);
   });
+  const providerBox = scrim.querySelector<HTMLElement>('.pf-providers');
+  if (providerBox) providers = new ProvidersGroup(providerBox);
   const notices = scrim.querySelector<HTMLDetailsElement>('.pf-notices');
   if (notices) notices.addEventListener('toggle', () => void loadNotices(notices));
   pages.addEventListener('scroll', queueSpy, { passive: true });
@@ -574,6 +593,7 @@ export function openSettings(section?: string): void {
   showSection(section || current, 'auto');
   scrim.querySelector<HTMLElement>('.pf-done')!.focus();
   void refresh();
+  void providers?.load();
   if (!loaded) void loadSettings().then(sync);
 }
 

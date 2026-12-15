@@ -4,7 +4,7 @@ import os
 import threading
 from typing import Any
 
-from app.services import paths, seal
+from app.services import paths, providers, seal
 from app.services.bus import bus
 
 DEFAULTS: dict[str, Any] = {
@@ -24,6 +24,8 @@ DEFAULTS: dict[str, Any] = {
         "developer": False,
     },
     "sources": {"auto": True, "base": "", "local": {}},
+    "providers": providers.defaults(),
+    "assistant": {"enabled": False},
 }
 
 _lock = threading.Lock()
@@ -69,7 +71,7 @@ def value(key: str, default: Any = None) -> Any:
 
 
 def _outside(patch: dict) -> dict:
-    out = {k: v for k, v in patch.items() if k != "agent_access"}
+    out = {k: v for k, v in patch.items() if k not in ("agent_access", "providers", "assistant")}
     registry = out.get("registry")
     if isinstance(registry, dict) and "checkout" in registry:
         out["registry"] = {k: v for k, v in registry.items() if k != "checkout"}

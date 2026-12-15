@@ -108,6 +108,13 @@
     <div class="fx-palette-input"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-4-4"/></svg><input type="text" spellcheck="false" autocomplete="off" aria-label="Search"></div>
     <ul class="fx-palette-list" role="listbox"></ul>
   </div>
+  <section class="fx-assist" aria-label="Assistant" hidden>
+    <div class="fx-assist-head"><b>Assistant</b><button class="btn ghost sm" type="button" data-act="close" aria-label="Close the assistant" title="Close"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4" aria-hidden="true"><path d="M4 4l8 8M12 4l-8 8"/></svg></button></div>
+    <div class="fx-assist-off" hidden><p>The assistant is off. Turn it on and choose a provider and a model in Preferences, Providers.</p><button class="btn sm" type="button" data-act="prefs">Open Preferences</button></div>
+    <div class="fx-assist-log" aria-live="polite"></div>
+    <textarea class="input fx-assist-input" rows="3" spellcheck="true" placeholder="Ask the assistant to run form.ext's commands"></textarea>
+    <div class="fx-assist-foot"><button class="btn primary sm" type="button" data-act="ask">Ask</button></div>
+  </section>
   <div class="fx-toasts" aria-live="polite"></div>
   <script type="module" src="/src/main.ts"></script>
 </body>
