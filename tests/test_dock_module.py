@@ -66,7 +66,7 @@ class DockModule(unittest.TestCase):
 
     def test_the_manifest_lists_the_tabs_the_panel_offers(self):
         dock = json.loads((ROOT / "agents" / "manifest.json").read_text(encoding="utf-8"))["dock"]
-        self.assertEqual(dock, {"present": True, "positions": ["bottom"], "tabs": ["shell", "claude", "codex", "cursor", "antigravity", "grok", "chat"]})
+        self.assertEqual(dock, {"present": True, "positions": ["bottom"], "tabs": ["shell", "claude", "codex", "opencode", "grok", "cursor", "antigravity", "ollama", "chat"]})
 
 
 class TabEntry(unittest.TestCase):
