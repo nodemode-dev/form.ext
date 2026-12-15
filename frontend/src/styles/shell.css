@@ -53,7 +53,8 @@
 :root.fx-form-tablet, :root.fx-form-phone { --ctl-sm: var(--ctl); --ctl-md: var(--ctl-lg); --ctl: var(--ctl-xl); --title-h: 48px; }
 :root.fx-form-tablet .fx-tb-btn, :root.fx-form-phone .fx-tb-btn { width: var(--ctl-xl); height: var(--ctl-xl); }
 :root.fx-form-tablet .fx-menubar button, :root.fx-form-phone .fx-menubar button { height: var(--ctl-lg); }
-:root.fx-android:not(.fx-form-desktop):not(.fx-form-keyboard) .fx-menubar { display: none; }
+:root.fx-android .fx-menubar { min-width: 0; overflow-x: auto; overflow-y: hidden; scrollbar-width: none; }
+:root.fx-android .fx-menubar button { flex: none; }
 :root.fx-form-phone #app { grid-template-columns: 1fr; grid-template-areas: "top" "main" "status"; }
 :root.fx-form-phone[data-layout="start"] #app { grid-template-areas: "top" "main"; }
 :root.fx-form-phone .fx-sidebar { display: none; }

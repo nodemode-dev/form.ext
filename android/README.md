@@ -24,7 +24,7 @@ Android keeps each app's files private, so form.ext cannot write another app's `
 
 ## Layouts
 
-The window gets `window.__FORM_PLATFORM__ = {os: "android", form, keyboard}` before it loads. `desktop` (at least 1024 dp wide with a mouse or touchpad) shows the desktop layout with the menu bar; `tablet` (at least 600 dp) the same with touch-sized controls and the menus in the Commands button; `phone` a single column without the sidebar. With a physical keyboard the menu bar row shows on any width.
+The window gets `window.__FORM_PLATFORM__ = {os: "android", form, keyboard}` before it loads. `desktop` (at least 1024 dp wide with a mouse or touchpad) shows the desktop layout with the menu bar; `tablet` (at least 600 dp) the same with touch-sized controls; `phone` a single column without the sidebar. The menu bar row shows on every form factor, with or without a keyboard, and scrolls sideways when the window is too narrow for it.
 
 ## What stays on the desktop
 
