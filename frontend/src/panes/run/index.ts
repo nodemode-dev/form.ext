@@ -3,7 +3,7 @@ import { icon, esc, setText, appIcon, productName, PRODUCTS, chooseProject, acti
 import type { PaneDef, ShellContext, ProjectRef } from '../../shell';
 import { onAndroid, openApp, sendPackage } from '../../shell/android';
 
-interface Install { channel: string; version: string; path: string; installed_at: number | null; present: boolean; in_apps_folder?: boolean; target: string | null; previous: string | null }
+interface Install { channel: string; version: string; path: string; installed_at: number | null; present: boolean; in_apps_folder?: boolean; same_signer?: boolean; target: string | null; previous: string | null }
 interface HostView { state: string; reason: string; name?: string; version?: string; panels?: { id: string; title: string }[]; commands?: { id: string; title: string }[]; permissions?: string[]; app_version?: string | null }
 interface DevRow { id: string; path: string; added?: string; project: { id: string; name: string } | null; host: HostView }
 interface AppRow {
@@ -166,7 +166,7 @@ function mount(el: HTMLElement, ctx: ShellContext): () => void {
 
   function installText(list: Install[]): string {
     if (!list.length) return 'Not installed';
-    return list.map((i) => `${i.version || '?'}${i.channel !== 'stable' ? ` ${i.channel}` : ''}${i.present ? '' : ' (folder missing)'}${i.present && i.in_apps_folder === false ? ' (outside the apps folder)' : ''}`).join(', ');
+    return list.map((i) => `${i.version || '?'}${i.channel !== 'stable' ? ` ${i.channel}` : ''}${i.present ? '' : ' (folder missing)'}${i.present && i.in_apps_folder === false ? ' (outside the apps folder)' : ''}${i.same_signer === false ? ' (signed with another key, so the apps cannot reach each other)' : ''}`).join(', ');
   }
 
   function renderProject(): void {

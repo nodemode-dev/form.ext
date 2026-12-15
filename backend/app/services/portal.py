@@ -164,7 +164,7 @@ def _device_installs() -> dict:
         if isinstance(row, dict) and row.get("product") in NAMES:
             out[row["product"]] = [{"channel": "stable", "version": str(row.get("version", "")), "path": "", "package": str(row.get("package", "")),
                                     "installed_at": None, "present": True, "in_apps_folder": True, "target": None, "previous": None,
-                                    "engine": bool(row.get("engine"))}]
+                                    "engine": bool(row.get("engine")), "same_signer": row.get("same_signer") is not False}]
     return {"installs": out, "error": "" if state is not False else "the list of Form apps on this device cannot be read", "mtime": _mtime(listed)}
 
 

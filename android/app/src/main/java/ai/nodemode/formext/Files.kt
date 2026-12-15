@@ -65,9 +65,12 @@ object FormApps {
     fun found(context: Context): JSONArray {
         val out = JSONArray()
         for ((product, pkg) in PACKAGES) {
-            val info = runCatching { context.packageManager.getPackageInfo(pkg, 0) }.getOrNull() ?: continue
+            if (!EngineProvider.installed(context, pkg)) continue
+            val version = runCatching { context.packageManager.getPackageInfo(pkg, 0).versionName }.getOrNull().orEmpty()
             val engine = EngineProvider.query(context, pkg)
-            out.put(JSONObject().put("product", product).put("package", pkg).put("version", info.versionName.orEmpty()).put("engine", engine != null && engine.address.isNotEmpty()))
+            out.put(JSONObject().put("product", product).put("package", pkg).put("version", version)
+                .put("engine", engine != null && engine.address.isNotEmpty())
+                .put("same_signer", EngineProvider.sameSigner(context, pkg)))
         }
         return out
     }

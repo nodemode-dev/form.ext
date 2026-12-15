@@ -10,11 +10,23 @@ import java.util.concurrent.Executors
 class Engine(private val context: Context) {
     data class Address(val origin: String, val key: String)
 
+    private companion object {
+        const val WATCH_MS = 5000L
+    }
+
     private val worker = Executors.newSingleThreadExecutor { task -> Thread(task, "formext-python").apply { isDaemon = true } }
     private val main = Handler(Looper.getMainLooper())
     private val waiting = mutableListOf<(Result<Address>) -> Unit>()
     private var outcome: Result<Address>? = null
     private var starting = false
+
+    private fun watch() {
+        Thread({
+            val module = Python.getInstance().getModule("formext_android")
+            while (runCatching { module.callAttr("alive").toBoolean() }.getOrDefault(false)) Thread.sleep(WATCH_MS)
+            EngineProvider.clear()
+        }, "formext-engine-watch").apply { isDaemon = true }.start()
+    }
 
     fun whenReady(done: (Result<Address>) -> Unit) {
         outcome?.let { done(it); return }
@@ -30,7 +42,8 @@ class Engine(private val context: Context) {
                 require(parts.size == 2 && parts[0].startsWith("http://127.0.0.1:")) { "the engine gave no address" }
                 Address(parts[0], parts[1])
             }
-            result.onSuccess { EngineProvider.publish(it.origin, it.key, "/mcp") }
+            result.onSuccess { EngineProvider.publish(it.origin, it.key, "/mcp") }.onFailure { EngineProvider.clear() }
+            if (result.isSuccess) watch()
             main.post {
                 outcome = result
                 starting = false

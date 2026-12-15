@@ -78,6 +78,12 @@ def start(home: str, native: str = "") -> str:
     return _HELD["address"]
 
 
+def alive() -> bool:
+    thread = _HELD.get("thread")
+    server = _HELD.get("server")
+    return bool(thread and thread.is_alive() and server and not server.should_exit)
+
+
 def stop() -> None:
     server = _HELD.get("server")
     if server is not None:
