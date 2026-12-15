@@ -188,7 +188,7 @@ The Studio's bottom panel has a Terminal tab (View, Terminal, or Mod+J) next to 
 
 ### Providers and the Assistant
 
-Preferences, Providers chooses a language model provider: OpenCode Zen, OpenCode Go, Anthropic, OpenAI, xAI, Google, OpenRouter, Ollama, LM Studio, or your own OpenAI-compatible address with Add Custom. List Models asks the provider for its models; keys are kept in the system keychain and sent only to the provider's address. With the Assistant turned on there (it is off until you do), View, Assistant (Mod+Shift+A) opens a small panel that answers and runs form.ext's own commands, the same ones as the menus.
+Preferences, Providers chooses a language model provider: OpenCode, OpenCode Go, Anthropic, OpenAI, xAI, Google, OpenRouter, Ollama, LM Studio, or your own OpenAI-compatible address with Add Custom. List Models asks the provider for its models; keys are kept in the system keychain and sent only to the provider's address. With the Assistant turned on there (it is off until you do), View, Assistant (Mod+Shift+A) opens a small panel that answers and runs form.ext's own commands, the same ones as the menus.
 
 ### Menus and the titlebar
 

@@ -185,7 +185,7 @@ const SECTIONS: Section[] = [
         label: 'Language model provider',
         rows: [
           { kind: 'providers' },
-          { kind: 'note', html: 'OpenCode Zen, OpenCode Go, Anthropic, OpenAI, xAI, Google, OpenRouter, Ollama, LM Studio, or your own OpenAI-compatible address with Add Custom. List Models asks the provider for its models. Ollama and LM Studio run on your computer or network; their address can be changed.' },
+          { kind: 'note', html: 'OpenCode, OpenCode Go, Anthropic, OpenAI, xAI, Google, OpenRouter, Ollama, LM Studio, or your own OpenAI-compatible address with Add Custom. List Models asks the provider for its models. Ollama and LM Studio run on your computer or network; their address can be changed.' },
         ],
       },
     ],

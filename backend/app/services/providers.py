@@ -10,6 +10,9 @@ KEYCHAIN_SERVICE = "form.ext model providers"
 ANTHROPIC_VERSION = "2023-06-01"
 MAX_TOKENS = 2048
 PLAIN_ID = re.compile(r"^[A-Za-z0-9-]{1,48}$")
+OPENCODE_LEGACY = "https://opencode.ai/zen/v1"
+OPENCODE_MODELS = "https://opencode.ai/inference/v1/models"
+OPENCODE_MESSAGES = "https://opencode.ai/inference/anthropic/v1/messages"
 
 
 @dataclass(frozen=True)
@@ -21,7 +24,7 @@ class Preset:
 
 
 PRESETS = (
-    Preset("opencode-zen", "OpenCode Zen", "https://opencode.ai/zen/v1", False),
+    Preset("opencode-zen", "OpenCode", "https://opencode.ai/inference/openai/v1", False),
     Preset("opencode-go", "OpenCode Go", "https://opencode.ai/zen/go/v1", False),
     Preset("anthropic", "Anthropic", "https://api.anthropic.com/v1", False),
     Preset("openai", "OpenAI", "https://api.openai.com/v1", False),
@@ -84,7 +87,8 @@ def normalised(raw: object) -> dict:
                "model": str(p.get("model") or "").strip(), "key_ref": key_ref(pid)}
         if known:
             row["kind"], row["name"] = "preset", known.name
-            if not known.local or not row["base_url"]:
+            legacy = pid == "opencode-zen" and row["base_url"] == OPENCODE_LEGACY
+            if (not known.local and not legacy) or not row["base_url"]:
                 row["base_url"] = known.base_url
         out.append(row)
     out.extend(_entry(p) for p in PRESETS if p.id not in seen)
@@ -171,7 +175,7 @@ def _request(p: dict, method: str, path: str, body: dict | None = None, timeout:
     if key and not base.startswith("https://") and not _loopback(base):
         raise ProviderError(f"form.ext sends {p['name']}'s key only over https or to this computer; change the address to https://")
     headers = {"Content-Type": "application/json", "Accept": "application/json", "User-Agent": "form.ext"}
-    if p["id"] == "anthropic" or path == "/messages":
+    if p["id"] == "anthropic" or path.endswith("/messages"):
         headers["anthropic-version"] = ANTHROPIC_VERSION
     if key:
         if p["id"] == "anthropic":
@@ -179,7 +183,7 @@ def _request(p: dict, method: str, path: str, body: dict | None = None, timeout:
         else:
             headers["Authorization"] = f"Bearer {key}"
     data = json.dumps(body).encode() if body is not None else None
-    req = urllib.request.Request(base + path, data=data, method=method, headers=headers)
+    req = urllib.request.Request(path if path.startswith("https://") else base + path, data=data, method=method, headers=headers)
     try:
         with urllib.request.urlopen(req, timeout=timeout) as r:
             text = r.read().decode("utf-8", "replace")
@@ -200,6 +204,10 @@ def _request(p: dict, method: str, path: str, body: dict | None = None, timeout:
         raise ProviderError(f"{p['name']} answered with something that is not JSON ({exc})") from None
 
 
+def _opencode(p: dict, current: str, path: str) -> str:
+    return current if p["id"] == "opencode-zen" and p.get("base_url") != OPENCODE_LEGACY else path
+
+
 _models: dict[str, list[dict]] = {}
 
 
@@ -211,7 +219,7 @@ def _says_anthropic(entry: dict) -> bool:
 
 
 def models(p: dict) -> list[dict]:
-    body = _request(p, "GET", "/models", timeout=20)
+    body = _request(p, "GET", _opencode(p, OPENCODE_MODELS, "/models"), timeout=20)
     rows = body.get("data") or body.get("models") or []
     out = {}
     for m in rows if isinstance(rows, list) else []:
@@ -284,7 +292,7 @@ class Conversation:
             calls = [{"id": o.get("call_id"), "name": o.get("name"), "args": _args(o.get("arguments"))} for o in output if o.get("type") == "function_call"]
             text = "\n".join(c.get("text", "") for o in output if o.get("type") == "message" for c in o.get("content") or [] if isinstance(c, dict))
             return text, [c for c in calls if c["id"] and c["name"]]
-        reply = _request(p, "POST", "/messages", {"model": p["model"], "max_tokens": MAX_TOKENS, "system": self.system, "messages": self.items, "tools": self.tools})
+        reply = _request(p, "POST", _opencode(p, OPENCODE_MESSAGES, "/messages"), {"model": p["model"], "max_tokens": MAX_TOKENS, "system": self.system, "messages": self.items, "tools": self.tools})
         content = [c for c in reply.get("content") or [] if isinstance(c, dict)]
         self.items.append({"role": "assistant", "content": content})
         calls = [{"id": c.get("id"), "name": c.get("name"), "args": c.get("input") or {}} for c in content if c.get("type") == "tool_use"]
