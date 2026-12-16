@@ -32,3 +32,10 @@ FormSlot is built from its own checkout with the NDK's clang for API 34 and copi
 - logged: v0.15.1 · 2026-12-16 EST
 
 The family's Android builds all fetch the same Chaquopy runtime zip at once, and Maven Central answered some of them with 429 Too Many Requests and once with 404, so their wheel step stopped. `target()` now tries Maven Central three times, then Google's mirror of Maven Central, which serves the identical file, and refuses any download whose SHA-256 is not the one pinned for Chaquopy 3.13.16-0.
+
+## v0.15.1 · packaging in the build venv {#build-venv}
+- refers-to: setup/build_android (step 2) · setup/notices_android.py, setup/notices_python.py
+- kind: fix (the first formai-build run)
+- logged: v0.15.1 · 2026-12-16 EST
+
+The notices step runs `setup/notices_android.py` with the staged venv's Python, and it imports `setup/notices_python.py`, which needs `packaging`; the venv had only maturin, so a clean runner stopped with "No module named 'packaging'". Step 2 now installs `packaging==26.4` beside `maturin==1.16.0`.
