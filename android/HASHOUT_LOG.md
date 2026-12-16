@@ -2,8 +2,8 @@
 
 Living log for form.ext's Android shell. Read it before editing `android/`, `setup/build_android`, `backend/formext_android.py` or the Android parts of `services/portal.py`.
 
-Current build version: v0.15.0
-Last updated: 2026-12-15 · v0.15.0 the Android shell (#shell), the host list from the device (#hosts), FormSlot (#formslot)
+Current build version: v0.15.1
+Last updated: 2026-12-16 · v0.15.1 the Chaquopy runtime's second source (#runtime-source), packaging in the build venv (#build-venv)
 
 ## v0.15.0 · FormPDF's shell with form.ext's engine {#shell}
 - refers-to: android/ (new) · setup/build_android, setup/android_wheels.py, setup/notices_android.py (new) · backend/formext_android.py, backend/requirements_android.txt (new) · backend/app/services/paths.py :: `resource_dir`
@@ -25,3 +25,17 @@ On Android there is no FormPortal folder to read: `FormApps.record` writes `Form
 - logged: v0.15.0 · 2026-12-15 EST
 
 FormSlot is built from its own checkout with the NDK's clang for API 34 and copied to `jniLibs/arm64-v8a/libformslot.so`; `useLegacyPackaging` and `extractNativeLibs` put it on disk where it may be executed, the only place Android lets an app start a program from. The engine starts it with `mcp` on first use and keeps one process. Its GPL-3.0 notice line is in `NOTICE.md` and at the top of the APK's own notices.
+
+## v0.15.1 · the Chaquopy runtime has a second source and a pinned hash {#runtime-source}
+- refers-to: setup/android_wheels.py :: `TARGET_URLS`, `TARGET_SHA256`, `target`, `runtime`
+- kind: fix (the first formai-build run)
+- logged: v0.15.1 · 2026-12-16 EST
+
+The family's Android builds all fetch the same Chaquopy runtime zip at once, and Maven Central answered some of them with 429 Too Many Requests and once with 404, so their wheel step stopped. `target()` now tries Maven Central three times, then Google's mirror of Maven Central, which serves the identical file, and refuses any download whose SHA-256 is not the one pinned for Chaquopy 3.13.16-0.
+
+## v0.15.1 · packaging in the build venv {#build-venv}
+- refers-to: setup/build_android (step 2) · setup/notices_android.py, setup/notices_python.py
+- kind: fix (the first formai-build run)
+- logged: v0.15.1 · 2026-12-16 EST
+
+The notices step runs `setup/notices_android.py` with the staged venv's Python, and it imports `setup/notices_python.py`, which needs `packaging`; the venv had only maturin, so a clean runner stopped with "No module named 'packaging'". Step 2 now installs `packaging==26.4` beside `maturin==1.16.0`.
