@@ -45,11 +45,11 @@ class AgentPrograms(unittest.TestCase):
             script.chmod(0o755)
         os.environ["PATH"] = f"{self.bin}{os.pathsep}/usr/bin{os.pathsep}/bin"
 
-    def test_status_names_the_five_programs_found_with_versions(self):
+    def test_status_names_the_seven_programs_found_with_versions(self):
         self.stand_ins()
         got = self.programs.status(fresh=True)
-        self.assertEqual(list(got), ["claude", "codex", "cursor", "antigravity", "grok"])
-        self.assertEqual((got["grok"]["title"], got["grok"]["path"], got["grok"]["version"]), ("Grok", str(self.bin / "grok"), "0.4.2-standin"))
+        self.assertEqual(list(got), ["claude", "codex", "cursor", "antigravity", "grok", "opencode", "ollama"])
+        self.assertEqual((got["grok"]["title"], got["grok"]["path"], got["grok"]["version"]), ("Grok Build", str(self.bin / "grok"), "0.4.2-standin"))
         codex = got["codex"]
         self.assertEqual((codex["title"], codex["installed"], codex["path"], codex["version"], codex["signedIn"], codex["install"]),
                          ("Codex", True, str(self.bin / "codex"), "0.99.1", None, "npm install -g @openai/codex"))
@@ -63,7 +63,7 @@ class AgentPrograms(unittest.TestCase):
     def test_status_says_a_program_is_missing_with_where_it_looked_and_the_line_to_install_it(self):
         os.environ["PATH"] = f"/usr/bin{os.pathsep}/bin"
         got = self.programs.status(fresh=True)
-        for kind in ("claude", "codex", "cursor", "antigravity", "grok"):
+        for kind in ("claude", "codex", "cursor", "antigravity", "grok", "opencode", "ollama"):
             self.assertEqual((got[kind]["installed"], got[kind]["path"], got[kind]["version"], got[kind]["finding"]), (False, None, None, "missing"))
             self.assertTrue(got[kind]["install"])
             self.assertIn("was not found. Looked in: PATH (/usr/bin:/bin); ~/.local/bin", got[kind]["said"])

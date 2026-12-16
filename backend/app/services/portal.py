@@ -12,7 +12,7 @@ import time
 from datetime import datetime, timezone
 from pathlib import Path
 
-from app.services import paths, settings
+from app.services import formportal_paths, paths, settings
 from app.services.bus import bus
 from app.services.workspace import NotFound, WorkspaceError, workspace
 
@@ -64,8 +64,12 @@ def root() -> dict:
     elif chosen:
         folder, source = Path(os.path.expanduser(chosen)), "settings"
     else:
-        folder, source = formext_host.portal_root(), "default"
+        folder, source = formportal_paths.portal_root(), "default"
     return {"path": str(folder), "source": source, "exists": folder.is_dir()}
+
+
+def apps_folder(product: str) -> Path:
+    return formportal_paths.apps_folder(product, root_dir())
 
 
 def root_dir() -> Path:
@@ -148,7 +152,25 @@ def launch_target(install_path: str, product: str) -> Path | None:
     return _find_target(folder, product) or _deep_find(folder, product)
 
 
+def on_android() -> bool:
+    return os.environ.get("FORMEXT_PLATFORM") == "android"
+
+
+def _device_installs() -> dict:
+    listed = Path(os.environ.get("FORMEXT_ANDROID_APPS", "") or root_dir() / "android-apps.json")
+    state = _read_json(listed)
+    out: dict[str, list[dict]] = {}
+    for row in state.get("apps", []) if isinstance(state, dict) and isinstance(state.get("apps"), list) else []:
+        if isinstance(row, dict) and row.get("product") in NAMES:
+            out[row["product"]] = [{"channel": "stable", "version": str(row.get("version", "")), "path": "", "package": str(row.get("package", "")),
+                                    "installed_at": None, "present": True, "in_apps_folder": True, "target": None, "previous": None,
+                                    "engine": bool(row.get("engine")), "same_signer": row.get("same_signer") is not False}]
+    return {"installs": out, "error": "" if state is not False else "the list of Form apps on this device cannot be read", "mtime": _mtime(listed)}
+
+
 def installs() -> dict:
+    if on_android():
+        return _device_installs()
     base = root_dir()
     state = _read_json(base / "installed.json")
     out: dict[str, list[dict]] = {}
@@ -170,6 +192,7 @@ def installs() -> dict:
             "path": path,
             "installed_at": current.get("installed_at"),
             "present": bool(path) and Path(path).exists(),
+            "in_apps_folder": bool(path) and formportal_paths.is_portal_install(product, Path(path), base),
             "target": str(target) if target else None,
             "previous": str(previous.get("version", "")) if previous else None,
         })
@@ -284,6 +307,37 @@ def dev_remove(product: str, ext_id: str) -> dict:
     return write_dev(product, {**_empty_dev(product), "extensions": kept})
 
 
+def _served_row(product: str, row: dict) -> dict | None:
+    folder = Path(str(row.get("path", ""))).expanduser()
+    if not (folder / "manifest.json").is_file():
+        return None
+    view = host_view(product, str(row.get("id", "")), folder, app_version(product))
+    files = sorted(p.relative_to(folder).as_posix() for p in folder.rglob("*") if p.is_file() and not any(part.startswith(".") for part in p.relative_to(folder).parts))
+    return {"id": row.get("id"), "added": row.get("added"), "state": view["state"], "reason": view["reason"], "files": files,
+            "base": f"/api/runapp/apps/{product}/served/{row.get('id')}/"}
+
+
+def served(product: str) -> dict:
+    """The development extensions dev.json lists for a product, with their files, for a host app that reads them from this engine
+    instead of from FormPortal's folder (on Android, where each app's folder is its own)."""
+    product = _product(product)
+    current = read_dev(product)
+    rows = [r for r in (_served_row(product, row) for row in current["dev"]["extensions"]) if r]
+    return {"format": DEV_FORMAT, "format_version": 1, "product": product, "extensions": rows, "problems": current["problems"]}
+
+
+def served_file(product: str, ext_id: str, rel: str) -> Path:
+    product = _product(product)
+    row = next((r for r in read_dev(product)["dev"]["extensions"] if r.get("id") == ext_id), None)
+    if row is None:
+        raise NotFound(f"{ext_id} is not in {app_name(product)}'s dev.json")
+    folder = Path(str(row.get("path", ""))).expanduser().resolve()
+    target = (folder / rel).resolve()
+    if folder not in target.parents or not target.is_file() or any(part.startswith(".") for part in target.relative_to(folder).parts):
+        raise NotFound(f"{rel} is not a file of {ext_id}")
+    return target
+
+
 def reload(product: str) -> dict:
     current = read_dev(product)
     if not current["exists"]:
@@ -362,9 +416,10 @@ def overview() -> dict:
         apps.append({
             "product": product,
             "name": name,
+            "apps_folder": str(apps_folder(product)),
             "installs": found["installs"].get(product, []),
             "version": version or None,
-            "launchable": any(i["target"] for i in found["installs"].get(product, [])),
+            "launchable": any(i["target"] or i.get("package") for i in found["installs"].get(product, [])),
             "dev": {"file": dev["file"], "exists": dev["exists"], "mtime": dev["mtime"], "problems": dev["problems"], "extensions": dev_rows},
             "enabled": enabled,
             "extensions": owned.get(product, []),
@@ -392,7 +447,7 @@ def project_status(pid: str) -> dict:
                 out["other_path"] = row.get("path")
     version = app_version(product, found)
     out["host"] = host_view(product, ext_id or "missing-id", folder, version)
-    out["app"] = {"name": app_name(product), "version": version or None, "installs": found["installs"].get(product, []), "launchable": any(i["target"] for i in found["installs"].get(product, []))}
+    out["app"] = {"name": app_name(product), "version": version or None, "installs": found["installs"].get(product, []), "launchable": any(i["target"] or i.get("package") for i in found["installs"].get(product, []))}
     out["dev"] = {"file": dev["file"], "exists": dev["exists"], "mtime": dev["mtime"], "problems": dev["problems"], "count": len(dev["dev"]["extensions"])}
     return out
 
@@ -453,6 +508,8 @@ def _launch(target: Path, extra: list[str] | None = None) -> int:
 
 def open_app(product: str, channel: str = "") -> dict:
     product = _product(product)
+    if on_android():
+        raise PortalError(f"open {app_name(product)} from the Run pane or Android's launcher; the engine cannot start another app on Android")
     rows = installs()["installs"].get(product, [])
     row = next((r for r in rows if r["channel"] == channel), None) if channel else next((r for r in rows if r["target"]), None)
     if not row:
@@ -504,6 +561,9 @@ def send(package: str) -> dict:
     target = Path(package).expanduser().resolve()
     if not target.is_file() or target.suffix.lower() != ".formpkg":
         raise NotFound(f"no .formpkg at {package}")
+    if on_android():
+        bus.emit("runapp.sent", {"package": str(target), "method": "android"})
+        return {"method": "android", "package": str(target), "opened": "Android's share sheet", "pid": 0, "cli_error": None}
     found = installs()
     cli = cli_info(found)
     tried = ""

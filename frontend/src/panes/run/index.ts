@@ -1,13 +1,15 @@
 import './run.css';
 import { icon, esc, setText, appIcon, productName, PRODUCTS, chooseProject, activePane, errorMessage } from '../../shell';
 import type { PaneDef, ShellContext, ProjectRef } from '../../shell';
+import { onAndroid, openApp, sendPackage } from '../../shell/android';
 
-interface Install { channel: string; version: string; path: string; installed_at: number | null; present: boolean; target: string | null; previous: string | null }
+interface Install { channel: string; version: string; path: string; installed_at: number | null; present: boolean; in_apps_folder?: boolean; same_signer?: boolean; target: string | null; previous: string | null }
 interface HostView { state: string; reason: string; name?: string; version?: string; panels?: { id: string; title: string }[]; commands?: { id: string; title: string }[]; permissions?: string[]; app_version?: string | null }
 interface DevRow { id: string; path: string; added?: string; project: { id: string; name: string } | null; host: HostView }
 interface AppRow {
   product: string;
   name: string;
+  apps_folder?: string;
   installs: Install[];
   version: string | null;
   launchable: boolean;
@@ -164,7 +166,7 @@ function mount(el: HTMLElement, ctx: ShellContext): () => void {
 
   function installText(list: Install[]): string {
     if (!list.length) return 'Not installed';
-    return list.map((i) => `${i.version || '?'}${i.channel !== 'stable' ? ` ${i.channel}` : ''}${i.present ? '' : ' (folder missing)'}`).join(', ');
+    return list.map((i) => `${i.version || '?'}${i.channel !== 'stable' ? ` ${i.channel}` : ''}${i.present ? '' : ' (folder missing)'}${i.present && i.in_apps_folder === false ? ' (outside the apps folder)' : ''}${i.same_signer === false ? ' (signed with another key, so the apps cannot reach each other)' : ''}`).join(', ');
   }
 
   function renderProject(): void {
@@ -243,7 +245,9 @@ function mount(el: HTMLElement, ctx: ShellContext): () => void {
     for (const app of overview.apps) {
       const tr = rows.get(app.product);
       if (!tr) continue;
-      setText(tr.querySelector('.run-cell-installed'), installText(app.installs));
+      const installed = tr.querySelector<HTMLElement>('.run-cell-installed');
+      setText(installed, installText(app.installs));
+      if (installed && app.apps_folder && installed.title !== `Apps folder: ${app.apps_folder}`) installed.title = `Apps folder: ${app.apps_folder}`;
       const devCell = tr.querySelector<HTMLElement>('.run-cell-dev')!;
       const dev = app.dev.extensions;
       const sig = JSON.stringify(dev.map((d) => [d.id, d.path, d.host.state, d.host.reason, d.project?.id]).concat(app.dev.problems));
@@ -313,8 +317,20 @@ function mount(el: HTMLElement, ctx: ShellContext): () => void {
     });
   }
 
-  function describeSent(r: Sent): void {
-    if (r.method === 'cli') ctx.notify(`FormPortal installed ${r.installed?.name ?? 'the package'}${r.installed?.version ? ` ${r.installed.version}` : ''}.${r.note ? ` ${r.note}` : ''}`, 'success');
+  async function openHost(product: string): Promise<void> {
+    if (onAndroid()) {
+      if (!(await openApp(product))) ctx.notify(`${productName(product)} could not be opened on this device.`, 'error');
+      return;
+    }
+    const r = await ctx.api.post<{ opened: string }>(`/api/runapp/apps/${product}/open`);
+    ctx.notify(`Opened ${r.opened}`, 'success');
+  }
+
+  async function describeSent(r: Sent): Promise<void> {
+    if (r.method === 'android') {
+      const how = await sendPackage(r.package, ctx.project.current()?.product ?? '');
+      ctx.notify(how === 'app' ? `Sent the package to ${productName(ctx.project.current()?.product ?? '')}.` : how ? 'Choose the app to send the package to.' : 'The package could not be sent.', how ? 'info' : 'error');
+    } else if (r.method === 'cli') ctx.notify(`FormPortal installed ${r.installed?.name ?? 'the package'}${r.installed?.version ? ` ${r.installed.version}` : ''}.${r.note ? ` ${r.note}` : ''}`, 'success');
     else ctx.notify(`Opened the package with ${r.opened}; FormPortal asks before it installs it.${r.cli_error ? ` (Command line: ${r.cli_error})` : ''}`, 'info');
   }
 
@@ -324,17 +340,11 @@ function mount(el: HTMLElement, ctx: ShellContext): () => void {
     await ctx.api.post(`/api/runapp/apps/${ctx.project.current()!.product}/reload`);
     ctx.notify('dev.json touched; the app reads it again.', 'info');
   }));
-  openBtn.addEventListener('click', () => void act(async () => {
-    const r = await ctx.api.post<{ opened: string }>(`/api/runapp/apps/${ctx.project.current()!.product}/open`);
-    ctx.notify(`Opened ${r.opened}`, 'success');
-  }));
+  openBtn.addEventListener('click', () => void act(() => openHost(ctx.project.current()!.product)));
   installBtn.addEventListener('click', () => void act(async () => describeSent(await ctx.api.post<Sent>(`/api/runapp/projects/${pid()}/install`))));
-  manageBtn.addEventListener('click', () => void act(() => ctx.api.post(`/api/runapp/apps/${ctx.project.current()!.product}/manage`)));
+  manageBtn.addEventListener('click', () => void act(() => (onAndroid() ? openHost('formportal') : ctx.api.post(`/api/runapp/apps/${ctx.project.current()!.product}/manage`))));
   for (const [product, tr] of rows) {
-    tr.querySelector('.run-row-open')!.addEventListener('click', () => void act(async () => {
-      const r = await ctx.api.post<{ opened: string }>(`/api/runapp/apps/${product}/open`);
-      ctx.notify(`Opened ${r.opened}`, 'success');
-    }));
+    tr.querySelector('.run-row-open')!.addEventListener('click', () => void act(() => openHost(product)));
   }
   q('.run-choose').addEventListener('click', () => void chooseProject());
   q('.run-new').addEventListener('click', () => ctx.openPane('new'));

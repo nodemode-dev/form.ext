@@ -100,6 +100,7 @@
       "name": "formext-skillset",
       "sub_skills": [
         "agent-substrate",
+        "android",
         "desktop-and-release",
         "engine-core",
         "engine-modules",
@@ -117,9 +118,11 @@
       "shell",
       "claude",
       "codex",
+      "opencode",
+      "grok",
       "cursor",
       "antigravity",
-      "grok",
+      "ollama",
       "chat"
     ]
   },

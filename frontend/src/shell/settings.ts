@@ -4,6 +4,8 @@ import { desktopEntry, setDesktopEntry } from './desktop-entry';
 import { emit } from './events';
 import { icon } from './icons';
 import { HOSTS } from './products';
+import { ProvidersGroup } from './providers';
+import { titlebar, useDesktopTitlebar } from './titlebar';
 import { storage } from './storage';
 import { ACCENTS, theme } from './theme';
 import { THEMES } from './themes';
@@ -26,7 +28,8 @@ type Row =
   | { kind: 'themes' }
   | { kind: 'scale' }
   | { kind: 'note'; html: string; when?: string }
-  | { kind: 'notices' };
+  | { kind: 'notices' }
+  | { kind: 'providers' };
 
 interface Group {
   label: string;
@@ -44,6 +47,7 @@ const RAIL_KEY = 'formext.prefs.rail';
 const FOLD_KEY = 'formext.prefs.folded';
 
 let keyRows: KeyRow[] = [];
+let providers: ProvidersGroup | null = null;
 
 const SECTIONS: Section[] = [
   {
@@ -91,6 +95,14 @@ const SECTIONS: Section[] = [
         when: '__appimage',
         rows: [
           { kind: 'toggle', label: 'Add to the applications menu (AppImage)', path: '__desktop' },
+        ],
+      },
+      {
+        label: 'Window',
+        when: '__titlebarSetting',
+        rows: [
+          { kind: 'toggle', label: "Use the desktop's titlebar", path: '__titlebar' },
+          { kind: 'note', html: "On, the desktop draws the window's titlebar and form.ext's menus sit in a row of their own under it. Off, form.ext draws one titlebar with its menus, the window's title and the window buttons." },
         ],
       },
     ],
@@ -166,6 +178,19 @@ const SECTIONS: Section[] = [
     ],
   },
   {
+    id: 'Providers',
+    icon: 'sparkles',
+    groups: [
+      {
+        label: 'Language model provider',
+        rows: [
+          { kind: 'providers' },
+          { kind: 'note', html: 'OpenCode, OpenCode Go, Anthropic, OpenAI, xAI, Google, OpenRouter, Ollama, LM Studio, or your own OpenAI-compatible address with Add Custom. List Models asks the provider for its models. Ollama and LM Studio run on your computer or network; their address can be changed.' },
+        ],
+      },
+    ],
+  },
+  {
     id: 'Developer',
     icon: 'terminal',
     groups: [
@@ -182,7 +207,7 @@ const SECTIONS: Section[] = [
           { kind: 'text', label: 'MCP server', path: '__mcp', ro: true, stack: true },
           { kind: 'select', label: 'Outside agents', path: 'agent_access', options: () => [['', 'Ask'], ['allowed', 'Allowed'], ['blocked', 'Blocked']] },
           { kind: 'note', html: 'The saved agent permission was changed outside form.ext, so it is back to Ask.', when: 'agentAccessReset' },
-          { kind: 'note', html: 'Claude Code, Codex, Cursor, Antigravity and Grok use the same engine through the command line and the MCP server, so a change an agent makes appears in the open window at once. With Ask, form.ext asks you in this window before an agent or the command line changes anything; reading always works, and without an open window the change is refused. Allowed lets them change projects without asking; Blocked refuses every change. The Studio\'s own Claude Code, Codex, Cursor, Antigravity, Grok and Chat tabs are not outside agents and are not asked, but Blocked stops their changes too.' },
+          { kind: 'note', html: 'Claude Code, Codex, OpenCode, Grok Build, Cursor and Antigravity use the same engine through the command line and the MCP server, so a change an agent makes appears in the open window at once. With Ask, form.ext asks you in this window before an agent or the command line changes anything; reading always works, and without an open window the change is refused. Allowed lets them change projects without asking; Blocked refuses every change. The Studio\'s own Claude Code, Codex, OpenCode, Grok Build, Cursor, Antigravity and Chat tabs are not outside agents and are not asked, but Blocked stops their changes too.' },
         ],
       },
     ],
@@ -210,6 +235,8 @@ function getPath(path: string): any {
   if (path === '__mcp') return './formext mcp';
   if (path === '__desktop') return desktopEntry.enabled;
   if (path === '__appimage') return desktopEntry.appimage;
+  if (path === '__titlebar') return titlebar.desktop;
+  if (path === '__titlebarSetting') return titlebar.setting;
   return path.split('.').reduce<any>((o, k) => (o == null ? undefined : o[k]), state);
 }
 
@@ -302,6 +329,7 @@ export async function loadNotices(box: HTMLDetailsElement): Promise<void> {
 
 function rowHtml(row: Row, idx: string): string {
   if (row.kind === 'note') return `<p class="pf-note"${row.when ? ` data-when="${esc(row.when)}" hidden` : ''}>${row.html}</p>`;
+  if (row.kind === 'providers') return '<div class="pf-providers"></div>';
   if (row.kind === 'notices') return `<details class="pf-notices"><summary>Third-party notices</summary><pre class="pf-notices-text" tabindex="0">Loading the notices...</pre></details>`;
   if (row.kind === 'themes') {
     const swatches = THEMES.map((t) => `<button type="button" class="pf-swatch" data-theme="${t.id}" title="${esc(t.label)}" aria-label="${esc(t.label)}" style="background: linear-gradient(135deg, ${t.swatch[0]} 55%, ${t.swatch[1]} 55%); box-shadow: inset 0 0 0 1px color-mix(in srgb, ${t.swatch[2]} 22%, transparent)"><i></i></button>`).join('');
@@ -383,6 +411,8 @@ function build(): void {
     const head = (ev.target as HTMLElement).closest<HTMLElement>('.pf-sechead');
     if (head) foldSection(head.parentElement!.dataset.section!);
   });
+  const providerBox = scrim.querySelector<HTMLElement>('.pf-providers');
+  if (providerBox) providers = new ProvidersGroup(providerBox);
   const notices = scrim.querySelector<HTMLDetailsElement>('.pf-notices');
   if (notices) notices.addEventListener('toggle', () => void loadNotices(notices));
   pages.addEventListener('scroll', queueSpy, { passive: true });
@@ -435,6 +465,10 @@ function onInput(t: HTMLInputElement): void {
   let value: unknown = t.value;
   if (path === '__desktop') {
     void setDesktopEntry(t.checked);
+    return;
+  }
+  if (path === '__titlebar') {
+    void useDesktopTitlebar(t.checked).then(sync);
     return;
   }
   if (t.type === 'checkbox') value = t.checked;
@@ -574,6 +608,7 @@ export function openSettings(section?: string): void {
   showSection(section || current, 'auto');
   scrim.querySelector<HTMLElement>('.pf-done')!.focus();
   void refresh();
+  void providers?.load();
   if (!loaded) void loadSettings().then(sync);
 }
 

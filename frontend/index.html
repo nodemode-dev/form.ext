@@ -50,6 +50,12 @@
   root.style.setProperty('--accent-contrast', (lum + 0.05) / 0.05 >= 1.05 / (lum + 0.05) ? '#000000' : '#ffffff');
   if (window.__TAURI_INTERNALS__ && /Mac/.test(navigator.platform)) {
     root.classList.add('has-native-menus', 'has-overlay-titlebar');
+  } else if (window.__FORM_PLATFORM__ && window.__FORM_PLATFORM__.os === 'android') {
+    root.classList.add('fx-android', 'fx-form-' + window.__FORM_PLATFORM__.form);
+    if (window.__FORM_PLATFORM__.keyboard) root.classList.add('fx-form-keyboard');
+  } else if (window.__FORMEXT_TITLEBAR === 'own') {
+    root.classList.add('has-own-titlebar');
+    if (/Linux/.test(navigator.platform)) root.classList.add('has-resize-edges');
   }
   try {
     if (!root.hasAttribute('data-demo') && sessionStorage.getItem('formext.demo') === 'studio') root.setAttribute('data-demo', 'studio');
@@ -68,6 +74,7 @@
 <body>
   <div id="app">
     <header class="fx-title" data-tauri-drag-region>
+      <img class="fx-tb-icon" src="/favicon.png" alt="" width="16" height="16" data-tauri-drag-region>
       <nav class="fx-menubar" aria-label="Main menu"></nav>
       <div class="fx-tb-doc ellipsis" data-tauri-drag-region></div>
       <button class="fx-tb-app" type="button" data-action="home-name" aria-label="Home" title="Home">form.ext</button>
@@ -77,6 +84,11 @@
         <button class="fx-tb-btn" type="button" data-action="palette" aria-label="Commands" title="Commands"></button>
         <button class="fx-tb-btn" type="button" data-action="theme" aria-label="Theme"></button>
         <button class="fx-tb-btn" type="button" data-action="settings" aria-label="Preferences" title="Preferences"></button>
+      </div>
+      <div class="fx-winctl" role="group" aria-label="Window">
+        <button class="fx-winctl-btn" type="button" data-w="min" title="Minimize" aria-label="Minimize"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.2" aria-hidden="true"><path d="M3.5 8.5h9"/></svg></button>
+        <button class="fx-winctl-btn" type="button" data-w="max" title="Maximize" aria-label="Maximize"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.2" aria-hidden="true"><rect x="3.5" y="3.5" width="9" height="9" rx="0.5"/></svg></button>
+        <button class="fx-winctl-btn fx-winctl-close" type="button" data-w="close" title="Close" aria-label="Close"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.2" aria-hidden="true"><path d="M4 4l8 8M12 4l-8 8"/></svg></button>
       </div>
     </header>
     <aside class="fx-sidebar">
@@ -108,6 +120,14 @@
     <div class="fx-palette-input"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-4-4"/></svg><input type="text" spellcheck="false" autocomplete="off" aria-label="Search"></div>
     <ul class="fx-palette-list" role="listbox"></ul>
   </div>
+  <div class="fx-resize-edges" aria-hidden="true"><div class="fx-resize" data-dir="North"></div><div class="fx-resize" data-dir="South"></div><div class="fx-resize" data-dir="East"></div><div class="fx-resize" data-dir="West"></div><div class="fx-resize" data-dir="NorthEast"></div><div class="fx-resize" data-dir="NorthWest"></div><div class="fx-resize" data-dir="SouthEast"></div><div class="fx-resize" data-dir="SouthWest"></div></div>
+  <section class="fx-assist" aria-label="Assistant" hidden>
+    <div class="fx-assist-head"><b>Assistant</b><button class="btn ghost sm" type="button" data-act="close" aria-label="Close the assistant" title="Close"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4" aria-hidden="true"><path d="M4 4l8 8M12 4l-8 8"/></svg></button></div>
+    <div class="fx-assist-off" hidden><p>The assistant is off. Turn it on and choose a provider and a model in Preferences, Providers.</p><button class="btn sm" type="button" data-act="prefs">Open Preferences</button></div>
+    <div class="fx-assist-log" aria-live="polite"></div>
+    <textarea class="input fx-assist-input" rows="3" spellcheck="true" placeholder="Ask the assistant to run form.ext's commands"></textarea>
+    <div class="fx-assist-foot"><button class="btn primary sm" type="button" data-act="ask">Ask</button></div>
+  </section>
   <div class="fx-toasts" aria-live="polite"></div>
   <script type="module" src="/src/main.ts"></script>
 </body>

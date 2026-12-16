@@ -23,6 +23,7 @@ SIDE = ROOT / "setup" / "hosts.side.json"
 SPEC_COPY = ROOT / "setup" / "family.spec.json"
 HOSTS_JSON = ROOT / "setup" / "hosts.json"
 HOSTS_MD = ROOT / ".claude" / "skills" / "HOSTS.md"
+PREFIX = "formext-"
 
 
 class Unreadable(Exception):
@@ -90,7 +91,7 @@ def build(spec: dict, side: dict) -> tuple[dict, list[str]]:
             "host_api_from": source,
             "role": (mine or {}).get("role"),
             "note": (mine or {}).get("note"),
-            "skills": [{"name": k, "commit": v} for k, v in sorted((mine or {}).get("skills", {}).items())],
+            "skills": [{"name": PREFIX + k, "source": k, "commit": v} for k, v in sorted((mine or {}).get("skills", {}).items())],
         }
         (from_spec if source == "spec" else from_side).append(sid)
         if host_api is not None:
@@ -135,15 +136,15 @@ def hosts_md(doc: dict) -> str:
         "",
         "## Copied skills",
         "",
-        "Skills copied byte for byte from the Form apps' own repositories (`https://github.com/nodemode-dev/[repo]`, branch main), so an agent working in form.ext understands each host app it makes extensions for and can drive the app. They are not edited here: change a skill in its own repository, then fetch it again and update its commit in `setup/hosts.side.json`. Each folder keeps its name. `./formext agents sync` mirrors them to `.agents/skills`, and `./formext agents install` puts them in the user account with the formext skills.",
+        f"Skills copied from the Form apps' own repositories (`https://github.com/nodemode-dev/[repo]`, branch main), so an agent working in form.ext understands each host app it makes extensions for and can drive the app. Each copy's folder and `name` carry the prefix `{PREFIX}`, so it never collides with the app's own skill installed beside it; the copies also follow the family's skill format gates (descriptions within 1024 characters, placeholders written as `[id]`). Nothing else is edited here: change a skill in its own repository, then fetch it again, apply the same prefix and gates, and update its commit in `setup/hosts.side.json` (keyed by the source skill's name). `./formext agents sync` mirrors them to `.agents/skills`, and `./formext agents install` puts them in the user account with the formext skills.",
         "",
-        "| Skill | Host app | Source repository | Commit | Licence of the source |",
-        "| --- | --- | --- | --- | --- |",
+        "| Skill | Copied from | Host app | Source repository | Commit | Licence of the source |",
+        "| --- | --- | --- | --- | --- | --- |",
     ]
     for h in doc["hosts"] + doc["family"]:
         label = f"{h['name']} ({h['role']})" if h.get("role") else h["name"]
         for s in h["skills"]:
-            out.append(f"| `{s['name']}` | {label} | `{h['repo']}` | `{s['commit']}` | {h['licence']} |")
+            out.append(f"| `{s['name']}` | `{s['source']}` | {label} | `{h['repo']}` | `{s['commit']}` | {h['licence']} |")
     out += [
         "",
         "Left out on purpose: the skillsets (`*-skillset`, and `formvis-harness` and `formlit-harness`, which are for changing an app's own code), `formvis-editing` (superseded by `formvis-driving`) and `formvis-colour-science`.",
@@ -166,7 +167,7 @@ def hosts_md(doc: dict) -> str:
         "",
         "The same copies can be taken from form.ext's own source store: `./formext cli source [app]` pulls an app's repository into the data folder (`sources/[repository]/`), and its `.claude/skills` there is the origin for a refresh.",
         "",
-        "To refresh: clone each repository with `git clone --depth 1 --filter=blob:none --sparse`, run `git sparse-checkout set --no-cone /.claude/ /.agents/ /.mcp.json /AGENTS.md /LICENSE`, copy the skill folders again, update the commits in `setup/hosts.side.json`, run `python3 -I setup/hosts.py --family setup/family.spec.json` and `./formext agents sync`.",
+        f"To refresh: clone each repository with `git clone --depth 1 --filter=blob:none --sparse`, run `git sparse-checkout set --no-cone /.claude/ /.agents/ /.mcp.json /AGENTS.md /LICENSE`, copy each skill folder again under its `{PREFIX}` name (setting `name` to match), update the commits in `setup/hosts.side.json`, run `python3 -I setup/hosts.py --family setup/family.spec.json` and `./formext agents sync`.",
         "",
     ]
     return "\n".join(out)

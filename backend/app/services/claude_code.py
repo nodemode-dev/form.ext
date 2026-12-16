@@ -20,7 +20,13 @@ from app.services.workspace import WorkspaceError, workspace
 
 log = logging.getLogger("formext.claude_code")
 KEEP_ENV = agent_lookup.KEEP_ENV
-OVERRIDES = {"claude": ("FORMEXT_CLAUDE_BIN",), "codex": ("FORMEXT_CODEX_BIN",), "cursor": ("FORMEXT_CURSOR_BIN",), "antigravity": ("FORMEXT_ANTIGRAVITY_BIN",), "grok": ("FORMEXT_GROK_BIN",)}
+OVERRIDES = {"claude": ("FORMEXT_CLAUDE_BIN",), "codex": ("FORMEXT_CODEX_BIN",), "cursor": ("FORMEXT_CURSOR_BIN",), "antigravity": ("FORMEXT_ANTIGRAVITY_BIN",), "grok": ("FORMEXT_GROK_BIN",),
+             "opencode": ("FORMEXT_OPENCODE_BIN",), "ollama": ("FORMEXT_OLLAMA_BIN",)}
+agent_lookup.register("opencode", "OpenCode", ("opencode",), setting="opencodeBin", install="curl -fsSL https://opencode.ai/install | bash",
+                      install_windows="npm install -g opencode-ai", home=(".opencode/bin",), windows=("home:.opencode/bin",))
+agent_lookup.register("ollama", "Ollama", ("ollama",), setting="ollamaBin", install="curl -fsSL https://ollama.com/install.sh | sh",
+                      install_windows="irm https://ollama.com/install.ps1 | iex", windows=("local:Programs/Ollama",), mac_files=("Ollama.app/Contents/Resources/ollama",))
+agent_lookup.PROGRAMS["grok"]["title"] = "Grok Build"
 SHELL_WAIT = 10.0
 CHECK_WAIT = 15.0
 OTHERWISE = ""

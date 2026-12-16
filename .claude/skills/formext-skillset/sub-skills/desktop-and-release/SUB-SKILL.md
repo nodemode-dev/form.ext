@@ -20,8 +20,16 @@ description: "form.ext's desktop build and release: the Tauri 2 shell in src-tau
 
 `./formext` (boot, install, backend, frontend, build, serve, freeze, desktop dev or build, app, cli, mcp, claude, agents, doctor, version), `./formext_oc_install` (one-command install) and `./build_app` (the desktop build start to finish, logging to build_app.log; `formext.bat`, `formext_oc_install.bat` and `build_app.bat` are the Windows twins). Vite keeps `server.host: false` on port 5640; the engine is 127.0.0.1:8640.
 
+## Titlebar
+
+`src-tauri/src/titlebar.rs` decides the main window's decorations before it is built: none on Linux and Windows (form.ext draws icon, menus, title and the window buttons; resize edges on Linux), the desktop's on Linux when `titlebar.json` in the config folder says so, macOS always its own with the traffic lights. `titlebar_get` and `titlebar_set` are allowed in `capabilities/default.json` and listed in `build.rs`.
+
+## Android
+
+`setup/build_android [version]` writes `release-dist/form.ext-[version]-android-arm64.apk`; see `../android/SUB-SKILL.md`.
+
 ## Releasing
 
-- One version `X.YY.Z` in `backend/app/__init__.py`, `frontend/src/shell/version.ts`, `frontend/package.json` and its lockfile, and `src-tauri` (`Cargo.toml`, `tauri.conf.json`).
+- One version `X.YY.Z` in `backend/app/__init__.py`, `frontend/src/shell/version.ts`, `frontend/package.json` and its lockfile, and `src-tauri` (`Cargo.toml`, `Cargo.lock`, `tauri.conf.json`); the Android build reads `tauri.conf.json`.
 - Every shipped dependency (Python, npm, Rust, fonts) has a row in `NOTICE.md`; the contract kit's row is "Form Extension Contract kit, Apache-2.0, nodemode". GPL stays out of the bundle.
 - `CHANGELOG.md` gets the version's entry; commits follow Conventional Commits, `nodemode-ai <mackin@nodemode.ai>` as author and committer, no trailers, the release commit last.

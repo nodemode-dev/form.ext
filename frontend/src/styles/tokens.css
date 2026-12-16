@@ -318,6 +318,8 @@
   --z-palette: var(--z-popover);
   --z-toasts: var(--z-toast);
   --z-tip: var(--z-tooltip);
+  --z-assistant: var(--z-popover);
+  --z-window-edge: var(--z-tooltip);
 }
 
 :root[data-tone="light"] {

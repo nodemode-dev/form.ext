@@ -1,14 +1,14 @@
 #!/usr/bin/env python3
-"""./formext agents: making extensions in plain language with Claude Code, Codex, Cursor and Antigravity.
+"""./formext agents: making extensions in plain language with Claude Code, Codex, Cursor, Antigravity and OpenCode.
 
-  install [--user] [--dry-run] [claude|codex|cursor|antigravity ...]
-                            set the four up for this user account (all by default; --user says so): the formext MCP server
+  install [--user] [--dry-run] [claude|codex|cursor|antigravity|opencode ...]
+                            set the five up for this user account (all by default; --user says so): the formext MCP server
                             (./formext mcp at this folder's absolute path), the formMCP hub when it is installed, and every skill
                             that teaches an agent (the skillsets for changing form.ext's own code stay in the repository); files
                             are backed up before changing and running it again changes nothing. Antigravity gets the MCP servers
-                            only, in ~/.gemini/config/mcp_config.json; a server of the same name that form.ext did not write is
-                            left alone
-  status                    what this computer has: the four clients, which servers and skills each one has, and formMCP
+                            only, in ~/.gemini/config/mcp_config.json; OpenCode gets them in ~/.config/opencode/opencode.json;
+                            a server of the same name that form.ext did not write is left alone
+  status                    what this computer has: the five clients, which servers and skills each one has, and formMCP
   sync [--check]            regenerate the formext-harness tool reference and agents/manifest.json from the MCP catalogue, mirror every skill under
                             .claude/skills to .agents/skills and check the skill files against the upload gates; --check changes
                             nothing and exits 1 when anything drifted or fails (for CI)
@@ -34,7 +34,7 @@ SCRIPT = ROOT / hub.launcher_name()
 LAUNCH = str(SCRIPT) if SCRIPT.is_file() else os.environ.get("FORMEXT_LAUNCHER") or os.environ.get("APPIMAGE") or str(SCRIPT)
 HOSTS = ROOT / ".claude" / "skills" / "HOSTS.md"
 EMOJI = re.compile("[" + "-".join(chr(c) for c in (0x1F000, 0x1FAFF)) + chr(0x2600) + "-" + chr(0x27BF) + chr(0x2B00) + "-" + chr(0x2BFF) + chr(0xFE0F) + chr(0x200D) + "]")
-CLIENTS = ("claude", "codex", "cursor", "antigravity")
+CLIENTS = ("claude", "codex", "cursor", "antigravity", "opencode")
 
 
 def skill_names() -> list[str]:
@@ -64,7 +64,7 @@ def tools_reference() -> str:
 
 
 REGISTRY_NAME = "form.ext"
-DOCK = {"present": True, "positions": ["bottom"], "tabs": ["shell", "claude", "codex", "cursor", "antigravity", "grok", "chat"]}
+DOCK = {"present": True, "positions": ["bottom"], "tabs": ["shell", "claude", "codex", "opencode", "grok", "cursor", "antigravity", "ollama", "chat"]}
 DOCK_DIR = ROOT / "frontend" / "src" / "dock"
 DOCK_VERSION = "2.3.1"
 MANIFEST = ROOT / "agents" / "manifest.json"
@@ -363,6 +363,45 @@ def install_antigravity(home: Path, dry: bool, said: list) -> None:
     said.append("  skills: Antigravity gets the MCP servers only")
 
 
+def opencode_file(home: Path) -> Path:
+    return Path(os.environ.get("XDG_CONFIG_HOME") or home / ".config") / "opencode" / "opencode.json"
+
+
+def install_opencode(home: Path, dry: bool, said: list) -> None:
+    said.append("OpenCode:")
+    cfg = opencode_file(home)
+    try:
+        data = json.loads(cfg.read_text(encoding="utf-8") or "{}") if cfg.exists() else {}
+    except ValueError:
+        data = None
+    held = data.get("mcp", {}) if isinstance(data, dict) else None
+    if not isinstance(held, dict) or not isinstance(held.get("servers", {}), dict):
+        said.append(f"  {cfg} is not an OpenCode settings file form.ext can read; left alone")
+        return
+    changed = False
+    for name, (cmd, args) in servers().items():
+        entry = {"type": "local", "command": [cmd, *args]}
+        have = held.get("servers", {}).get(name)
+        if have == entry:
+            said.append(f"  MCP server {name} already in {cfg}")
+        elif have is not None and not (isinstance(have, dict) and isinstance(have.get("command"), list) and have["command"][1:] == args):
+            said.append(f"  {cfg} has a server named {name} that form.ext did not write; left alone")
+        else:
+            said.append(f"  MCP server {name} -> {cfg}")
+            held.setdefault("servers", {})[name] = entry
+            changed = True
+    if changed and not dry:
+        _backup(cfg, dry)
+        data.setdefault("$schema", "https://opencode.ai/config.json")
+        data["mcp"] = held
+        cfg.parent.mkdir(parents=True, exist_ok=True)
+        part = cfg.with_name(cfg.name + f".part-{os.getpid()}")
+        part.write_text(json.dumps(data, indent=2) + "\n", encoding="utf-8")
+        os.replace(part, cfg)
+    _hub_note(said)
+    _copy_skills(home / ".agents" / "skills", dry, said)
+
+
 def _installed_skills(root: Path) -> int:
     return sum(1 for n in user_skills() if (root / n).is_dir() and _files(root / n) == _files(SKILLS / n))
 
@@ -405,6 +444,15 @@ def status() -> int:
     print("Antigravity:")
     for name in want:
         print(f"  MCP {name}: {'set' if isinstance(held, dict) and name in held else 'not set'} in {gem}")
+    oc = opencode_file(home)
+    try:
+        listed = json.loads(oc.read_text(encoding="utf-8") or "{}").get("mcp", {}).get("servers", {}) if oc.exists() else {}
+    except (ValueError, AttributeError):
+        listed = {}
+    print("OpenCode:")
+    for name in want:
+        print(f"  MCP {name}: {'set' if isinstance(listed, dict) and name in listed else 'not set'} in {oc}")
+    print("  skills: OpenCode reads ~/.agents/skills, counted above")
     print("This repository's own configuration (.mcp.json, .codex/config.toml, .cursor/mcp.json) is used when an agent starts in this folder.")
     return 0
 
@@ -425,11 +473,11 @@ def main(argv: list[str]) -> int:
         which = [a for a in rest if not a.startswith("--")] or list(CLIENTS)
         bad = [w for w in which if w not in CLIENTS]
         if bad:
-            print(f"agents: unknown client {', '.join(bad)} (claude, codex, cursor or antigravity)", file=sys.stderr)
+            print(f"agents: unknown client {', '.join(bad)} (claude, codex, cursor, antigravity or opencode)", file=sys.stderr)
             return 2
         home, said = Path(os.environ.get("HOME", str(Path.home()))), []
         for w in which:
-            {"claude": install_claude, "codex": install_codex, "cursor": install_cursor, "antigravity": install_antigravity}[w](home, dry, said)
+            {"claude": install_claude, "codex": install_codex, "cursor": install_cursor, "antigravity": install_antigravity, "opencode": install_opencode}[w](home, dry, said)
         print(("Would do (dry run):\n" if dry else "") + "\n".join(said))
         if not dry:
             print("\nRestart the clients. Then ask for an extension, for example: make a FormWav extension that lists the session's markers.")

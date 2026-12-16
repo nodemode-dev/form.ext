@@ -14,13 +14,13 @@
 </p>
 
 <p align="center">
-  <img alt="version 0.14.0" src="https://img.shields.io/badge/version-0.14.0-4f6bff?style=flat-square">
+  <img alt="version 0.15.0" src="https://img.shields.io/badge/version-0.15.0-4f6bff?style=flat-square">
   <img alt="Python FastAPI engine" src="https://img.shields.io/badge/Python-FastAPI%20engine-3776ab?style=flat-square&logo=python&logoColor=white">
   <img alt="TypeScript" src="https://img.shields.io/badge/TypeScript-interface-3178c6?style=flat-square">
   <img alt="Tauri 2" src="https://img.shields.io/badge/Tauri-2-24C8DB?style=flat-square">
   <img alt="Extension API 1" src="https://img.shields.io/badge/extension%20API-1-4f6bff?style=flat-square">
   <img alt="License: GPL-3.0" src="https://img.shields.io/badge/license-GPL--3.0-3a3a3a?style=flat-square">
-  <img alt="Status: Live - v0.14.0" src="https://img.shields.io/badge/status-Live%20--%20v0.14.0-2ea043?style=flat-square">
+  <img alt="Status: Live - v0.15.0" src="https://img.shields.io/badge/status-Live%20--%20v0.15.0-2ea043?style=flat-square">
 </p>
 
 <p align="center">
@@ -118,7 +118,7 @@
   <tr>
     <td width="50%" valign="top">
       <h3>Run in the real app</h3>
-      Writes the app's `dev.json` in FormPortal's folder so the installed app loads the extension live, shows which Form apps are installed, and opens them.
+      Writes the app's `dev.json` in FormPortal's folder so the installed app loads the extension live, shows which Form apps are installed and where (FormPortal's apps folder, also when you moved it), and opens them.
     </td>
     <td width="50%" valign="top">
       <h3>Library and publishing</h3>
@@ -164,17 +164,17 @@ The window, the command line and the MCP server call one engine, so an agent and
 
 ```sh
 ./formext claude            # Claude Code in this repo, already connected to formext (and formMCP when found)
-./formext agents install    # the same MCP servers and skills for your account: Claude Code, Codex, Cursor and Antigravity
+./formext agents install    # the same MCP servers and skills for your account: Claude Code, Codex, Cursor, Antigravity and OpenCode
 ./formext agents status     # what is installed, which servers, how many skills, whether formMCP is found
 ./formext agents sync       # regenerate the tool reference and agents/manifest.json, and mirror .claude/skills to .agents/skills
 ./formext agents sync --check   # exits 1 on any drift, for CI
 ```
 
-Grok Build reads the repository's `.mcp.json` the way Claude Code does, so `grok` started here has the same servers. Two MCP servers are registered: `formext` (this studio) and `formmcp`, the Form family hub that reaches every installed Form app's own tools. formMCP is a separate app: when it is not installed, `formmcp` shows as failed or unavailable in your agent and everything else works; install it with FormPortal and run `./formext agents install` again. The skills include `formext-harness` (the build loop), `formext-hosts` (what an extension can do in each of the twelve apps, which host skill explains the app, how to test live) and the host skills copied from the apps themselves, recorded with their source commits in [`.claude/skills/HOSTS.md`](.claude/skills/HOSTS.md). With these, "make a FormWav extension that does X" can be built, checked, previewed, packaged and run in the app by Claude Code, Codex, Cursor or Antigravity. An agent can also read the app's real source (`source`, `source_files`, `source_read`, `source_search`), and `submit` with `pull_request` opens the registry pull request once the person agrees.
+Grok Build reads the repository's `.mcp.json` the way Claude Code does, so `grok` started here has the same servers. Two MCP servers are registered: `formext` (this studio) and `formmcp`, the Form family hub that reaches every installed Form app's own tools. formMCP is a separate app: when it is not installed, `formmcp` shows as failed or unavailable in your agent and everything else works; install it with FormPortal and run `./formext agents install` again. The skills include `formext-harness` (the build loop), `formext-hosts` (what an extension can do in each of the twelve apps, which host skill explains the app, how to test live) and the host skills copied from the apps themselves, recorded with their source commits in [`.claude/skills/HOSTS.md`](.claude/skills/HOSTS.md). With these, "make a FormWav extension that does X" can be built, checked, previewed, packaged and run in the app by Claude Code, Codex, OpenCode, Cursor or Antigravity. An agent can also read the app's real source (`source`, `source_files`, `source_read`, `source_search`), and `submit` with `pull_request` opens the registry pull request once the person agrees.
 
 ### Outside agents
 
-An outside agent is any program that reaches form.ext from outside the app: Claude Code, Codex, Cursor, Antigravity or Grok through `./formext mcp`, any other MCP client through the engine, and `./formext cli` itself. Of the 33 MCP tools, the 19 that only read always run. The 14 that change something follow one setting, **Settings, Developer, Outside agents**:
+An outside agent is any program that reaches form.ext from outside the app: Claude Code, Codex, OpenCode, Grok Build, Cursor or Antigravity through `./formext mcp`, any other MCP client through the engine, and `./formext cli` itself. Of the 33 MCP tools, the 19 that only read always run. The 14 that change something follow one setting, **Settings, Developer, Outside agents**:
 
 - **Ask** (the default): the form.ext window asks you, naming the tool and the project, with Deny, Allow once and Always allow (which switches the setting to Allowed). With no form.ext window open the change is refused; a question nobody answers is refused after two minutes.
 - **Allowed**: outside agents change projects without asking.
@@ -184,7 +184,26 @@ Only the form.ext window can change this setting. An agent, the command line or 
 
 ### Terminal
 
-The Studio's bottom panel has a Terminal tab (View, Terminal, or Mod+J) next to Problems, Host calls and Output. The engine owns the sessions: a real shell in the open project's folder, an xterm view, a Claude Code tab that starts `claude` with formext and formMCP connected and the skills available, Codex, Cursor, Antigravity and Grok tabs when those programs are installed, and a Chat tab that runs `claude -p` with streamed output, tool chips and permission cards; Chat sends each message on standard input. A program that is not installed has an Install button that runs its maker's install command in a new tab, the command shown, and opens the program when it is done. The routes answer on 127.0.0.1 only and refuse any other Host or Origin, and only the form.ext window can change anything through the engine: open or type into a shell, answer a permission card, save settings or change a project. Agents and the command line go through the MCP server. In the Claude Code tab, tools that only read run without asking; every other formext and formMCP tool asks first.
+The Studio's bottom panel has a Terminal tab (View, Terminal, or Mod+J) next to Problems, Host calls and Output. The engine owns the sessions: a real shell in the open project's folder, an xterm view, a Claude Code tab that starts `claude` with formext and formMCP connected and the skills available, Codex, OpenCode, Grok Build, Cursor, Antigravity and Ollama tabs when those programs are installed (an OpenCode tab is connected to formext over MCP; an Ollama tab runs the model chosen in Preferences, Providers), and a Chat tab that runs `claude -p` with streamed output, tool chips and permission cards; Chat sends each message on standard input. A program that is not installed has an Install button that runs its maker's install command in a new tab, the command shown, and opens the program when it is done. The routes answer on 127.0.0.1 only and refuse any other Host or Origin, and only the form.ext window can change anything through the engine: open or type into a shell, answer a permission card, save settings or change a project. Agents and the command line go through the MCP server. In the Claude Code tab, tools that only read run without asking; every other formext and formMCP tool asks first.
+
+### Providers and the Assistant
+
+Preferences, Providers chooses a language model provider: OpenCode, OpenCode Go, Anthropic, OpenAI, xAI, Google, OpenRouter, Ollama, LM Studio, or your own OpenAI-compatible address with Add Custom. List Models asks the provider for its models; keys are kept in the system keychain (or, where there is none, as on Android, in form.ext's encrypted keys file, sealed on Android with a key from the Android Keystore) and sent only to the provider's address. With the Assistant turned on there (it is off until you do), View, Assistant (Mod+Shift+A) opens a small panel that answers and runs form.ext's own commands, the same ones as the menus.
+
+### Menus and the titlebar
+
+On Linux and Windows form.ext draws one titlebar: the app icon, the menus, the title, and minimise, maximise and close. Drag its empty space to move the window, double-click it to maximise. On Linux, Preferences, General, Window, "Use the desktop's titlebar" gives the window back to the desktop, with the menus in a row under it. On macOS the menus are only in the menu bar at the top of the screen.
+
+## Android
+
+form.ext runs on Android 14 and newer (64-bit Arm): tablets, Samsung DeX and Chromebook-class devices first, phones too. It is the same window and engine as the desktop app, run inside the app; the desktop layout shows on a wide window with a mouse or touchpad, touch-sized controls on tablets, and one column on phones.
+
+- **Host apps:** the Run pane lists the Form apps installed on the device. Run lists a project for an app and form.ext serves it to that app; Send hands the built `.formpkg` to the app; Open starts it. Form apps find each other's engines through Android's signature-protected engine provider, which works once every APK is signed with the family's release key.
+- **Agents:** the dock's Termux agents tab starts Claude Code, Codex, OpenCode or Grok Build in Termux, listing only those Termux has; it explains the two setup steps (the permission, and `allow-external-apps=true`) when they are missing. The Assistant with any provider, Ollama on your network included, works in the app.
+- **FormSlot:** the APK carries FormSlot as its own program (GPL-3.0, source at https://github.com/nodemode-dev/formslot), reached over MCP; View, FormSlot Status shows it.
+- **Opens:** a `.formpkg` shared to form.ext or opened with it becomes a new project.
+
+Build it with `setup/build_android [version]`; the APK lands in `release-dist/form.ext-[version]-android-arm64.apk`. See [`android/README.md`](android/README.md) for how it works and what stays on the desktop.
 
 ## Under the hood
 

@@ -10,6 +10,9 @@ def frozen() -> bool:
 
 
 def resource_dir() -> Path:
+    given = os.environ.get("FORMEXT_RESOURCES")
+    if given:
+        return Path(given)
     meipass = getattr(sys, "_MEIPASS", None)
     if meipass:
         return Path(meipass)

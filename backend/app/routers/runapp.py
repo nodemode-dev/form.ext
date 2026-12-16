@@ -1,6 +1,7 @@
-from fastapi import APIRouter, Body
+from fastapi import APIRouter, Body, HTTPException, Request
+from fastapi.responses import FileResponse
 
-from app.services import portal
+from app.services import portal, window_key
 from app.services.package import packages
 
 router = APIRouter(prefix="/api/runapp", tags=["runapp"])
@@ -45,6 +46,23 @@ def send(body: dict = Body(...)):
 @router.get("/apps/{product}/dev")
 def get_dev(product: str):
     return portal.read_dev(product)
+
+
+def _keyed(request: Request) -> None:
+    if not window_key.valid(request.headers.get(window_key.HEADER)):
+        raise HTTPException(403, window_key.REFUSED)
+
+
+@router.get("/apps/{product}/served")
+def served(product: str, request: Request):
+    _keyed(request)
+    return portal.served(product)
+
+
+@router.get("/apps/{product}/served/{ext_id}/{rel:path}")
+def served_file(product: str, ext_id: str, rel: str, request: Request):
+    _keyed(request)
+    return FileResponse(portal.served_file(product, ext_id, rel), headers={"Cache-Control": "no-store"})
 
 
 @router.put("/apps/{product}/dev")

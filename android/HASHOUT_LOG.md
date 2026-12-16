@@ -1,0 +1,27 @@
+# android HASHOUT_LOG
+
+Living log for form.ext's Android shell. Read it before editing `android/`, `setup/build_android`, `backend/formext_android.py` or the Android parts of `services/portal.py`.
+
+Current build version: v0.15.0
+Last updated: 2026-12-15 · v0.15.0 the Android shell (#shell), the host list from the device (#hosts), FormSlot (#formslot)
+
+## v0.15.0 · FormPDF's shell with form.ext's engine {#shell}
+- refers-to: android/ (new) · setup/build_android, setup/android_wheels.py, setup/notices_android.py (new) · backend/formext_android.py, backend/requirements_android.txt (new) · backend/app/services/paths.py :: `resource_dir`
+- kind: feature (contract C5, group A)
+- logged: v0.15.0 · 2026-12-15 EST
+
+The layout, versions and Kotlin are FormPDF's with form.ext's names: Chaquopy runs `formext_android.start(home, nativeLibraryDir)`, which sets `FORMEXT_HOME`, `FORMEXT_PLATFORM=android`, `FORMEXT_RESOURCES` and `FORMPORTAL_ROOT` inside the app's own folder and serves the engine on a free loopback port; the window key comes back on the same line as the address and is injected at document start for the engine's origin only. `contract/`, `templates/`, `docs/` and the built window are staged as the package `formext_res` so Chaquopy extracts them (`extractPackages`), and `paths.resource_dir` reads `FORMEXT_RESOURCES` so the engine finds them there. `cryptography` comes from Chaquopy's index at 42.0.8 (the newest it publishes for Python 3.13 on Android); the engine uses only Ed25519 and serialisation, which 42 has. `pydantic-core` is built by `setup/android_wheels.py`, as FormPDF does.
+
+## v0.15.0 · the host list is the Form apps on the device {#hosts}
+- refers-to: android/.../Files.kt :: `FormApps` · backend/app/services/portal.py :: `on_android`, `_device_installs`, `served`, `served_file`, `send`, `open_app` · backend/app/routers/runapp.py :: `served`, `served_file`
+- kind: feature (contract C1 on Android, C9)
+- logged: v0.15.0 · 2026-12-15 EST
+
+On Android there is no FormPortal folder to read: `FormApps.record` writes `Formext/android-apps.json` (product, package, version, whether the app's engine answers through its `EngineProvider`) on every start, and `portal.installs()` reads it when `FORMEXT_PLATFORM` is `android`. The package names are each app's `catalog.identifier` in formcompiler. A host cannot read form.ext's `dev.json`, so the engine serves it: `/api/runapp/apps/[product]/served` lists the development extensions with their files, and `/served/[id]/[path]` returns a file; both need the window key, which other Form apps get only through form.ext's signature-protected `EngineProvider`. Send uses Android's share intent instead of FormPortal's command line.
+
+## v0.15.0 · FormSlot inside the APK {#formslot}
+- refers-to: setup/build_android (step 3) · backend/app/services/formslot.py, backend/app/routers/formslot.py (new) · NOTICE.md
+- kind: feature (contract C8)
+- logged: v0.15.0 · 2026-12-15 EST
+
+FormSlot is built from its own checkout with the NDK's clang for API 34 and copied to `jniLibs/arm64-v8a/libformslot.so`; `useLegacyPackaging` and `extractNativeLibs` put it on disk where it may be executed, the only place Android lets an app start a program from. The engine starts it with `mcp` on first use and keeps one process. Its GPL-3.0 notice line is in `NOTICE.md` and at the top of the APK's own notices.

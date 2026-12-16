@@ -748,7 +748,9 @@ def op_apps(eng: Engine) -> dict:
         apps.append({
             "product": a.get("product"),
             "name": a.get("name"),
+            "apps_folder": a.get("apps_folder"),
             "installed": bool(a.get("installs")),
+            "in_apps_folder": any(i.get("in_apps_folder") for i in a.get("installs") or []),
             "version": a.get("version"),
             "launchable": a.get("launchable"),
             "dev": [{"id": r.get("id"), "path": r.get("path"), "project": (r.get("project") or {}).get("id") if isinstance(r.get("project"), dict) else r.get("project"), "state": (r.get("host") or {}).get("state"), "reason": (r.get("host") or {}).get("reason") or None} for r in (a.get("dev") or {}).get("extensions", [])],
@@ -761,7 +763,8 @@ def _say_apps(d: dict) -> str:
     root = d.get("root") or {}
     lines = [f"FormPortal folder {root.get('path')} ({root.get('source')}{'' if root.get('exists') else ', not there yet'})"]
     for a in d["apps"]:
-        lines.append(f"{a['product']:12} {'installed ' + str(a['version'] or '') if a['installed'] else 'not installed':22} {len(a['dev'])} dev, {a['extensions']} installed extensions")
+        where = ", outside FormPortal's apps folder" if a["installed"] and not a.get("in_apps_folder") else ""
+        lines.append(f"{a['product']:12} {'installed ' + str(a['version'] or '') if a['installed'] else 'not installed':22} {len(a['dev'])} dev, {a['extensions']} installed extensions{where}")
         for r in a["dev"]:
             lines.append(f"  dev {r['id']}: {r['state']}" + (f" ({r['reason']})" if r.get("reason") else "") + f"  {r['path']}")
     return "\n".join(lines)

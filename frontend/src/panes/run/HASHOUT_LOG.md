@@ -7,6 +7,14 @@ Last updated: 2026-11-08 · v0.2.0 a sheet of the Studio
 
 ---
 
+## v0.15.0 · the apps folder, and the Form apps on an Android device {#apps-folder}
+- refers-to: backend/app/services/portal.py :: root, apps_folder, installs, on_android, _device_installs, served, served_file, send, open_app · backend/app/routers/runapp.py · frontend/src/panes/run/index.ts :: installText, renderApps, openHost, describeSent
+- kind: interface (sprint contract C1, formVFX #57; C5, C9)
+- logged: v0.15.0 · 2026-12-15 EST
+
+- The root's default and each app's apps folder come from `services/formportal_paths.py`, the family's one resolution (`preferences.json` `app_folders[product]`, then `apps_folder`, then `[root]/apps`). Each app row carries `apps_folder`; each install `in_apps_folder`. The installed cell's tooltip names the apps folder, and an install FormPortal did not put there reads "(outside the apps folder)". Where an install is still comes from `installed.json`.
+- On Android the rows come from the device (`android-apps.json`, written by the shell), Open starts the app through the bridge, Install with FormPortal becomes Send through Android's share sheet (to that app directly when it is installed), Manage opens FormPortal, and the engine serves the dev.json entries at `/api/runapp/apps/[product]/served` behind the window key.
+
 ## FormPortal's folder {#root}
 - refers-to: backend/app/services/portal.py :: root, installs, launch_target
 - kind: interface
