@@ -1,12 +1,12 @@
 {
   "format": "formai-family",
   "format_version": 1,
-  "generated": "2026-11-29T10:54:02Z",
+  "generated": "2026-12-12T05:35:18Z",
   "source": {
     "repository": "nodemode-dev/formcompiler",
-    "registry_version": "0.25.1"
+    "registry_version": "0.34.1"
   },
-  "content_sha256": "148210ad52dad94ac4d33ca615e6390447090277a3aafe4b841972ee64d02a83",
+  "content_sha256": "157c6c83afcdd0ecb03a6530b18383e345a855b03d55de0ebbcbb29ff2e3fa6c",
   "apps": [
     {
       "id": "formai",
@@ -26,10 +26,10 @@
         "skills": ".claude/skills"
       },
       "release": {
-        "version": "0.73.2",
-        "tag": "v0.73.2",
-        "published": "2026-11-27T04:47:52Z",
-        "url": "https://github.com/nodemode-dev/formportal/releases/tag/v0.73.2",
+        "version": "0.80.0",
+        "tag": "v0.80.0",
+        "published": "2026-12-12T02:42:41Z",
+        "url": "https://github.com/nodemode-dev/formportal/releases/tag/v0.80.0",
         "skills": [
           "formportal-harness",
           "formportal-skillset"
@@ -78,10 +78,10 @@
         "skills": ".claude/skills"
       },
       "release": {
-        "version": "0.32.0",
-        "tag": "v0.32.0",
-        "published": "2026-11-21T17:30:14Z",
-        "url": "https://github.com/nodemode-dev/formAT/releases/tag/v0.32.0",
+        "version": "0.34.0",
+        "tag": "v0.34.0",
+        "published": "2026-12-12T02:42:56Z",
+        "url": "https://github.com/nodemode-dev/formAT/releases/tag/v0.34.0",
         "skills": [
           "format-driving",
           "format-harness"
@@ -89,9 +89,9 @@
       },
       "manifest": {
         "mcp": {
-          "tools": 115,
-          "read_only": 42,
-          "approval_gated": 115,
+          "tools": 121,
+          "read_only": 44,
+          "approval_gated": 121,
           "transports": [
             "http",
             "stdio"
@@ -114,8 +114,124 @@
       }
     },
     {
+      "id": "formavatar",
+      "public": true,
+      "app": "formavatar",
+      "repo": "formavatar",
+      "repository": "nodemode-dev/formavatar",
+      "site": "formavatar",
+      "name": "FormAvatar",
+      "kind": "avatar",
+      "summary": "2.5D character avatars made layer by layer in FormVis: rig, animate and give them a voice, on your own computer.",
+      "licence": "Apache-2.0",
+      "state": "live",
+      "launcher": "formavatar",
+      "agents": {
+        "mcp": true,
+        "skills": "skills"
+      },
+      "release": {
+        "version": "0.16.0",
+        "tag": "v0.16.0",
+        "published": "2026-12-12T02:42:29Z",
+        "url": "https://github.com/nodemode-dev/formavatar/releases/tag/v0.16.0",
+        "skills": [
+          "formavatar-driving",
+          "formavatar-harness",
+          "formavatar-rigging"
+        ]
+      },
+      "manifest": {
+        "mcp": {
+          "tools": 140,
+          "read_only": 45,
+          "approval_gated": 95,
+          "transports": [
+            "http",
+            "stdio"
+          ]
+        },
+        "skills": {
+          "count": 3,
+          "sub_skills": 32,
+          "names": [
+            "formavatar-driving",
+            "formavatar-harness",
+            "formavatar-rigging"
+          ]
+        },
+        "dock": {
+          "present": true,
+          "positions": [
+            "bottom",
+            "right"
+          ],
+          "tabs": 8
+        },
+        "extensions": null
+      }
+    },
+    {
       "id": "formbench",
       "public": false
+    },
+    {
+      "id": "formblocks",
+      "public": true,
+      "app": "formblocks",
+      "repo": "formblocks",
+      "repository": "nodemode-dev/formblocks",
+      "site": "formblocks",
+      "name": "FormBlocks",
+      "kind": "bricks",
+      "summary": "Brick building on the open LDraw parts library: find parts, place and snap them in 3D, colour them and save LDraw files.",
+      "licence": "Apache-2.0",
+      "state": "live",
+      "launcher": "formblocks",
+      "agents": {
+        "mcp": true,
+        "skills": "skills"
+      },
+      "release": {
+        "version": "0.12.0",
+        "tag": "v0.12.0",
+        "published": "2026-12-12T02:42:28Z",
+        "url": "https://github.com/nodemode-dev/formblocks/releases/tag/v0.12.0",
+        "skills": [
+          "formblocks-driving",
+          "formblocks-harness",
+          "formblocks-manual"
+        ]
+      },
+      "manifest": {
+        "mcp": {
+          "tools": 126,
+          "read_only": 34,
+          "approval_gated": 57,
+          "transports": [
+            "http",
+            "stdio"
+          ]
+        },
+        "skills": {
+          "count": 3,
+          "sub_skills": 49,
+          "names": [
+            "formblocks-driving",
+            "formblocks-harness",
+            "formblocks-manual"
+          ]
+        },
+        "dock": {
+          "present": true,
+          "positions": [
+            "bottom",
+            "right"
+          ],
+          "tabs": 8
+        },
+        "extensions": null
+      }
     },
     {
       "id": "formcad",
@@ -135,10 +251,10 @@
         "skills": "skills"
       },
       "release": {
-        "version": "0.31.0",
-        "tag": "v0.31.0",
-        "published": "2026-11-25T23:18:56Z",
-        "url": "https://github.com/nodemode-dev/formCAD/releases/tag/v0.31.0",
+        "version": "0.33.0",
+        "tag": "v0.33.0",
+        "published": "2026-12-12T02:42:34Z",
+        "url": "https://github.com/nodemode-dev/formCAD/releases/tag/v0.33.0",
         "skills": [
           "formcad-driving",
           "formcad-harness"
@@ -163,10 +279,10 @@
         "skills": ".claude/skills"
       },
       "release": {
-        "version": "0.48.0",
-        "tag": "v0.48.0",
-        "published": "2026-11-21T01:44:01Z",
-        "url": "https://github.com/nodemode-dev/formcel/releases/tag/v0.48.0",
+        "version": "0.50.0",
+        "tag": "v0.50.0",
+        "published": "2026-12-12T02:42:42Z",
+        "url": "https://github.com/nodemode-dev/formcel/releases/tag/v0.50.0",
         "skills": [
           "formcel-driving",
           "formcel-harness"
@@ -196,9 +312,95 @@
             "bottom",
             "right"
           ],
-          "tabs": 7
+          "tabs": 8
         },
         "extensions": null
+      }
+    },
+    {
+      "id": "formchem",
+      "public": true,
+      "app": "formchem",
+      "repo": "formchem",
+      "repository": "nodemode-dev/formchem",
+      "site": "formchem",
+      "name": "FormChem",
+      "kind": "chemistry",
+      "summary": "Structure drawing for molecules and reactions, with an MCP server so an agent draws in the same window you see.",
+      "licence": "Apache-2.0",
+      "state": "live",
+      "launcher": "formchem",
+      "agents": {
+        "mcp": true,
+        "skills": ".claude/skills"
+      },
+      "release": {
+        "version": "0.16.0",
+        "tag": "v0.16.0",
+        "published": "2026-12-12T02:42:55Z",
+        "url": "https://github.com/nodemode-dev/formchem/releases/tag/v0.16.0",
+        "skills": [
+          "formchem-harness",
+          "formchem-skillset"
+        ]
+      },
+      "manifest": {
+        "mcp": {
+          "tools": 104,
+          "read_only": 36,
+          "approval_gated": 68,
+          "transports": [
+            "http",
+            "stdio"
+          ]
+        },
+        "skills": {
+          "count": 2,
+          "sub_skills": 35,
+          "names": [
+            "formchem-harness",
+            "formchem-skillset"
+          ]
+        },
+        "dock": {
+          "present": true,
+          "positions": [
+            "right",
+            "bottom"
+          ],
+          "tabs": 7
+        },
+        "extensions": {
+          "host_api": "1"
+        }
+      }
+    },
+    {
+      "id": "formcite",
+      "public": true,
+      "app": "formcite",
+      "repo": "formcite",
+      "repository": "nodemode-dev/formcite",
+      "site": "formcite",
+      "name": "FormCite",
+      "kind": "citations",
+      "summary": "Reference library and citation formatting: import, organize and cite in any CSL style.",
+      "licence": "GPL-3.0-only",
+      "state": "live",
+      "launcher": "formcite",
+      "agents": {
+        "mcp": true,
+        "skills": ".claude/skills"
+      },
+      "release": {
+        "version": "0.18.0",
+        "tag": "v0.18.0",
+        "published": "2026-12-12T02:42:27Z",
+        "url": "https://github.com/nodemode-dev/formcite/releases/tag/v0.18.0",
+        "skills": [
+          "formcite",
+          "formcite-harness"
+        ]
       }
     },
     {
@@ -219,10 +421,10 @@
         "skills": ".claude/skills"
       },
       "release": {
-        "version": "0.11.0",
-        "tag": "v0.11.0",
-        "published": "2026-11-29T06:03:09Z",
-        "url": "https://github.com/nodemode-dev/formcraft/releases/tag/v0.11.0",
+        "version": "0.13.0",
+        "tag": "v0.13.0",
+        "published": "2026-12-12T02:42:30Z",
+        "url": "https://github.com/nodemode-dev/formcraft/releases/tag/v0.13.0",
         "skills": [
           "formcraft-driving",
           "formcraft-harness"
@@ -247,10 +449,10 @@
         "skills": ".claude/skills"
       },
       "release": {
-        "version": "2.20.2",
-        "tag": "v2.20.2",
-        "published": "2026-11-27T22:43:04Z",
-        "url": "https://github.com/nodemode-dev/formcut/releases/tag/v2.20.2",
+        "version": "2.35.0",
+        "tag": "v2.35.0",
+        "published": "2026-12-12T02:42:20Z",
+        "url": "https://github.com/nodemode-dev/formcut/releases/tag/v2.35.0",
         "skills": [
           "formcut-mcp",
           "formcut-skillset"
@@ -258,9 +460,9 @@
       },
       "manifest": {
         "mcp": {
-          "tools": 34,
-          "read_only": 18,
-          "approval_gated": 16,
+          "tools": 48,
+          "read_only": 24,
+          "approval_gated": 24,
           "transports": [
             "stdio"
           ]
@@ -279,7 +481,7 @@
             "bottom",
             "right"
           ],
-          "tabs": 5
+          "tabs": 6
         },
         "extensions": {
           "host_api": "1"
@@ -304,11 +506,69 @@
         "skills": ""
       },
       "release": {
-        "version": "1.32.4",
-        "tag": "v1.32.4",
-        "published": "2026-11-27T13:51:21Z",
-        "url": "https://github.com/nodemode-dev/formDAM/releases/tag/v1.32.4",
+        "version": "1.34.0",
+        "tag": "v1.34.0",
+        "published": "2026-12-12T02:42:38Z",
+        "url": "https://github.com/nodemode-dev/formDAM/releases/tag/v1.34.0",
         "skills": []
+      }
+    },
+    {
+      "id": "formdepth",
+      "public": true,
+      "app": "formdepth",
+      "repo": "formdepth",
+      "repository": "nodemode-dev/formdepth",
+      "site": "formdepth",
+      "name": "FormDepth",
+      "kind": "depth",
+      "summary": "Depth maps, masks and 3D from pictures and video, made on your own computer.",
+      "licence": "Apache-2.0",
+      "state": "live",
+      "launcher": "formdepth",
+      "agents": {
+        "mcp": true,
+        "skills": "skills"
+      },
+      "release": {
+        "version": "0.9.0",
+        "tag": "v0.9.0",
+        "published": "2026-12-12T02:42:26Z",
+        "url": "https://github.com/nodemode-dev/formdepth/releases/tag/v0.9.0",
+        "skills": [
+          "formdepth-blender",
+          "formdepth-driving",
+          "formdepth-harness"
+        ]
+      },
+      "manifest": {
+        "mcp": {
+          "tools": 54,
+          "read_only": 21,
+          "approval_gated": 33,
+          "transports": [
+            "http",
+            "stdio"
+          ]
+        },
+        "skills": {
+          "count": 3,
+          "sub_skills": 19,
+          "names": [
+            "formdepth-blender",
+            "formdepth-driving",
+            "formdepth-harness"
+          ]
+        },
+        "dock": {
+          "present": true,
+          "positions": [
+            "bottom",
+            "right"
+          ],
+          "tabs": 8
+        },
+        "extensions": null
       }
     },
     {
@@ -329,10 +589,10 @@
         "skills": ".claude/skills"
       },
       "release": {
-        "version": "0.93.1",
-        "tag": "v0.93.1",
-        "published": "2026-11-21T05:17:24Z",
-        "url": "https://github.com/nodemode-dev/formdesign/releases/tag/v0.93.1",
+        "version": "0.95.0",
+        "tag": "v0.95.0",
+        "published": "2026-12-12T02:42:52Z",
+        "url": "https://github.com/nodemode-dev/formdesign/releases/tag/v0.95.0",
         "skills": [
           "formdesign-harness",
           "formdesign-skillset",
@@ -343,7 +603,7 @@
         "mcp": {
           "tools": 38,
           "read_only": 16,
-          "approval_gated": 7,
+          "approval_gated": 22,
           "transports": [
             "http",
             "stdio"
@@ -364,7 +624,7 @@
             "bottom",
             "right"
           ],
-          "tabs": 6
+          "tabs": 7
         },
         "extensions": null
       }
@@ -387,10 +647,10 @@
         "skills": ".claude/skills"
       },
       "release": {
-        "version": "0.13.1",
-        "tag": "v0.13.1",
-        "published": "2026-11-21T05:17:15Z",
-        "url": "https://github.com/nodemode-dev/formencoder/releases/tag/v0.13.1",
+        "version": "0.15.1",
+        "tag": "v0.15.1",
+        "published": "2026-12-12T02:42:09Z",
+        "url": "https://github.com/nodemode-dev/formencoder/releases/tag/v0.15.1",
         "skills": [
           "formencoder-harness",
           "formencoder-skillset"
@@ -398,8 +658,8 @@
       },
       "manifest": {
         "mcp": {
-          "tools": 125,
-          "read_only": 54,
+          "tools": 123,
+          "read_only": 52,
           "approval_gated": 71,
           "transports": [
             "http",
@@ -422,7 +682,7 @@
             "bottom",
             "floating"
           ],
-          "tabs": 5
+          "tabs": 6
         },
         "extensions": {
           "host_api": "1"
@@ -447,10 +707,10 @@
         "skills": ".claude/skills"
       },
       "release": {
-        "version": "0.12.2",
-        "tag": "v0.12.2",
-        "published": "2026-11-29T06:51:12Z",
-        "url": "https://github.com/nodemode-dev/form.ext/releases/tag/v0.12.2",
+        "version": "0.14.0",
+        "tag": "v0.14.0",
+        "published": "2026-12-12T02:42:49Z",
+        "url": "https://github.com/nodemode-dev/form.ext/releases/tag/v0.14.0",
         "skills": [
           "formcut-mcp",
           "formdeck-harness",
@@ -491,7 +751,7 @@
           "positions": [
             "bottom"
           ],
-          "tabs": 6
+          "tabs": 7
         },
         "extensions": null
       }
@@ -514,19 +774,20 @@
         "skills": ".claude/skills"
       },
       "release": {
-        "version": "0.31.0",
-        "tag": "v0.31.0",
-        "published": "2026-11-25T23:18:57Z",
-        "url": "https://github.com/nodemode-dev/formfabric/releases/tag/v0.31.0",
+        "version": "0.34.0",
+        "tag": "v0.34.0",
+        "published": "2026-12-12T02:42:24Z",
+        "url": "https://github.com/nodemode-dev/formfabric/releases/tag/v0.34.0",
         "skills": [
+          "formfabric-assist",
           "formfabric-harness",
           "formfabric-modeling"
         ]
       },
       "manifest": {
         "mcp": {
-          "tools": 255,
-          "read_only": 45,
+          "tools": 261,
+          "read_only": 51,
           "approval_gated": 210,
           "transports": [
             "http",
@@ -534,9 +795,10 @@
           ]
         },
         "skills": {
-          "count": 2,
+          "count": 3,
           "sub_skills": 7,
           "names": [
+            "formfabric-assist",
             "formfabric-harness",
             "formfabric-modeling"
           ]
@@ -547,9 +809,36 @@
             "bottom",
             "right"
           ],
-          "tabs": 6
+          "tabs": 7
         },
         "extensions": null
+      }
+    },
+    {
+      "id": "formledger",
+      "public": true,
+      "app": "formledger",
+      "repo": "formledger",
+      "repository": "nodemode-dev/formledger",
+      "site": "formledger",
+      "name": "FormLedger",
+      "kind": "ledger",
+      "summary": "Books for a small company: sales, purchases, payments and stock as numbered documents that post to shared ledgers, local-first.",
+      "licence": "Apache-2.0",
+      "state": "live",
+      "launcher": "formledger",
+      "agents": {
+        "mcp": false,
+        "skills": ".claude/skills"
+      },
+      "release": {
+        "version": "0.17.0",
+        "tag": "v0.17.0",
+        "published": "2026-12-12T02:42:45Z",
+        "url": "https://github.com/nodemode-dev/formledger/releases/tag/v0.17.0",
+        "skills": [
+          "formledger-harness"
+        ]
       }
     },
     {
@@ -570,10 +859,10 @@
         "skills": ".claude/skills"
       },
       "release": {
-        "version": "0.56.0",
-        "tag": "v0.56.0",
-        "published": "2026-11-21T01:43:57Z",
-        "url": "https://github.com/nodemode-dev/formlit/releases/tag/v0.56.0",
+        "version": "0.58.0",
+        "tag": "v0.58.0",
+        "published": "2026-12-12T02:42:53Z",
+        "url": "https://github.com/nodemode-dev/formlit/releases/tag/v0.58.0",
         "skills": [
           "formlit-driving",
           "formlit-harness"
@@ -582,8 +871,8 @@
       "manifest": {
         "mcp": {
           "tools": 82,
-          "read_only": 16,
-          "approval_gated": 82,
+          "read_only": 20,
+          "approval_gated": 62,
           "transports": [
             "http",
             "stdio"
@@ -603,7 +892,7 @@
             "bottom",
             "right"
           ],
-          "tabs": 6
+          "tabs": 7
         },
         "extensions": {
           "host_api": "1"
@@ -619,7 +908,7 @@
       "site": "formmcp",
       "name": "FormMCP",
       "kind": "connect",
-      "summary": "One MCP connection from Claude Code, Codex and Cursor to every FormAI app.",
+      "summary": "One MCP connection from Claude Code, Codex, Cursor, Antigravity and Grok Build to every FormAI app.",
       "licence": "GPL-3.0-only",
       "state": "live",
       "launcher": "formmcp",
@@ -628,10 +917,10 @@
         "skills": ".claude/skills"
       },
       "release": {
-        "version": "0.14.1",
-        "tag": "v0.14.1",
-        "published": "2026-11-21T17:30:24Z",
-        "url": "https://github.com/nodemode-dev/formMCP/releases/tag/v0.14.1",
+        "version": "0.16.0",
+        "tag": "v0.16.0",
+        "published": "2026-12-12T02:42:46Z",
+        "url": "https://github.com/nodemode-dev/formMCP/releases/tag/v0.16.0",
         "skills": [
           "formmcp-harness"
         ]
@@ -655,10 +944,10 @@
         "skills": ".claude/skills"
       },
       "release": {
-        "version": "0.61.1",
-        "tag": "v0.61.1",
-        "published": "2026-11-22T23:39:46Z",
-        "url": "https://github.com/nodemode-dev/form.md/releases/tag/v0.61.1",
+        "version": "0.65.0",
+        "tag": "v0.65.0",
+        "published": "2026-12-12T02:42:33Z",
+        "url": "https://github.com/nodemode-dev/form.md/releases/tag/v0.65.0",
         "skills": [
           "contextual-compression"
         ]
@@ -686,7 +975,7 @@
             "bottom",
             "right"
           ],
-          "tabs": 6
+          "tabs": 7
         },
         "extensions": {
           "host_api": "1"
@@ -711,10 +1000,10 @@
         "skills": ""
       },
       "release": {
-        "version": "0.38.0",
-        "tag": "v0.38.0",
-        "published": "2026-11-29T00:13:41Z",
-        "url": "https://github.com/nodemode-dev/formmorpheus/releases/tag/v0.38.0",
+        "version": "0.51.0",
+        "tag": "v0.51.0",
+        "published": "2026-12-12T02:42:11Z",
+        "url": "https://github.com/nodemode-dev/formmorpheus/releases/tag/v0.51.0",
         "skills": []
       }
     },
@@ -736,10 +1025,10 @@
         "skills": ".claude/skills"
       },
       "release": {
-        "version": "0.10.3",
-        "tag": "v0.10.3",
-        "published": "2026-11-25T20:39:10Z",
-        "url": "https://github.com/nodemode-dev/formNET/releases/tag/v0.10.3",
+        "version": "0.12.0",
+        "tag": "v0.12.0",
+        "published": "2026-12-12T02:42:31Z",
+        "url": "https://github.com/nodemode-dev/formNET/releases/tag/v0.12.0",
         "skills": [
           "formnet-inspector"
         ]
@@ -763,10 +1052,10 @@
         "skills": ".claude/skills"
       },
       "release": {
-        "version": "0.63.0",
-        "tag": "v0.63.0",
-        "published": "2026-11-27T02:11:17Z",
-        "url": "https://github.com/nodemode-dev/formpath/releases/tag/v0.63.0",
+        "version": "0.71.0",
+        "tag": "v0.71.0",
+        "published": "2026-12-12T02:42:22Z",
+        "url": "https://github.com/nodemode-dev/formpath/releases/tag/v0.71.0",
         "skills": [
           "formpath-harness",
           "formpath-skillset"
@@ -796,7 +1085,7 @@
             "bottom",
             "right"
           ],
-          "tabs": 6
+          "tabs": 7
         },
         "extensions": null
       }
@@ -819,10 +1108,10 @@
         "skills": ".claude/skills"
       },
       "release": {
-        "version": "0.66.0",
-        "tag": "v0.66.0",
-        "published": "2026-11-21T01:44:05Z",
-        "url": "https://github.com/nodemode-dev/formPDF/releases/tag/v0.66.0",
+        "version": "0.70.0",
+        "tag": "v0.70.0",
+        "published": "2026-12-12T02:42:25Z",
+        "url": "https://github.com/nodemode-dev/formPDF/releases/tag/v0.70.0",
         "skills": [
           "formpdf-harness",
           "formpdf-skillset"
@@ -852,7 +1141,7 @@
             "bottom",
             "right"
           ],
-          "tabs": 6
+          "tabs": 7
         },
         "extensions": {
           "host_api": "1"
@@ -877,10 +1166,10 @@
         "skills": ".claude/skills"
       },
       "release": {
-        "version": "2.10.4",
-        "tag": "v2.10.4",
-        "published": "2026-11-29T00:13:38Z",
-        "url": "https://github.com/nodemode-dev/formpromo/releases/tag/v2.10.4",
+        "version": "2.12.0",
+        "tag": "v2.12.0",
+        "published": "2026-12-12T02:42:34Z",
+        "url": "https://github.com/nodemode-dev/formpromo/releases/tag/v2.12.0",
         "skills": [
           "form-motiongraphic",
           "formpromo-harness",
@@ -908,10 +1197,10 @@
         "skills": ".claude/skills"
       },
       "release": {
-        "version": "0.11.0",
-        "tag": "v0.11.0",
-        "published": "2026-11-25T20:01:02Z",
-        "url": "https://github.com/nodemode-dev/formpublisher/releases/tag/v0.11.0",
+        "version": "0.13.0",
+        "tag": "v0.13.0",
+        "published": "2026-12-12T02:42:39Z",
+        "url": "https://github.com/nodemode-dev/formpublisher/releases/tag/v0.13.0",
         "skills": [
           "formpublisher-harness",
           "formpublisher-skillset"
@@ -920,7 +1209,31 @@
     },
     {
       "id": "formrec",
-      "public": false
+      "public": true,
+      "app": "formrec",
+      "repo": "formREC",
+      "repository": "nodemode-dev/formREC",
+      "site": "formrec",
+      "name": "FormREC",
+      "kind": "recording",
+      "summary": "Recording for walkthroughs, podcasts, corporate messages and live feeds, by a person or by an agent.",
+      "licence": "Apache-2.0",
+      "state": "live",
+      "launcher": "formrec",
+      "agents": {
+        "mcp": true,
+        "skills": ".claude/skills"
+      },
+      "release": {
+        "version": "0.13.0",
+        "tag": "v0.13.0",
+        "published": "2026-12-12T02:42:16Z",
+        "url": "https://github.com/nodemode-dev/formREC/releases/tag/v0.13.0",
+        "skills": [
+          "formrec-harness",
+          "formrec-skillset"
+        ]
+      }
     },
     {
       "id": "formref",
@@ -940,10 +1253,10 @@
         "skills": ".claude/skills"
       },
       "release": {
-        "version": "0.46.1",
-        "tag": "v0.46.1",
-        "published": "2026-11-21T05:17:26Z",
-        "url": "https://github.com/nodemode-dev/formref/releases/tag/v0.46.1",
+        "version": "0.48.0",
+        "tag": "v0.48.0",
+        "published": "2026-12-12T02:42:51Z",
+        "url": "https://github.com/nodemode-dev/formref/releases/tag/v0.48.0",
         "skills": [
           "formref-harness"
         ]
@@ -971,7 +1284,7 @@
             "bottom",
             "right"
           ],
-          "tabs": 6
+          "tabs": 7
         },
         "extensions": null
       }
@@ -994,10 +1307,10 @@
         "skills": ".claude/skills"
       },
       "release": {
-        "version": "0.14.4",
-        "tag": "v0.14.4",
-        "published": "2026-11-29T00:13:37Z",
-        "url": "https://github.com/nodemode-dev/formrig/releases/tag/v0.14.4",
+        "version": "0.16.1",
+        "tag": "v0.16.1",
+        "published": "2026-12-12T02:42:21Z",
+        "url": "https://github.com/nodemode-dev/formrig/releases/tag/v0.16.1",
         "skills": [
           "formrig-harness",
           "formrig-rigging"
@@ -1022,10 +1335,10 @@
         "skills": ".claude/skills"
       },
       "release": {
-        "version": "1.27.0",
-        "tag": "v1.27.0",
-        "published": "2026-11-21T17:30:20Z",
-        "url": "https://github.com/nodemode-dev/formsculpt/releases/tag/v1.27.0",
+        "version": "1.37.0",
+        "tag": "v1.37.0",
+        "published": "2026-12-12T02:42:23Z",
+        "url": "https://github.com/nodemode-dev/formsculpt/releases/tag/v1.37.0",
         "skills": [
           "formsculpt-harness",
           "formsculpt-modeling"
@@ -1054,7 +1367,62 @@
           "positions": [
             "bottom"
           ],
-          "tabs": 6
+          "tabs": 7
+        },
+        "extensions": null
+      }
+    },
+    {
+      "id": "formshot",
+      "public": true,
+      "app": "formshot",
+      "repo": "formshot",
+      "repository": "nodemode-dev/formshot",
+      "site": "formshot",
+      "name": "FormShot",
+      "kind": "rendering",
+      "summary": "3D product rendering: open a model, dress its parts in materials, light it and watch a physically based picture converge.",
+      "licence": "Apache-2.0",
+      "state": "live",
+      "launcher": "formshot",
+      "agents": {
+        "mcp": true,
+        "skills": ".claude/skills"
+      },
+      "release": {
+        "version": "0.22.0",
+        "tag": "v0.22.0",
+        "published": "2026-12-12T02:42:50Z",
+        "url": "https://github.com/nodemode-dev/formshot/releases/tag/v0.22.0",
+        "skills": [
+          "formshot-harness",
+          "formshot-rendering"
+        ]
+      },
+      "manifest": {
+        "mcp": {
+          "tools": 280,
+          "read_only": 68,
+          "approval_gated": 212,
+          "transports": [
+            "http",
+            "stdio"
+          ]
+        },
+        "skills": {
+          "count": 2,
+          "sub_skills": 18,
+          "names": [
+            "formshot-harness",
+            "formshot-rendering"
+          ]
+        },
+        "dock": {
+          "present": true,
+          "positions": [
+            "bottom"
+          ],
+          "tabs": 7
         },
         "extensions": null
       }
@@ -1077,10 +1445,10 @@
         "skills": ""
       },
       "release": {
-        "version": "0.13.0",
-        "tag": "v0.13.0",
-        "published": "2026-11-21T01:44:14Z",
-        "url": "https://github.com/nodemode-dev/formskills/releases/tag/v0.13.0",
+        "version": "0.15.0",
+        "tag": "v0.15.0",
+        "published": "2026-12-12T02:42:44Z",
+        "url": "https://github.com/nodemode-dev/formskills/releases/tag/v0.15.0",
         "skills": []
       }
     },
@@ -1102,10 +1470,10 @@
         "skills": ".claude/skills"
       },
       "release": {
-        "version": "0.46.3",
-        "tag": "v0.46.3",
-        "published": "2026-11-21T17:30:15Z",
-        "url": "https://github.com/nodemode-dev/formdeck/releases/tag/v0.46.3",
+        "version": "0.50.0",
+        "tag": "v0.50.0",
+        "published": "2026-12-12T02:42:54Z",
+        "url": "https://github.com/nodemode-dev/formdeck/releases/tag/v0.50.0",
         "skills": [
           "formdeck-harness",
           "formdeck-skillset"
@@ -1113,9 +1481,9 @@
       },
       "manifest": {
         "mcp": {
-          "tools": 33,
+          "tools": 34,
           "read_only": 9,
-          "approval_gated": 18,
+          "approval_gated": 20,
           "transports": [
             "http",
             "stdio"
@@ -1135,7 +1503,7 @@
             "right",
             "bottom"
           ],
-          "tabs": 6
+          "tabs": 7
         },
         "extensions": {
           "host_api": "1"
@@ -1160,13 +1528,40 @@
         "skills": "plugin/formslot/skills"
       },
       "release": {
-        "version": "0.18.4",
-        "tag": "v0.18.4",
-        "published": "2026-11-26T04:18:23Z",
-        "url": "https://github.com/nodemode-dev/formslot/releases/tag/v0.18.4",
+        "version": "0.19.0",
+        "tag": "v0.19.0",
+        "published": "2026-12-12T02:42:39Z",
+        "url": "https://github.com/nodemode-dev/formslot/releases/tag/v0.19.0",
         "skills": [
           "formslot-curation",
           "formslot-lookup"
+        ]
+      }
+    },
+    {
+      "id": "formsocial",
+      "public": true,
+      "app": "formsocial",
+      "repo": "formsocial",
+      "repository": "nodemode-dev/formsocial",
+      "site": "formsocial",
+      "name": "FormSocial",
+      "kind": "social",
+      "summary": "Social posts for your own accounts: write, review, voice and publish, from one self-hosted app.",
+      "licence": "GPL-3.0-only",
+      "state": "live",
+      "launcher": "formsocial",
+      "agents": {
+        "mcp": true,
+        "skills": ".claude/skills"
+      },
+      "release": {
+        "version": "0.7.0",
+        "tag": "v0.7.0",
+        "published": "2026-12-12T02:42:35Z",
+        "url": "https://github.com/nodemode-dev/formsocial/releases/tag/v0.7.0",
+        "skills": [
+          "formsocial-harness"
         ]
       }
     },
@@ -1188,10 +1583,10 @@
         "skills": ".claude/skills"
       },
       "release": {
-        "version": "0.25.4",
-        "tag": "v0.25.4",
-        "published": "2026-11-25T22:29:23Z",
-        "url": "https://github.com/nodemode-dev/formsubstrate/releases/tag/v0.25.4",
+        "version": "0.27.0",
+        "tag": "v0.27.0",
+        "published": "2026-12-12T02:42:12Z",
+        "url": "https://github.com/nodemode-dev/formsubstrate/releases/tag/v0.27.0",
         "skills": [
           "formsubstrate-harness",
           "formsubstrate-use"
@@ -1216,10 +1611,10 @@
         "skills": ".claude/skills"
       },
       "release": {
-        "version": "0.68.0",
-        "tag": "v0.68.0",
-        "published": "2026-11-21T17:30:25Z",
-        "url": "https://github.com/nodemode-dev/formsurface/releases/tag/v0.68.0",
+        "version": "0.70.0",
+        "tag": "v0.70.0",
+        "published": "2026-12-12T02:42:10Z",
+        "url": "https://github.com/nodemode-dev/formsurface/releases/tag/v0.70.0",
         "skills": [
           "formsurface-harness",
           "formsurface-painting"
@@ -1244,10 +1639,10 @@
         "skills": ".claude/skills"
       },
       "release": {
-        "version": "0.14.0",
-        "tag": "v0.14.0",
-        "published": "2026-11-25T20:06:24Z",
-        "url": "https://github.com/nodemode-dev/formtools/releases/tag/v0.14.0",
+        "version": "0.16.1",
+        "tag": "v0.16.1",
+        "published": "2026-12-12T02:42:36Z",
+        "url": "https://github.com/nodemode-dev/formtools/releases/tag/v0.16.1",
         "skills": [
           "formtools-driving",
           "formtools-harness"
@@ -1277,7 +1672,7 @@
             "bottom",
             "right"
           ],
-          "tabs": 6
+          "tabs": 7
         },
         "extensions": null
       }
@@ -1300,10 +1695,10 @@
         "skills": ""
       },
       "release": {
-        "version": "0.18.0",
-        "tag": "v0.18.0",
-        "published": "2026-11-25T20:06:28Z",
-        "url": "https://github.com/nodemode-dev/formtray/releases/tag/v0.18.0",
+        "version": "0.20.0",
+        "tag": "v0.20.0",
+        "published": "2026-12-12T02:42:13Z",
+        "url": "https://github.com/nodemode-dev/formtray/releases/tag/v0.20.0",
         "skills": []
       }
     },
@@ -1325,10 +1720,10 @@
         "skills": ".claude/skills"
       },
       "release": {
-        "version": "0.38.0",
-        "tag": "v0.38.0",
-        "published": "2026-11-21T01:43:51Z",
-        "url": "https://github.com/nodemode-dev/formtxt/releases/tag/v0.38.0",
+        "version": "0.40.0",
+        "tag": "v0.40.0",
+        "published": "2026-12-12T02:42:48Z",
+        "url": "https://github.com/nodemode-dev/formtxt/releases/tag/v0.40.0",
         "skills": [
           "formtxt-driving",
           "formtxt-harness"
@@ -1358,7 +1753,7 @@
             "bottom",
             "right"
           ],
-          "tabs": 7
+          "tabs": 8
         },
         "extensions": null
       }
@@ -1381,10 +1776,10 @@
         "skills": ".claude/skills"
       },
       "release": {
-        "version": "0.60.0",
-        "tag": "v0.60.0",
-        "published": "2026-11-21T01:43:50Z",
-        "url": "https://github.com/nodemode-dev/formVFX/releases/tag/v0.60.0",
+        "version": "0.65.0",
+        "tag": "v0.65.0",
+        "published": "2026-12-12T02:42:17Z",
+        "url": "https://github.com/nodemode-dev/formVFX/releases/tag/v0.65.0",
         "skills": [
           "formvfx-harness",
           "formvfx-skillset"
@@ -1392,9 +1787,9 @@
       },
       "manifest": {
         "mcp": {
-          "tools": 29,
-          "read_only": 12,
-          "approval_gated": 17,
+          "tools": 33,
+          "read_only": 15,
+          "approval_gated": 18,
           "transports": [
             "http",
             "stdio"
@@ -1414,7 +1809,7 @@
             "bottom",
             "right"
           ],
-          "tabs": 6
+          "tabs": 7
         },
         "extensions": {
           "host_api": "1"
@@ -1439,10 +1834,10 @@
         "skills": ".claude/skills"
       },
       "release": {
-        "version": "2.8.4",
-        "tag": "v2.8.4",
-        "published": "2026-11-29T06:03:10Z",
-        "url": "https://github.com/nodemode-dev/formvis/releases/tag/v2.8.4",
+        "version": "2.11.0",
+        "tag": "v2.11.0",
+        "published": "2026-12-12T02:42:43Z",
+        "url": "https://github.com/nodemode-dev/formvis/releases/tag/v2.11.0",
         "skills": [
           "formvis-colour-science",
           "formvis-driving",
@@ -1452,9 +1847,9 @@
       },
       "manifest": {
         "mcp": {
-          "tools": 140,
-          "read_only": 36,
-          "approval_gated": 10,
+          "tools": 143,
+          "read_only": 38,
+          "approval_gated": 11,
           "transports": [
             "http",
             "stdio"
@@ -1476,7 +1871,7 @@
             "bottom",
             "right"
           ],
-          "tabs": 7
+          "tabs": 8
         },
         "extensions": {
           "host_api": "1"
@@ -1501,10 +1896,10 @@
         "skills": ".claude/skills"
       },
       "release": {
-        "version": "2.31.1",
-        "tag": "v2.31.1",
-        "published": "2026-11-21T05:17:16Z",
-        "url": "https://github.com/nodemode-dev/formwav/releases/tag/v2.31.1",
+        "version": "2.43.0",
+        "tag": "v2.43.0",
+        "published": "2026-12-12T02:42:15Z",
+        "url": "https://github.com/nodemode-dev/formwav/releases/tag/v2.43.0",
         "skills": [
           "formwav-harness"
         ]
@@ -1532,7 +1927,7 @@
             "bottom",
             "right"
           ],
-          "tabs": 6
+          "tabs": 7
         },
         "extensions": {
           "host_api": "1"
@@ -1557,10 +1952,10 @@
         "skills": ".claude/skills"
       },
       "release": {
-        "version": "0.36.0",
-        "tag": "v0.36.0",
-        "published": "2026-11-28T05:35:50Z",
-        "url": "https://github.com/nodemode-dev/formweb/releases/tag/v0.36.0",
+        "version": "0.43.0",
+        "tag": "v0.43.0",
+        "published": "2026-12-12T02:42:18Z",
+        "url": "https://github.com/nodemode-dev/formweb/releases/tag/v0.43.0",
         "skills": [
           "formweb-editing",
           "formweb-harness",
@@ -1592,7 +1987,7 @@
             "bottom",
             "right"
           ],
-          "tabs": 6
+          "tabs": 7
         },
         "extensions": null
       }
