@@ -3,6 +3,20 @@
   "version": 1,
   "hosts": [
     {
+      "id": "formchem",
+      "app": "formchem",
+      "name": "FormChem",
+      "repo": "formchem",
+      "repository": "nodemode-dev/formchem",
+      "licence": "Apache-2.0",
+      "mcp": true,
+      "host_api": "1",
+      "host_api_from": "spec",
+      "role": null,
+      "note": null,
+      "skills": []
+    },
+    {
       "id": "formcut",
       "app": "formcut",
       "name": "FormCut",
