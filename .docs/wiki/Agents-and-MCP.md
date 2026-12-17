@@ -1,10 +1,10 @@
-# Agents
+# Agents and MCP
 
 form.ext's engine does every step a person does, so agents make extensions the same way: from a starter, through Check and Preview, to a signed package in the app.
 
 ## The command line
 
-`./formext cli` covers the path: `docs` and `templates` (what each app offers), `new NAME --app formcut --starter panel`, `read`, `write` and `manifest`, `validate` (Check), `preview` (a snapshot of what a host would load), `package` (`--anyway` past code-lint errors), `import` (a folder or a `.formpkg`), `keys`, `sign`, `verify`, `entry`, `run-in-app` (add to or remove from `dev.json`), `publish` (the submission folder, `--formportal` to send it on) and `submit` (the folder in form.ext-registry's layout, the registry's checks run from form.ext's own copy of the registry, and the `git` and `gh` commands for the pull request; `--checkout` names your own clone of the registry instead, `--ready` reports whether git and `gh` are installed and signed in, `--pull-request` forks, pushes and opens the pull request in one step). It also has `family` (every Form app, with its repository and whether its source is here), `source [app]` (`--action get`, `status`, `update`, `remove` or `list`) and `skills [app]` (`--install`, `--project`, `--checkout`). `./formext cli --help` lists every command. Answers are short text, or JSON with `--json`; failures exit non-zero with the reason in plain words. It uses a running engine with the same data folder, or runs in-process. The desktop app's frozen engine takes the same commands (`formext-engine cli ...`).
+`./formext cli` covers the path: `docs` and `templates` (what each app offers), `new NAME --app formcut --starter panel`, `read`, `write` and `manifest`, `validate` (Check), `preview` (a snapshot of what a host would load), `package` (`--anyway` past code-lint errors), `import` (a folder or a `.formpkg`), `keys`, `sign`, `verify`, `entry`, `run-in-app` (add to or remove from the app's dev.json), `publish` (the submission folder, `--formportal` to send it on) and `submit` (the folder in form.ext-registry's layout, the registry's checks run from form.ext's own copy of the registry, and the `git` and `gh` commands for the pull request; `--checkout` names your own clone of the registry instead, `--ready` reports whether git and `gh` are installed and signed in, `--pull-request` forks, pushes and opens the pull request in one step). It also has `family` (every Form app, with its repository and whether its source is here), `source [app]` (`--action get`, `status`, `update`, `remove` or `list`) and `skills [app]` (`--install`, `--project`, `--checkout`). `./formext cli --help` lists every command. Answers are short text, or JSON with `--json`; failures exit non-zero with the reason in plain words. It uses a running engine with the same data folder, or runs in-process. The desktop app's frozen engine takes the same commands (`formext-engine cli ...`).
 
 ## The MCP server
 
@@ -26,7 +26,19 @@ The tools added for the apps' real source and for the registry:
 
 ## Connect
 
-`./formext claude` starts Claude Code in the repository with formext (and formMCP when found) connected. `./formext agents install` registers the MCP servers and copies the skills for your account in Claude Code, Codex and Cursor, and the servers alone for Antigravity (`--dry-run` shows the changes; files are backed up first). `./formext agents status` reports what it found. `./formext agents sync` regenerates the tool reference and mirrors `.claude/skills` to `.agents/skills`; `--check` exits 1 on drift.
+`./formext claude` starts Claude Code in the repository with formext (and formMCP when found) connected. `./formext agents install` registers the MCP servers and copies the skills for your account in Claude Code, Codex and Cursor, and the servers alone for Antigravity (`~/.gemini/config/mcp_config.json`) and OpenCode (`~/.config/opencode/opencode.json`); name clients to limit it, `--dry-run` shows the changes, and files are backed up first (`setup/agents.py`). `./formext agents status` reports what it found.
+
+| Agent | For your account | In this repository | In the Studio's dock |
+|---|---|---|---|
+| Claude Code | `agents install` (servers and skills) | `.mcp.json` | Claude Code tab and Chat tab |
+| Codex | `agents install` (servers and skills) | `.codex/config.toml` | Codex tab |
+| Cursor | `agents install` (servers and skills) | `.cursor/mcp.json` | Cursor tab |
+| Antigravity | `agents install` (servers only) | none | Antigravity tab |
+| OpenCode | `agents install` (servers only) | none | OpenCode tab, connected to the formext tools |
+| Grok Build | Not set up by `agents install` | `.mcp.json`, which Grok Build reads like Claude Code | Grok Build tab, with a private .mcp.json in its own folder |
+| Ollama | Not an MCP client | none | Ollama tab runs the model chosen in Preferences, Providers |
+
+A program that is missing has an Install button in the dock's More agents menu, and the palette has Install Claude Code, Install Codex, Install OpenCode, Install Grok Build, Install Cursor, Install Antigravity and Install Ollama: each runs the maker's install command in a new tab. On Android the dock's Termux agents tab starts Claude Code, Codex, OpenCode or Grok Build inside Termux; see [[Android]]. `./formext agents sync` regenerates the tool reference and mirrors `.claude/skills` to `.agents/skills`; `--check` exits 1 on drift.
 
 formMCP (`formmcp mcp`) is the family hub that reaches every installed Form app's tools. It is a separate app; when it is missing its entry shows as unavailable and the formext server still works.
 
@@ -69,3 +81,18 @@ Only the form.ext window can change this setting. An agent, the command line or 
 ## Extensions and agents in the apps
 
 Every host with an MCP server or command line also offers `extensions_list` and `extension_command` (contract section 8), so an agent can run an extension's commands in the app, under the same consent rules as a person.
+
+## The Assistant and FormSlot
+
+The Assistant (View, Assistant, Mod+Shift+A) is not an MCP client: it sends a request in words to the provider chosen in Preferences, Providers (`backend/app/services/providers.py`, `backend/app/routers/assistant.py`) and runs form.ext's own commands, the same ones as the menus. It is off until turned on there.
+
+FormSlot, the family's codebase memory for agents, ships inside Android builds as its own program reached over MCP (`backend/app/services/formslot.py`); View, FormSlot Status says whether it answers. On a computer the engine uses a `formslot` program on the PATH or the one `FORMEXT_FORMSLOT_BIN` names, and otherwise says FormSlot is not in this build.
+
+## The contract
+
+1. A new capability is a service in `backend/app/services/` with a route, a `./formext cli` command and an MCP tool of the same name, never a second implementation.
+2. A tool that changes anything is one of the changing tools and follows the outside-agent setting; only reading tools run unasked.
+3. After changing the tools, run `./formext agents sync` so the harness reference and `agents/manifest.json` follow (`--check` exits 1 on drift; CI does not run it today, so run it before a pull request).
+4. Changes an agent makes are announced on `/api/live`, so the open window follows them.
+
+Related: [[Manual-Agents-and-Assistant]] · [[Architecture]]

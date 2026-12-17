@@ -1,6 +1,6 @@
 # Making Extensions
 
-An extension is a folder with `manifest.json` at its root and a web page (`entry.ui`) that runs in a sandboxed frame inside one Form app. A form.ext project keeps that folder as `package/`, with notes and sources beside it that are never packed.
+An extension is a folder with `manifest.json` at its root and a web page (`entry.ui`) that runs in a sandboxed frame inside one Form app. A form.ext project keeps that folder as its package folder, with notes and sources beside it that are never packed.
 
 ## Home
 
@@ -24,7 +24,7 @@ The manifest against the kit's package rules, the schema and the hosts' refusals
 
 ## Read the app's source
 
-The app you are making for is open source, and its code is the best answer to "what does this command really do". form.ext pulls the host app's source into its data folder (`sources/`) when you make or open a project, read-only and never built or run. Two commands put it in your hands:
+The app you are making for is open source, and its code is the best answer to "what does this command really do". form.ext pulls the host app's source into its data folder (the sources folder) when you make or open a project, read-only and never built or run. Two commands put it in your hands:
 
 ```sh
 ./formext cli source formmd     # pull it (or show where it is); the app id, or a project id
@@ -36,3 +36,7 @@ Read the pages it names first (`docs/EXTENSIONS.md`, `CLAUDE.md`), then the file
 ## Library
 
 Import a `.formpkg` into a project with the kit's checks, inspect any package (manifest, files, hashes, permissions, determinism), compare two builds of a project or a build and the working files, and the Registry shelf: the extensions of form.ext-registry from its signed index (the signature checked with the registry keys compiled into the engine, `backend/app/registry_keys.txt`, plus `FORMEXT_REGISTRY_PUBKEY`), each with the Verified mark, its app, version, permissions and source link. Importing one downloads the package and checks its SHA-256 and publisher signature first. The index address is the setting `registry.url`, or `FORMEXT_REGISTRY_URL`.
+
+Step-by-step pages for each of these are in the [[User-Manual]]; the whole manual is `docs/MANUAL.md`.
+
+Related: [[Shipping]] · [[Contract]] · [[SDK]]
