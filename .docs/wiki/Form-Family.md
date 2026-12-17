@@ -5,7 +5,7 @@ Extensions move through four places, each with one job:
 | Place | Job |
 | --- | --- |
 | form.ext | makes, previews, checks, packages, signs and publishes extensions |
-| FormPortal | installs them (from the catalogue or a `.formpkg`), writes each app's `enabled.json`, and manages permissions and updates |
+| FormPortal | installs them (from the catalogue or a `.formpkg`), writes each app's enabled.json, and manages permissions and updates |
 | the twelve host apps | load them in a sandboxed frame, show the Extensions menu and panel, ask for consent, and offer them to agents |
 | formai.tools | lists them in the extensions index and serves the packages |
 
@@ -52,4 +52,4 @@ Reading GPL source to learn an app's API is fine; copying its code into an exten
 
 ## Hue
 
-form.ext's hue is indigo `#4f6bff`, the colour farthest from every other app's hue in FormPortal's `design/app-hues.json`.
+form.ext's hue is indigo `#4f6bff`, the colour farthest from every other app's hue in FormPortal's design/app-hues.json (in the FormPortal repository).
