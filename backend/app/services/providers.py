@@ -113,7 +113,9 @@ def find(data: dict, pid: str | None = None) -> dict | None:
 
 SECRETS_FILE = "provider-keys.sealed"
 SECRETS_KEY_FILE = "provider-keys.key"
+INDEX_FILE = "provider-keys.json"
 SEAL_TAG = b"fxk1"
+_held: dict[str, str] = {}
 _sealing: dict[str, bytes] = {}
 
 
@@ -190,15 +192,55 @@ def key_set(pid: str, key: str) -> str:
     key = key.strip()
     if not key or any(c.isspace() for c in key) or len(key) > 4096:
         raise ProviderError("that does not look like a key")
-    ring = _keyring()
-    if ring is None:
+    where = "keychain" if _ring_keeps(_keyring(), pid, key) else "file"
+    if where == "file":
         _seal_keys({**_sealed(), pid: key})
-        return "file"
-    ring.set_password(KEYCHAIN_SERVICE, key_ref(pid), key)
-    return "keychain"
+    _note(pid, key, where)
+    return where
+
+
+def _ring_keeps(ring, pid: str, key: str) -> bool:
+    if ring is None:
+        return False
+    try:
+        ring.set_password(KEYCHAIN_SERVICE, key_ref(pid), key)
+        if ring.get_password(KEYCHAIN_SERVICE, key_ref(pid)) != key:
+            return False
+    except Exception:
+        return False
+    sealed = _sealed()
+    if sealed.pop(pid, None) is not None:
+        _seal_keys(sealed)
+    return True
+
+
+def _index() -> dict | None:
+    try:
+        data = json.loads((_secrets_dir() / INDEX_FILE).read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return None
+    return data if isinstance(data, dict) else None
+
+
+def _view(key: str, where: str) -> dict:
+    return {"last4": key[-4:] if len(key) >= 8 else None, "kept": where}
+
+
+def _note(pid: str, key: str | None, where: str = "") -> None:
+    _held.pop(pid, None)
+    if key:
+        _held[pid] = key
+    index = _index()
+    if index is None:
+        return
+    index.pop(pid, None)
+    if key:
+        index[pid] = _view(key, where)
+    _private_write(_secrets_dir() / INDEX_FILE, json.dumps(index).encode())
 
 
 def key_clear(pid: str) -> None:
+    _note(pid, None)
     sealed = _sealed()
     if pid in sealed:
         sealed.pop(pid)
@@ -213,26 +255,40 @@ def key_clear(pid: str) -> None:
 
 def _kept(pid: str) -> tuple[str | None, str | None]:
     ring = _keyring()
-    if ring is None:
-        key = _sealed().get(pid)
-        return key, "file" if key else None
-    try:
-        key = ring.get_password(KEYCHAIN_SERVICE, key_ref(pid))
-    except Exception:
-        key = None
-    return key, "keychain" if key else None
+    key = None
+    if ring is not None:
+        try:
+            key = ring.get_password(KEYCHAIN_SERVICE, key_ref(pid))
+        except Exception:
+            key = None
+    if key:
+        return key, "keychain"
+    key = _sealed().get(pid)
+    if key and _ring_keeps(ring, pid, key):
+        _note(pid, key, "keychain")
+        return key, "keychain"
+    return key, "file" if key else None
 
 
 def _key(pid: str) -> str | None:
-    return _kept(pid)[0]
+    if pid not in _held:
+        index = _index()
+        if index is not None and pid not in index:
+            return None
+        key = _kept(pid)[0]
+        if not key:
+            return None
+        _held[pid] = key
+    return _held[pid]
 
 
 def key_views(data: dict) -> list[dict]:
-    out = []
-    for p in data["list"]:
-        key, kept = _kept(p["id"])
-        out.append({"id": p["id"], "present": bool(key), "last4": key[-4:] if key and len(key) >= 8 else None, "kept": kept})
-    return out
+    index = _index()
+    if index is None:
+        found = {p["id"]: _kept(p["id"]) for p in data["list"]}
+        index = {pid: _view(key, where) for pid, (key, where) in found.items() if key}
+        _private_write(_secrets_dir() / INDEX_FILE, json.dumps(index).encode())
+    return [{"id": p["id"], "present": p["id"] in index, "last4": index.get(p["id"], {}).get("last4"), "kept": index.get(p["id"], {}).get("kept")} for p in data["list"]]
 
 
 def _request(p: dict, method: str, path: str, body: dict | None = None, timeout: float = 120) -> dict:

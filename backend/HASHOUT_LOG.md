@@ -405,3 +405,12 @@ The file `tab_config` writes for a Claude Code tab and for a Chat run (`AgentTok
 - The Windows branch of `setup/freeze_backend` makes one folder (`formext-engine-files` beside the program): a one-file engine unpacked itself into %TEMP% at every start and antivirus could hold it past the window's 90 seconds. The self-check now runs before the copy, where the folder is beside the program. macOS and Linux keep the one file.
 - The app's own program hands `run mcp` and `--mcp` to the engine as it did `mcp`.
 - CI: every job has a time limit, and a pull request's newer push cancels its older run. The jobs install no Linux packages.
+
+## Which provider keys are saved is known without the keychain {#key-index}
+
+- refers-to: services/providers.py :: key_set, _ring_keeps, _index, _note, key_clear, _kept, _key, key_views, INDEX_FILE
+- kind: security
+- logged: v0.16.0 · 2026-12-21 EST
+- `key_views` read every provider's key from the keychain each time Preferences opened, which on a Mac can raise a password prompt for each. It now answers from `provider-keys.json` (provider id, last four characters and where the key is; never a key, 0600). The first time there is no such file it reads the keychain once and writes it, so keys saved by an earlier version still show.
+- Saving reads the key back. A keychain that refuses, or cannot hold the key, now ends in the sealed file instead of an error; a sealed key moves to the keychain on its first use once there is one. The service and account names did not change, so saved keys keep working.
+- Publisher signing keys stay files with an optional passphrase: they are made to be backed up and moved.
