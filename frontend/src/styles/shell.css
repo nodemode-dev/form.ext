@@ -30,7 +30,8 @@
 :root.has-overlay-titlebar .fx-title { padding-left: var(--traffic-w); }
 .fx-menubar { grid-column: 1; display: flex; align-items: center; gap: 2px; height: 100%; }
 .fx-menubar button { height: 26px; padding: 0 var(--sp-2); border: 0; border-radius: var(--radius); background: transparent; color: var(--ink-soft); font: inherit; font-size: var(--fs-13); cursor: pointer; }
-.fx-menubar button:hover, .fx-menubar button[aria-expanded="true"] { background: var(--bg-hover); color: var(--ink); }
+.fx-menubar button:hover, .fx-menubar button[aria-expanded="true"], .fx-menubar button:focus-visible { background: var(--bg-hover); color: var(--ink); outline: none; }
+.is-menu-mnemonics .fx-menubar button::first-letter { text-decoration: underline; }
 :root.has-native-menus .fx-menubar { display: none; }
 .fx-tb-doc { display: none; grid-column: 2; min-width: 0; max-width: max(0px, calc(50vw - var(--traffic-w) - 72px)); color: var(--ink-soft); font-size: var(--fs-13); }
 .fx-tb-doc em { margin-left: var(--sp-2); font-style: normal; color: var(--ink-faint); }
@@ -126,8 +127,7 @@
 .fx-nav[aria-current="page"] { background: var(--raise); border-color: var(--edge-strong); color: var(--ink); }
 .fx-nav[aria-current="page"] svg { color: var(--accent-color); }
 .fx-nav .cnt { min-width: 22px; padding: 1px 6px; border-radius: var(--radius-pill); background: var(--control); color: var(--ink-faint); font: 11px var(--font-code); text-align: center; }
-.fx-edge { position: absolute; top: 50%; right: -1px; width: 6px; height: 44px; padding: 0; transform: translateY(-50%); border: 0; border-radius: 3px; background: var(--edge-strong); cursor: pointer; }
-@container (max-width: 205px) {
+@container (max-width: 100px) {
   .fx-side-brand > div, .fx-nav .label, .fx-nav .cnt, .fx-group-title { display: none; }
   .fx-nav { justify-content: center; padding: 0; }
   .fx-side-brand { justify-content: center; padding-inline: 0; }

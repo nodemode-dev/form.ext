@@ -1,6 +1,9 @@
 import { icon, esc, setText, storage, setStatus, setNavCount, partRoot, output, commandRun, keyLabel, activePane } from '../../shell';
 import type { ShellContext } from '../../shell';
 import { studioDock } from '../../dock-adapter';
+import { offerDockTour } from '../../dock-tour';
+import { demoMode } from '../../demo/mode';
+import { onAndroid } from '../../shell/android';
 
 export interface Zones {
   setLeft(id: 'files' | 'library'): void;
@@ -86,8 +89,10 @@ export function mountZones(el: HTMLElement, ctx: ShellContext): Zones {
   function syncTerminal(): void {
     const on = activePane() === 'studio' && bottom.dataset.active === 'terminal' && !bottom.classList.contains('folded');
     if (on === dock.isOpen()) return;
-    if (on) dock.shown();
-    else dock.hidden();
+    if (on) {
+      dock.shown();
+      offerDockTour(dock, () => demoMode() || onAndroid() || !document.body.classList.contains('app-ready') || !!document.querySelector('.fx-dialog.open, .pf-scrim:not([hidden])'));
+    } else dock.hidden();
   }
 
   function setBottom(id: string, expand = true): void {

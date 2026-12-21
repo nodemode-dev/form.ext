@@ -65,6 +65,8 @@
     var start = { home: 1, new: 1, docs: 1, recent: 1 };
     root.setAttribute('data-layout', start[pane] ? 'start' : 'studio');
     if (localStorage.getItem('formext.rail') === '1') root.setAttribute('data-rail', '1');
+    var side = parseFloat(localStorage.getItem('formext.sideWidth'));
+    if (side) root.style.setProperty('--sidebar-w', Math.max(180, Math.min(420, side)) + 'px');
   } catch (e) {
     root.setAttribute('data-layout', 'start');
   }
@@ -83,7 +85,7 @@
         <button class="fx-tb-btn" type="button" data-action="home" aria-label="Home" title="Home"></button>
         <button class="fx-tb-btn" type="button" data-action="palette" aria-label="Commands" title="Commands"></button>
         <button class="fx-tb-btn" type="button" data-action="theme" aria-label="Theme"></button>
-        <button class="fx-tb-btn" type="button" data-action="settings" aria-label="Preferences" title="Preferences"></button>
+        <button class="fx-tb-btn" type="button" data-action="settings" data-prefs-open aria-label="Preferences" aria-haspopup="dialog" aria-expanded="false" title="Preferences"></button>
       </div>
       <div class="fx-winctl" role="group" aria-label="Window">
         <button class="fx-winctl-btn" type="button" data-w="min" title="Minimize" aria-label="Minimize"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.2" aria-hidden="true"><path d="M3.5 8.5h9"/></svg></button>
@@ -95,8 +97,8 @@
       <div class="fx-side-brand"></div>
       <nav class="fx-side-nav" aria-label="Start"></nav>
       <div class="fx-side-foot"></div>
-      <button class="fx-edge" type="button" aria-label="Collapse or expand the sidebar" title="Collapse or expand the sidebar"></button>
     </aside>
+    <div class="fx-seam"></div>
     <main class="fx-main"></main>
     <footer class="fx-status">
       <button class="item btn ghost sm" type="button" data-status="engine" data-state="wait"><span class="led"></span><span>Engine starting</span></button>

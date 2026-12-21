@@ -1,0 +1,20 @@
+.fx-dd-native { position: absolute !important; width: 1px !important; height: 1px !important; min-height: 0 !important; margin: 0 !important; padding: 0 !important; border: 0 !important; opacity: 0; pointer-events: none; }
+.fx-dd-btn { display: inline-flex; align-items: center; justify-content: space-between; gap: var(--sp-2); min-width: 0; text-align: left; cursor: pointer; }
+.fx-dd-btn[hidden] { display: none; }
+.fx-dd-btn.select { padding-right: var(--sp-2); background-image: none; }
+.pf-selwrap > svg { display: none; }
+.pf-selwrap .fx-dd-btn svg { position: static; translate: none; }
+.fx-dd-btn svg { flex: none; color: var(--ink-faint); }
+.fx-dd-label { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.fx-dd-btn:focus-visible { outline: 2px solid var(--focus); outline-offset: 1px; }
+.fx-dd-pop { position: fixed; z-index: var(--z-popover); max-width: calc(100vw - 8px); max-height: 60vh; overflow-y: auto; overscroll-behavior: contain; box-sizing: border-box; padding: 6px; border-radius: 12px; background: var(--glass-bg); border: 1px solid var(--glass-border); box-shadow: inset 0 1px 0 var(--glass-highlight), var(--glass-shadow); -webkit-backdrop-filter: var(--glass-filter); backdrop-filter: var(--glass-filter); }
+.fx-dd-pop[hidden], .fx-dd-search[hidden] { display: none; }
+.fx-dd-search { width: 100%; height: 30px; box-sizing: border-box; margin-bottom: 6px; padding: 0 10px; border: 1px solid var(--edge-strong); border-radius: 8px; background: var(--raise); color: var(--ink); font: inherit; outline: 0; }
+.fx-dd-search:focus { border-color: var(--accent-color); }
+.fx-dd-head { padding: 8px 10px 4px; color: var(--ink-faint); font-size: var(--fs-11); font-weight: 600; letter-spacing: 0.06em; text-transform: uppercase; }
+.fx-dd-item { display: flex; align-items: center; justify-content: space-between; gap: var(--sp-3); width: 100%; min-height: 30px; padding: 0 10px; border: 0; border-radius: 7px; background: transparent; color: var(--ink-soft); font: inherit; text-align: left; cursor: pointer; outline: 0; }
+.fx-dd-item svg { visibility: hidden; flex: none; color: var(--accent-color); }
+.fx-dd-item.is-chosen { color: var(--ink); }
+.fx-dd-item.is-chosen svg { visibility: visible; }
+.fx-dd-item.is-picked { background: var(--bg-hover); color: var(--ink); }
+.fx-dd-item:disabled { color: var(--ink-faint); opacity: 0.55; cursor: default; }
