@@ -78,7 +78,14 @@
     "transports": [
       "http",
       "stdio"
-    ]
+    ],
+    "launch": {
+      "binary": "formext-engine",
+      "args": [
+        "run",
+        "mcp"
+      ]
+    }
   },
   "skills": [
     {

@@ -34,9 +34,15 @@ data=(--add-data "$ROOT/frontend/dist${sep}frontend_dist" --add-data "$ROOT/cont
 data+=(--add-data "$ROOT/THIRD-PARTY-NOTICES.txt${sep}.")
 extra=()
 if [ "$os" = windows ] && [ "${FORMEXT_ENGINE_WINDOWED:-1}" != 0 ]; then extra+=(--noconsole); fi
+shape=(--onefile)
+made="dist-engine/formext-engine${ext}"
+if [ "$os" = windows ]; then
+  shape=(--onedir --contents-directory formext-engine-files)
+  made="dist-engine/formext-engine/formext-engine${ext}"
+fi
 cd "$ROOT/backend"
 rm -rf build/pyinstaller dist-engine
-"$py" -m PyInstaller --noconfirm --clean --onefile --name formext-engine \
+"$py" -m PyInstaller --noconfirm --clean "${shape[@]}" --name formext-engine \
   --distpath dist-engine --workpath build/pyinstaller --specpath build/pyinstaller \
   "${data[@]}" \
   --paths "$ROOT/backend" --paths "$ROOT/contract/host/python" --paths "$ROOT/contract/tools" \
@@ -48,6 +54,10 @@ rm -rf build/pyinstaller dist-engine
   "$ROOT/backend/formext_engine.py"
 mkdir -p "$ROOT/src-tauri/binaries"
 out="$ROOT/src-tauri/binaries/formext-engine-${triple}${ext}"
-cp "dist-engine/formext-engine${ext}" "$out"
-FORMEXT_HOME="$(mktemp -d)" "$out" --selfcheck || die "the frozen engine failed its self-check"
+FORMEXT_HOME="$(mktemp -d)" "$made" --selfcheck || die "the frozen engine failed its self-check"
+cp "$made" "$out"
+if [ "$os" = windows ]; then
+  rm -rf "$ROOT/src-tauri/binaries/formext-engine-files"
+  cp -r dist-engine/formext-engine/formext-engine-files "$ROOT/src-tauri/binaries/formext-engine-files"
+fi
 say "sidecar ready: $out"

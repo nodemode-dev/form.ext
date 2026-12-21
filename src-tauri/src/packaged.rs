@@ -30,7 +30,11 @@ pub fn command_line() -> Option<i32> {
     let mut args = std::env::args_os().skip(1);
     let first = args.next()?;
     match first.to_str()? {
-        "cli" | "mcp" => Some(hand_over(first, args.collect())),
+        "cli" | "mcp" | "--mcp" => Some(hand_over(first, args.collect())),
+        "run" => {
+            let rest: Vec<OsString> = args.collect();
+            (rest.first()? == "mcp").then(|| hand_over(first, rest))
+        }
         _ => None,
     }
 }

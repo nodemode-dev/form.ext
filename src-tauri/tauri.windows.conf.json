@@ -1,0 +1,7 @@
+{
+  "bundle": {
+    "resources": {
+      "binaries/formext-engine-files": "formext-engine-files"
+    }
+  }
+}
