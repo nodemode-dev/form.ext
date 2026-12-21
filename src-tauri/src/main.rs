@@ -10,6 +10,7 @@ mod system_wayland;
 mod titlebar;
 mod traffic_lights;
 mod ui_scale;
+mod window_store;
 #[cfg(windows)]
 mod win_job;
 
@@ -129,6 +130,7 @@ fn open_main(handle: &tauri::AppHandle, url: &str, key: Option<&str>) -> bool {
         .unwrap_or(FALLBACK_SIZE);
     let built = WebviewWindowBuilder::new(handle, "main", WebviewUrl::External(parsed))
         .title("form.ext")
+        .initialization_script(window_store::script(handle, url.trim_end_matches('/')))
         .visible(reveal::BUILD_VISIBLE)
         .background_color(reveal::BACKGROUND)
         .inner_size(width, height)
@@ -306,7 +308,7 @@ fn main() {
                 traffic_lights::place(window);
             }
         })
-        .invoke_handler(tauri::generate_handler![reveal::app_ready, engine_url, traffic_lights::set_window_title, desktop_entry_status, desktop_entry_set, ui_scale::ui_scale_get, ui_scale::ui_scale_set, titlebar::titlebar_get, titlebar::titlebar_set])
+        .invoke_handler(tauri::generate_handler![reveal::app_ready, engine_url, traffic_lights::set_window_title, desktop_entry_status, desktop_entry_set, ui_scale::ui_scale_get, ui_scale::ui_scale_set, titlebar::titlebar_get, titlebar::titlebar_set, window_store::window_store_set])
         .setup(|app| {
             let handle = app.handle().clone();
             #[cfg(target_os = "linux")]
