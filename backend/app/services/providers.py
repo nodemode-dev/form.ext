@@ -116,6 +116,7 @@ SECRETS_KEY_FILE = "provider-keys.key"
 INDEX_FILE = "provider-keys.json"
 SEAL_TAG = b"fxk1"
 _held: dict[str, str] = {}
+_refused: set[str] = set()
 _sealing: dict[str, bytes] = {}
 
 
@@ -256,11 +257,12 @@ def key_clear(pid: str) -> None:
 def _kept(pid: str) -> tuple[str | None, str | None]:
     ring = _keyring()
     key = None
+    _refused.discard(pid)
     if ring is not None:
         try:
             key = ring.get_password(KEYCHAIN_SERVICE, key_ref(pid))
         except Exception:
-            key = None
+            _refused.add(pid)
     if key:
         return key, "keychain"
     key = _sealed().get(pid)
@@ -287,7 +289,8 @@ def key_views(data: dict) -> list[dict]:
     if index is None:
         found = {p["id"]: _kept(p["id"]) for p in data["list"]}
         index = {pid: _view(key, where) for pid, (key, where) in found.items() if key}
-        _private_write(_secrets_dir() / INDEX_FILE, json.dumps(index).encode())
+        if not _refused:
+            _private_write(_secrets_dir() / INDEX_FILE, json.dumps(index).encode())
     return [{"id": p["id"], "present": p["id"] in index, "last4": index.get(p["id"], {}).get("last4"), "kept": index.get(p["id"], {}).get("kept")} for p in data["list"]]
 
 
