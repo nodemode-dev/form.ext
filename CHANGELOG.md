@@ -1,5 +1,21 @@
 # Changelog
 
+## v0.16.0 · 2026-12-21
+
+One command for the MCP server in every Form app, a side panel you can drag, menus by keyboard, and a Windows start that no longer waits on a Windows service.
+
+- **New:** `formext run mcp` starts the MCP server, the same words in every Form app; `mcp` and `--mcp` still work, and so does the installed app's own program. `--check` prints the app, its version and the number of tools, then stops.
+- **New:** drag the edge of the side panel to make it wider or narrower, double-click it to put it back, or use the arrow on the edge to fold it away. The width is remembered.
+- **New:** the agent dock shows its tour the first time you open it and not again. Preferences, Developer, Agent dock, "Show agent dock tour again" brings it back.
+- **New:** the menus and Preferences work with the arrow keys, long menus scroll and stay inside the window, and the Preferences window can be moved and remembers its place.
+- **New:** every list to choose from has the app's own look, on Linux and Windows too.
+- **Changed:** Preferences has the family's gear.
+- **Fixed:** on Windows the engine starts from a folder of plain files, not one packed file that is unpacked at each start. Two ways a start could hang are closed: it no longer asks a Windows service (WMI) that may never answer, and nothing it loads or starts can wait on the pipe it is started with, which stopped FormWav on one PC. Neither was reported for form.ext.
+- **Fixed:** the theme, the panel widths and the other window settings are kept when the engine starts on another port.
+- **Fixed:** opening Preferences no longer reads every provider key from the system's password store, which on a Mac could ask for your password once per key. When the password store refuses a new key, form.ext puts it in its encrypted file instead of failing.
+- Checked here, on Linux: the MCP server over stdio with all three commands (33 tools), the engine tests (654 passed; one about the author of a pull request fails on this machine, and fails on the last version too), the interface tests (268 passed), the type check, the interface build, `cargo check` of the desktop shell, and the window in Chrome.
+- Not run for this version: anything on Windows or macOS, the frozen engine, the desktop app itself, an Android build, and the browser demo, which still says 0.14.0.
+
 ## v0.15.1 · 2026-12-16
 
 A small fix release.
