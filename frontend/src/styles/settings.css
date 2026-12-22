@@ -19,8 +19,9 @@
 .fx-menu.no-fade > .fx-menu-list, .fx-menu.no-fade > .fx-menu-more { transition: none; }
 @media (prefers-reduced-motion: reduce) { .fx-menu-list, .fx-menu-more { transition: none; } }
 .fx-menu button { display: flex; align-items: center; justify-content: space-between; gap: var(--sp-4); width: 100%; height: var(--ctl-md); padding: 0 var(--sp-3); border: 0; border-radius: var(--radius); background: transparent; color: var(--ink); font: inherit; font-size: var(--fs-13); text-align: left; cursor: pointer; }
-.fx-menu button:hover { background: var(--accent-color); color: var(--text-on-accent); }
-.fx-menu kbd { color: var(--ink-faint); font: inherit; font-size: var(--fs-12); }
+.fx-menu button:hover, .fx-menu button:focus { background: var(--accent-color); color: var(--text-on-accent); outline: none; }
+.fx-menu button:focus kbd { color: inherit; }
+.fx-menu kbd { padding: 0; border: 0; background: transparent; color: var(--ink-faint); font: inherit; font-size: var(--fs-12); }
 .fx-menu button:hover kbd { color: inherit; }
 .fx-menu-sep { height: 1px; margin: var(--sp-1) var(--sp-2); background: var(--edge); }
 
@@ -112,4 +113,18 @@
 .pf-swatch { position: relative; width: 28px; height: 28px; box-sizing: border-box; padding: 0; border: 2px solid transparent; border-radius: var(--radius); overflow: hidden; }
 .pf-swatch.on { border-color: var(--accent-color); }
 .pf-swatch.pf-accent.on { border-color: var(--ink); }
+.pf-head { cursor: move; user-select: none; -webkit-user-select: none; touch-action: none; }
+.pf-nav { overflow-y: auto; scrollbar-width: none; }
+.pf-tab:focus-visible, .pf-fold:focus-visible, .pf-sechead:focus-visible { outline: 2px solid var(--accent-color); outline-offset: -2px; }
+@media (max-width: 900px) {
+  .pf-dlg { width: calc(100vw - 104px - var(--sp-6)); margin-left: 104px; }
+  .pf-rail, .is-rail-collapsed .pf-rail { width: 76px; }
+  .pf-nav { align-items: center; }
+  .pf-tablabel, .pf-fold, .is-rail-collapsed .pf-fold { display: none; }
+  .pf-tab { justify-content: center; width: 44px; height: 44px; padding: 0; }
+}
+@media (max-width: 560px) {
+  .pf-dlg { width: calc(100vw - var(--sp-5)); margin-left: 0; }
+  .pf-rail, .pf-wire, .pf-port { display: none; }
+}
 .pf-swatch i { position: absolute; left: 6px; bottom: 6px; width: 8px; height: 8px; border-radius: 50%; background: var(--accent-color); }

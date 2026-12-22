@@ -14,6 +14,8 @@ if sys.stdout is None:
 if sys.stderr is None:
     sys.stderr = open(os.devnull, "w", encoding="utf-8")
 
+import engine_start
+
 PORT_NAME = "engine.port"
 
 
@@ -417,6 +419,7 @@ def serve() -> int:
         print(f"formext cannot use its data folder: {err}", file=sys.stderr)
         return 5
     startup.keep_errors(logs)
+    starting = engine_start.watch_start("formext")
     log = logging.getLogger("formext")
     if startup.alone():
         beside = startup.app_beside(Path(sys.executable))
@@ -456,6 +459,7 @@ def serve() -> int:
     runtime.start_logging(data)
     window_key.announce()
     announce_port(server, data)
+    starting.set()
     try:
         server.run()
     finally:
@@ -464,6 +468,7 @@ def serve() -> int:
 
 
 def main() -> int:
+    engine_start.prepare()
     args = sys.argv[1:]
     if "--version" in args:
         from app import __version__

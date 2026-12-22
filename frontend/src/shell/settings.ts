@@ -5,6 +5,7 @@ import { emit } from './events';
 import { icon } from './icons';
 import { HOSTS } from './products';
 import { ProvidersGroup } from './providers';
+import { showDockTourAgain } from '../dock-tour';
 import { titlebar, useDesktopTitlebar } from './titlebar';
 import { storage } from './storage';
 import { ACCENTS, theme } from './theme';
@@ -29,6 +30,7 @@ type Row =
   | { kind: 'scale' }
   | { kind: 'note'; html: string; when?: string }
   | { kind: 'notices' }
+  | { kind: 'tour' }
   | { kind: 'providers' };
 
 interface Group {
@@ -43,6 +45,7 @@ interface Section {
   groups: Group[];
 }
 
+const SPOT_KEY = 'formext.prefs.spot';
 const RAIL_KEY = 'formext.prefs.rail';
 const FOLD_KEY = 'formext.prefs.folded';
 
@@ -202,6 +205,10 @@ const SECTIONS: Section[] = [
         ],
       },
       {
+        label: 'Agent dock',
+        rows: [{ kind: 'tour' }],
+      },
+      {
         label: 'Outside agents',
         rows: [
           { kind: 'text', label: 'MCP server', path: '__mcp', ro: true, stack: true },
@@ -232,7 +239,7 @@ let state: Json = { editor: {}, preview: {}, registry: {} };
 let loaded = false;
 
 function getPath(path: string): any {
-  if (path === '__mcp') return './formext mcp';
+  if (path === '__mcp') return './formext run mcp';
   if (path === '__desktop') return desktopEntry.enabled;
   if (path === '__appimage') return desktopEntry.appimage;
   if (path === '__titlebar') return titlebar.desktop;
@@ -304,6 +311,9 @@ let current = 'General';
 let wireD = '';
 let portY = NaN;
 let spyQueued = false;
+let spyMuted = 0;
+let wireQueued = false;
+let offset = { x: 0, y: 0 };
 let returnFocus: Element | null = null;
 const folded = new Set<string>(((): string[] => {
   try {
@@ -330,6 +340,7 @@ export async function loadNotices(box: HTMLDetailsElement): Promise<void> {
 function rowHtml(row: Row, idx: string): string {
   if (row.kind === 'note') return `<p class="pf-note"${row.when ? ` data-when="${esc(row.when)}" hidden` : ''}>${row.html}</p>`;
   if (row.kind === 'providers') return '<div class="pf-providers"></div>';
+  if (row.kind === 'tour') return '<div class="pf-row"><span>Agent dock tour</span><button class="btn sm" type="button" data-tour-again>Show agent dock tour again</button></div><p class="pf-note" data-tour-note aria-live="polite">A short tour of the Terminal tab in the Studio. It shows by itself once.</p>';
   if (row.kind === 'notices') return `<details class="pf-notices"><summary>Third-party notices</summary><pre class="pf-notices-text" tabindex="0">Loading the notices...</pre></details>`;
   if (row.kind === 'themes') {
     const swatches = THEMES.map((t) => `<button type="button" class="pf-swatch" data-theme="${t.id}" title="${esc(t.label)}" aria-label="${esc(t.label)}" style="background: linear-gradient(135deg, ${t.swatch[0]} 55%, ${t.swatch[1]} 55%); box-shadow: inset 0 0 0 1px color-mix(in srgb, ${t.swatch[2]} 22%, transparent)"><i></i></button>`).join('');
@@ -392,11 +403,28 @@ function build(): void {
       ev.preventDefault();
       ev.stopPropagation();
       close();
-    }
+    } else if (ev.key === 'Tab') keepTab(ev);
   });
-  rail.querySelector('.pf-nav')!.addEventListener('click', (ev) => {
+  const nav = rail.querySelector<HTMLElement>('.pf-nav')!;
+  nav.addEventListener('click', (ev) => {
     const tab = (ev.target as HTMLElement).closest<HTMLElement>('.pf-tab');
     if (tab) showSection(tab.dataset.section!, 'smooth');
+  });
+  nav.addEventListener('keydown', (ev) => {
+    const list = Array.from(nav.querySelectorAll<HTMLElement>('.pf-tab'));
+    const at = list.findIndex((t) => t.dataset.section === current);
+    const to = ev.key === 'ArrowDown' ? (at + 1) % list.length : ev.key === 'ArrowUp' ? (at + list.length - 1) % list.length : ev.key === 'Home' ? 0 : ev.key === 'End' ? list.length - 1 : -1;
+    if (to < 0) return;
+    ev.preventDefault();
+    showSection(list[to].dataset.section!, 'smooth');
+    list[to].focus({ preventScroll: true });
+  });
+  nav.addEventListener('scroll', queueWire, { passive: true });
+  bindMove(dlg.querySelector<HTMLElement>('.pf-head')!);
+  new ResizeObserver(queueWire).observe(dlg);
+  scrim.querySelector('[data-tour-again]')!.addEventListener('click', () => {
+    const said = showDockTourAgain(close);
+    scrim.querySelector('[data-tour-note]')!.textContent = said;
   });
   const fold = rail.querySelector<HTMLElement>('.pf-fold')!;
   fold.addEventListener('click', () => {
@@ -435,6 +463,50 @@ function build(): void {
       queue({ theme: theme.mode() });
       paintThemes();
     }
+  });
+}
+
+function keepTab(ev: KeyboardEvent): void {
+  const items = Array.from(dlg.querySelectorAll<HTMLElement>('button, input, select, textarea, summary, a[href]')).filter((n) => n.tabIndex >= 0 && !n.matches(':disabled') && n.getClientRects().length > 0);
+  const first = items[0];
+  const last = items[items.length - 1];
+  if (!first) return;
+  if (ev.shiftKey && document.activeElement === first) {
+    ev.preventDefault();
+    last.focus();
+  } else if (!ev.shiftKey && document.activeElement === last) {
+    ev.preventDefault();
+    first.focus();
+  }
+}
+
+function moveFrame(x: number, y: number): void {
+  const r = dlg.getBoundingClientRect();
+  if (!r.width) return;
+  const left = r.left - offset.x;
+  const top = r.top - offset.y;
+  const nx = Math.round(Math.min(Math.max(x, 48 - r.width - left), window.innerWidth - 48 - left));
+  const ny = Math.round(Math.min(Math.max(y, -top), window.innerHeight - 44 - top));
+  offset = { x: nx, y: ny };
+  const want = nx || ny ? `${nx}px ${ny}px` : '';
+  if (dlg.style.translate !== want) dlg.style.translate = want;
+}
+
+function bindMove(head: HTMLElement): void {
+  head.addEventListener('pointerdown', (ev) => {
+    if (ev.button !== 0 || (ev.target as HTMLElement).closest('button')) return;
+    const at = { ...offset };
+    head.setPointerCapture(ev.pointerId);
+    const move = (e: PointerEvent): void => moveFrame(at.x + e.clientX - ev.clientX, at.y + e.clientY - ev.clientY);
+    const up = (): void => {
+      head.removeEventListener('pointermove', move);
+      head.removeEventListener('pointerup', up);
+      head.removeEventListener('pointercancel', up);
+      storage.set(SPOT_KEY, JSON.stringify(offset));
+    };
+    head.addEventListener('pointermove', move);
+    head.addEventListener('pointerup', up);
+    head.addEventListener('pointercancel', up);
   });
 }
 
@@ -534,6 +606,7 @@ function markSection(name: string): void {
     const on = t.dataset.section === name;
     t.classList.toggle('is-active', on);
     t.setAttribute('aria-selected', String(on));
+    t.tabIndex = on ? 0 : -1;
   }
   queueWire();
 }
@@ -543,7 +616,16 @@ function showSection(name: string, behavior: ScrollBehavior): void {
   if (!sec) return;
   if (sec.classList.contains('is-folded')) foldSection(name);
   markSection(name);
-  pages.scrollTo({ top: sec.offsetTop - pages.offsetTop - 12, behavior });
+  const tab = rail.querySelector<HTMLElement>('.pf-tab.is-active');
+  if (tab) {
+    const nav = tab.parentElement!;
+    const n = nav.getBoundingClientRect();
+    const t = tab.getBoundingClientRect();
+    if (t.top < n.top) nav.scrollTop += t.top - n.top - 6;
+    else if (t.bottom > n.bottom) nav.scrollTop += t.bottom - n.bottom + 6;
+  }
+  spyMuted = performance.now() + 700;
+  pages.scrollTo({ top: sec.getBoundingClientRect().top - pages.getBoundingClientRect().top + pages.scrollTop - 12, behavior });
 }
 
 function queueSpy(): void {
@@ -551,17 +633,24 @@ function queueSpy(): void {
   spyQueued = true;
   requestAnimationFrame(() => {
     spyQueued = false;
+    if (performance.now() < spyMuted) return;
     const top = pages.getBoundingClientRect().top + 24;
+    const atEnd = pages.scrollHeight > pages.clientHeight + 4 && pages.scrollTop + pages.clientHeight >= pages.scrollHeight - 2;
     let best = current;
     for (const s of pages.querySelectorAll<HTMLElement>('.pf-sec')) {
-      if (s.getBoundingClientRect().top <= top) best = s.dataset.section!;
+      if (atEnd || s.getBoundingClientRect().top <= top) best = s.dataset.section!;
     }
     if (best !== current) markSection(best);
   });
 }
 
 function queueWire(): void {
-  requestAnimationFrame(drawWire);
+  if (wireQueued) return;
+  wireQueued = true;
+  requestAnimationFrame(() => {
+    wireQueued = false;
+    drawWire();
+  });
 }
 
 function drawWire(): void {
@@ -572,10 +661,12 @@ function drawWire(): void {
   const t = tab.getBoundingClientRect();
   const h = dlg.querySelector('.pf-head')!.getBoundingClientRect();
   const r = rail.getBoundingClientRect();
-  const sx = t.right - f.left;
-  const ty = t.top + t.height / 2 - f.top;
-  const trunk = (r.right - f.left) / 2;
-  const py = h.bottom - f.top;
+  const n = tab.parentElement!.getBoundingClientRect();
+  if (!f.width || !r.width) return;
+  const sx = Math.round(t.right - f.left);
+  const ty = Math.round(Math.min(Math.max(t.top + t.height / 2, n.top), n.bottom) - f.top);
+  const trunk = Math.round((r.right - f.left) * 0.55);
+  const py = Math.round(h.bottom - f.top);
   const dir = py >= ty ? 1 : -1;
   const rad = Math.min(10, Math.abs(py - ty) / 2);
   const d = `M ${sx} ${ty} H ${trunk - rad} a ${rad} ${rad} 0 0 ${dir === 1 ? 1 : 0} ${rad} ${dir * rad} V ${py - dir * rad} a ${rad} ${rad} 0 0 ${dir === 1 ? 0 : 1} ${rad} ${dir * rad} H -7`;
@@ -605,11 +696,19 @@ export function openSettings(section?: string): void {
   sync();
   scrim.hidden = false;
   scrim.classList.add('open');
+  expandGears(true);
+  const spot = storage.json<{ x?: number; y?: number }>(SPOT_KEY, {});
+  if (typeof spot.x === 'number' && typeof spot.y === 'number') moveFrame(spot.x, spot.y);
   showSection(section || current, 'auto');
+  drawWire();
   scrim.querySelector<HTMLElement>('.pf-done')!.focus();
   void refresh();
   void providers?.load();
   if (!loaded) void loadSettings().then(sync);
+}
+
+function expandGears(on: boolean): void {
+  for (const b of document.querySelectorAll('[data-prefs-open]')) b.setAttribute('aria-expanded', String(on));
 }
 
 export function closeSettings(): void {
@@ -620,6 +719,7 @@ function close(): void {
   if (!built || scrim.hidden) return;
   scrim.hidden = true;
   scrim.classList.remove('open');
+  expandGears(false);
   if (returnFocus instanceof HTMLElement) returnFocus.focus();
 }
 

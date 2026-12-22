@@ -167,6 +167,7 @@ export function studioDock(ctx: ShellContext, deps: DockDeps): StudioDock {
       lead: 'Ask Claude to make, check, preview, package or run an extension in the line below. Every call shows here and each file change shows in the editor.',
     },
     strings: {
+      tourClose: 'Skip',
       chatAbout: 'Chat with Claude about this extension',
       askPlaceholder: 'Ask Claude Code to work on this extension',
       chatPlaceholder: 'Ask Claude about this extension (Enter to send)',

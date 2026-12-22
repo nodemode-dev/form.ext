@@ -130,6 +130,13 @@ def dock_problems(folder: Path = DOCK_DIR) -> list[str]:
     return problems
 
 
+def launch() -> dict | None:
+    bins = json.loads((ROOT / "src-tauri" / "tauri.conf.json").read_text(encoding="utf-8"))["bundle"].get("externalBin", [])
+    engine = next((Path(b).name for b in bins if Path(b).name == "formext-engine"), None)
+    entry = (ROOT / "backend" / "formext_engine.py").read_text(encoding="utf-8")
+    return {"binary": engine, "args": ["run", "mcp"]} if engine and re.search(r"^    engine_start\.prepare\(\)$", entry, re.M) else None
+
+
 def agent_manifest() -> str:
     from app.cli import OPS
     from app.mcp import Server
@@ -152,6 +159,7 @@ def agent_manifest() -> str:
             "read_only": [op.name for op in tools if op.read_only],
             "approval_gated": [op.name for op in tools if not op.read_only],
             "transports": transports,
+            **({"launch": found} if (found := launch()) else {}),
         },
         "skills": skills,
         "dock": DOCK,

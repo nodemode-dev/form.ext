@@ -14,13 +14,13 @@
 </p>
 
 <p align="center">
-  <img alt="version 0.15.1" src="https://img.shields.io/badge/version-0.15.1-4f6bff?style=flat-square">
+  <img alt="version 0.16.0" src="https://img.shields.io/badge/version-0.16.0-4f6bff?style=flat-square">
   <img alt="Python FastAPI engine" src="https://img.shields.io/badge/Python-FastAPI%20engine-3776ab?style=flat-square&logo=python&logoColor=white">
   <img alt="TypeScript" src="https://img.shields.io/badge/TypeScript-interface-3178c6?style=flat-square">
   <img alt="Tauri 2" src="https://img.shields.io/badge/Tauri-2-24C8DB?style=flat-square">
   <img alt="Extension API 1" src="https://img.shields.io/badge/extension%20API-1-4f6bff?style=flat-square">
   <img alt="License: GPL-3.0" src="https://img.shields.io/badge/license-GPL--3.0-3a3a3a?style=flat-square">
-  <img alt="Status: Live - v0.15.1" src="https://img.shields.io/badge/status-Live%20--%20v0.15.1-2ea043?style=flat-square">
+  <img alt="Status: Live - v0.16.0" src="https://img.shields.io/badge/status-Live%20--%20v0.16.0-2ea043?style=flat-square">
 </p>
 
 <p align="center">
@@ -155,7 +155,7 @@ The window, the command line and the MCP server call one engine, so an agent and
 ./formext cli source formwav                                   # pull FormWav's source to read (read-only)
 ./formext cli skills formwav                                   # the skills that teach an agent FormWav
 ./formext cli submit beat-board --ready                        # can the one-step registry pull request run here
-./formext mcp                                                  # MCP server on stdio
+./formext run mcp                                              # MCP server on stdio
 ```
 
 `.mcp.json`, `.codex/config.toml` and `.cursor/mcp.json` are already wired in this repo, with the `formext-harness` skill for making extensions and `formext-skillset` for changing form.ext. See [`AGENTS.md`](AGENTS.md).

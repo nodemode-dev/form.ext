@@ -17,6 +17,8 @@ if /i "%CMD%"=="app" ( call build_app.bat %2 %3 %4 & goto :eof )
 if /i "%CMD%"=="desktop" goto desktop
 if /i "%CMD%"=="cli" ( set "RUN=backend\formext_engine.py cli" & goto forward )
 if /i "%CMD%"=="mcp" ( set "RUN=backend\formext_engine.py mcp" & goto forward )
+if /i "%CMD%"=="--mcp" ( set "RUN=backend\formext_engine.py mcp" & goto forward )
+if /i "%CMD% %~2"=="run mcp" ( set "RUN=backend\formext_engine.py" & goto forward )
 if /i "%CMD%"=="claude" goto claude
 if /i "%CMD%"=="agents" ( set "RUN=setup\agents.py" & goto forward )
 if /i "%CMD%"=="doctor" goto doctor
@@ -72,5 +74,5 @@ goto :eof
 :usage
 echo formext.bat [command]
 echo   boot ^| install ^| backend ^| frontend ^| build ^| serve ^| freeze ^| app ^| desktop dev ^| desktop build
-echo   cli ... ^| mcp ... ^| claude ^| agents install^|status^|sync ^| doctor ^| version ^| help
+echo   cli ... ^| run mcp [--check] ^| claude ^| agents install^|status^|sync ^| doctor ^| version ^| help
 exit /b 0

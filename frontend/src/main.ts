@@ -5,6 +5,8 @@ import './styles/scrollbars.css';
 import './styles/components.css';
 import './styles/shell.css';
 import './styles/settings.css';
+import './styles/seam.css';
+import './styles/dropdown.css';
 import { bootScale } from './shell/ui-scale';
 import { boot } from './shell/shell';
 import { loadWindowKey } from './shell/window-key';

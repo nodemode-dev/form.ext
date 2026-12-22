@@ -15,6 +15,8 @@ import { openSettings, settingsOpen, loadSettings } from './settings';
 import { checkDesktopEntry } from './desktop-entry';
 import { scaleChord, syncScale, zoomIn, zoomOut, zoomReset } from './ui-scale';
 import { mountMenubar } from './menubar';
+import { enhanceAllSelects } from './dropdown';
+import { mountSeam } from './side-seam';
 import { AssistantPanel } from './providers';
 import { mountTitlebar } from './titlebar';
 import { onAndroid, startAndroid } from './android';
@@ -39,7 +41,6 @@ const START_NAV: NavItem[] = [
   { key: 'docs', icon: 'docs', label: 'Docs', pane: 'docs', group: 'Learn' },
 ];
 const LAST_PANE = 'formext.pane';
-const RAIL_KEY = 'formext.rail';
 
 interface Slot {
   def: PaneDef;
@@ -152,15 +153,13 @@ function buildLayout(defs: PaneDef[]): void {
     navButton({ key: 'prefs', icon: 'settings', label: 'Preferences', pane: '' }),
     navButton({ key: 'help', icon: 'help', label: 'Help', pane: '' }),
   );
-  navs.get('prefs')!.onclick = () => void commandRun('settings');
+  const prefs = navs.get('prefs')!;
+  prefs.dataset.prefsOpen = '';
+  prefs.setAttribute('aria-haspopup', 'dialog');
+  prefs.setAttribute('aria-expanded', 'false');
+  prefs.onclick = () => void commandRun('settings');
   navs.get('help')!.onclick = () => openPane('docs', { doc: 'manual' });
-  const edge = qs(document, '.fx-edge');
-  edge.addEventListener('click', () => {
-    const rail = document.documentElement.dataset.rail !== '1';
-    if (rail) document.documentElement.dataset.rail = '1';
-    else document.documentElement.removeAttribute('data-rail');
-    storage.set(RAIL_KEY, rail ? '1' : '0');
-  });
+  mountSeam(qs(document, '.fx-seam'));
 }
 
 function mount(slot: Slot): void {
@@ -362,8 +361,10 @@ export function boot(): void {
   window.addEventListener('keydown', (ev) => {
     if (!ev.defaultPrevented && !ev.repeat && scaleChord(ev)) ev.preventDefault();
   }, true);
-  bindKeys(() => isDialogOpen() || isPaletteOpen() || settingsOpen());
-  mountMenubar(qs(document, '.fx-menubar'));
+  const blocked = () => isDialogOpen() || isPaletteOpen() || settingsOpen();
+  bindKeys(blocked);
+  mountMenubar(qs(document, '.fx-menubar'), blocked);
+  enhanceAllSelects();
   void loadSettings();
   void syncScale();
 

@@ -394,3 +394,24 @@ The file `tab_config` writes for a Claude Code tab and for a Chat run (`AgentTok
 - refers-to: contract/host/python/formext_host.py; contract/CONTRACT.md; docs/MANUAL.md
 - `FamilyService` took `port or 8330` and never read the `port_file` its own `SERVICES` row names, so it could not find a desktop FormCite, which takes a new port on every launch. The catalog row now carries `data_env` (`FORMCITE_DATA_DIR`) and `data_dir` (`~/FormCite`); `discover()` reads `engine.json` from the environment's folder, then the default folder, and takes `port` only when it is an int from 1 to 65535 (`type(...) is int`, so `true` and `"8963"` do not count). An explicit `port` wins, a missing or unreadable file falls through to the catalog port. Proved on a private FormCite engine (port 8963, its own data folder): no port given found 8963 and paired; an absent folder, a string port and broken JSON each gave 8330.
 - A 0.11.0 `check` refuses a package that names `fcite.addon` ("it asks for a permission that does not exist") and ignores the unknown `services` field, so the hello example never loads there and never sees -32601. API 1 has no optional permission, and the 0.12.0 check was left as it was; the contract tells an author to ship a second build without `fcite.addon` and `services`. Run against both checks: with `fcite.addon`, 0.11.0 refused and 0.12.0 was ready; without it, both were ready.
+
+## One MCP command, and a Windows engine that starts without WMI or unpacking {#family-pass}
+
+- refers-to: engine_start.py; formext_engine.py :: main, serve; ../setup/freeze_backend; ../src-tauri/tauri.windows.conf.json; ../src-tauri/src/packaged.rs :: command_line; ../setup/agents.py :: launch; ../formext; ../formext.bat; ../.github/workflows/ci.yml
+- kind: feature
+- logged: v0.16.0 · 2026-12-21 EST
+- **The pipe the engine is started with (2026-12-21).** `own_stdin()`, called by `prepare()`, moves stdin to a private descriptor and gives 0 the null device before anything loads. On Windows the C runtime locks descriptor 0 while a read waits; a library that looks at stdin as it loads (NumPy's OpenBLAS does), or a program that inherits the pipe, then waits for ever. The MCP server here is open to it: `warm` works on a second thread while the main one reads. This, not WMI, is what stopped FormWav 2.48.5: no report has shown the WMI hang described below, so that part is a precaution. GFORTRAN_STDIN_UNIT=-1 is set with `os.putenv`, so programs given a copy of `os.environ` do not get it. Checked on Linux with a shim that adds Windows' lock; not run on Windows.
+- `engine_start.py` is the family's file, the same in every app: change it everywhere or nowhere. `prepare()` runs first in `main`. On Windows it stops Python's platform module asking WMI, which has no time limit and hung the start on a PC whose WMI never answers. It turns `run mcp`, `mcp` and `--mcp` into `mcp` and answers `--check` itself. `watch_start` logs the stuck line after 30 seconds.
+- form.ext's MCP already answered with no window, so its own handler runs unchanged.
+- The Windows branch of `setup/freeze_backend` makes one folder (`formext-engine-files` beside the program): a one-file engine unpacked itself into %TEMP% at every start and antivirus could hold it past the window's 90 seconds. The self-check now runs before the copy, where the folder is beside the program. macOS and Linux keep the one file.
+- The app's own program hands `run mcp` and `--mcp` to the engine as it did `mcp`.
+- CI: every job has a time limit, and a pull request's newer push cancels its older run. The jobs install no Linux packages.
+
+## Which provider keys are saved is known without the keychain {#key-index}
+
+- refers-to: services/providers.py :: key_set, _ring_keeps, _index, _note, key_clear, _kept, _key, key_views, INDEX_FILE
+- kind: security
+- logged: v0.16.0 · 2026-12-21 EST
+- `key_views` read every provider's key from the keychain each time Preferences opened, which on a Mac can raise a password prompt for each. It now answers from `provider-keys.json` (provider id, last four characters and where the key is; never a key, 0600). The first time there is no such file it reads the keychain once and writes it, so keys saved by an earlier version still show. When the keychain refuses that first reading, the file is not written, so the next look asks again instead of calling a saved key missing for good.
+- Saving reads the key back. A keychain that refuses, or cannot hold the key, now ends in the sealed file instead of an error; a sealed key moves to the keychain on its first use once there is one. The service and account names did not change, so saved keys keep working.
+- Publisher signing keys stay files with an optional passphrase: they are made to be backed up and moved.

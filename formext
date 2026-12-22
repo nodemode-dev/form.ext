@@ -18,7 +18,7 @@ usage: ./formext [command] [options]
   desktop dev|build   run or bundle the desktop app (Tauri 2)
   app [options]       build the desktop app start to finish (same as ./build_app; --open, --clean, --no-install, --install)
   cli ...             the formext command line (new, validate, preview, package, sign, run-in-app, publish); cli --help
-  mcp ...             the formext MCP server on stdio, for Claude Code and other MCP clients
+  run mcp [--check]   the formext MCP server on stdio, for Claude Code and other MCP clients; --check prints one line of JSON and stops; mcp and --mcp do the same
   claude [args]       Claude Code in this folder, already connected to the formext tools (and formMCP when it is installed)
   agents install|status|sync  set up Claude Code, Codex, Cursor, Antigravity and OpenCode for making extensions in plain language (install), say what is set up (status), or refresh the skill references and the .agents mirror (sync [--check])
   doctor              check the toolchain, installs and ports
@@ -95,6 +95,7 @@ doctor() {
 }
 cmd="${1:-boot}"
 [ $# -gt 0 ] && shift
+if [ "$cmd ${1:-}" = "run mcp" ]; then cmd=mcp; shift; fi
 case "$cmd" in
   boot|dev) boot ;;
   install) exec "$root/formext_oc_install" "$@" ;;
@@ -116,7 +117,7 @@ case "$cmd" in
   freeze) freeze "$@" ;;
   desktop) desktop "$@" ;;
   cli) passthrough cli "$@" ;;
-  mcp) passthrough mcp "$@" ;;
+  mcp|--mcp) exec "$(py)" "$root/backend/formext_engine.py" run mcp "$@" ;;
   doctor) doctor ;;
   test) exec "$root/setup/test" "$@" ;;
   version|--version|-V) printf 'form.ext %s\n' "$(version)" ;;

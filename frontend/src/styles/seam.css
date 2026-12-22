@@ -1,0 +1,14 @@
+#app { position: relative; }
+.fx-seam { display: none; position: absolute; top: var(--title-h); bottom: 0; left: var(--sidebar-w); z-index: var(--z-raised); width: 0; }
+:root[data-layout="start"] .fx-seam { display: block; }
+:root.fx-form-phone .fx-seam { display: none; }
+.fx-seam-bar { position: absolute; top: 0; bottom: 0; left: -4px; width: 7px; cursor: col-resize; touch-action: none; outline: 0; }
+.fx-seam-bar::after { content: ""; position: absolute; top: 0; bottom: 0; left: 3px; width: 1px; background: transparent; transition: background-color var(--dur-fast), transform var(--dur-fast); }
+.fx-seam-bar:hover::after, .fx-seam-bar:focus-visible::after, .is-seam-drag .fx-seam-bar::after { background: var(--accent-color); transform: scaleX(2); }
+.fx-seam-tab { position: absolute; top: 50%; left: 0; display: inline-flex; align-items: center; justify-content: center; width: 14px; height: 56px; margin-top: -28px; padding: 0; border: 1px solid var(--edge-strong); border-left: 0; border-radius: 0 var(--radius-md) var(--radius-md) 0; background: var(--bar); color: var(--ink-soft); cursor: pointer; }
+.fx-seam-tab:hover { background: var(--raise); color: var(--ink); }
+.fx-seam-tab:focus-visible { outline: 2px solid var(--focus); outline-offset: 1px; }
+.fx-seam-tab svg { flex: none; }
+:root[data-rail="1"] .fx-seam-bar { display: none; }
+:root[data-rail="1"] .fx-seam-tab svg { transform: scaleX(-1); }
+.is-seam-drag { cursor: col-resize; user-select: none; -webkit-user-select: none; }

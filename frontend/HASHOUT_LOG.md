@@ -47,6 +47,19 @@ Module notes: `panes/home` and `panes/new` in `panes/new/HASHOUT_LOG.md`; `panes
 
 ---
 
+## v0.16.0 · the family pass: gear, menus by keyboard, lists, Preferences, the tour and the side panel {#family-pass}
+- refers-to: src/shell/icons.ts :: settings · src/shell/menubar.ts :: key, altUp, openByKey, leave · src/shell/dropdown.ts, side-seam.ts, src/dock-tour.ts (new) · src/shell/settings.ts · src/panes/studio/zones.ts :: syncTerminal · src/dock-adapter.ts :: strings.tourClose · index.html (boot script, `.fx-seam`) · src/styles/seam.css, dropdown.css (new), settings.css, shell.css · ../src-tauri/src/window_store.rs (new), main.rs, build.rs, capabilities/default.json
+- kind: feature
+- logged: v0.16.0 · 2026-12-21 EST
+
+- The gear is FormDeck's path, on every opener; the openers carry `data-prefs-open` and say whether Preferences is open.
+- The menu bar took no keys but Escape. It now takes lone Alt, Alt with a letter, F10, arrows, Home, End, letters, Enter, Escape and Tab as FormVis does. A menu opens on press, 4 px under its button, and keeps inside the window's right edge. Shortcuts read Ctrl+Shift+L, not CtrlShiftL.
+- Every `<select>` shows the app's own list; the select stays the truth and fires `change`. One shared panel serves them all. Search shows from 15 options.
+- Preferences: the tab highlight no longer walks through every tab after a click (700 ms mute), the last card becomes current at the end, the wire is drawn once a frame, the tabs take arrows, Home and End, Tab stays inside, the window moves by its head and remembers where (`formext.prefs.spot`), and from 560 to 900 px the tabs are icons.
+- The dock is hosted by the Studio, so its module always answers that the tour was seen and it never showed by itself. `dock-tour.ts` keeps `formext.dockTour` and starts it on the first opening of the Terminal tab; the flag is set when it starts. Not in the demo, on Android, or while the window is still loading. No file in `src/dock/` changed.
+- The thin `.fx-edge` handle became the family's seam: drag 180 to 420 px, double-click for 232, arrow keys, and an arrow tab that folds the panel to its icons. The panel's labels used to go below 205 px of width; they now go only in the fold.
+- The engine takes a random port, and localStorage belongs to a port, so theme, widths and the tour's flag were lost at every start of the desktop app. `window_store.rs` (FormPath's) keeps a copy in the app's config folder and puts it back before any page script. The window key is not in localStorage.
+
 ## v0.15.0 · the titlebar, providers and the Assistant, the agent dock and Android {#android-suite}
 - refers-to: index.html (boot script, titlebar row, window buttons, resize edges, Assistant panel) · src/shell/titlebar.ts, providers.ts, android.ts (new) · src/shell/shell.ts :: registerBuiltins, boot · src/shell/settings.ts :: SECTIONS, rowHtml, getPath, onInput · src/shell/menus.ts · src/dock-adapter.ts · src/dock-termux.ts (new) · src/panes/run/index.ts · src/panes/studio/zones.ts · src/styles/shell.css, settings.css, tokens.css
 - kind: feature (sprint contracts C2, C3, C4, C5)
