@@ -59,7 +59,7 @@ Module notes: `panes/home` and `panes/new` in `panes/new/HASHOUT_LOG.md`; `panes
 - Android is skipped: a long press selects text there and no browser menu exists.
 - The splash has no script of ours to import from, so it carries one line of its own.
 - The browser demo (`data-demo="page"`) shares `main.ts` but runs in a visitor's browser, so it does not call it. The in-app demo does.
-- An extension's frame in Preview is not covered. The contract mounts it with `sandbox="allow-scripts"`, so its origin is opaque and the window cannot reach its document. That isolation is the contract's and stays; the extension's own page decides about right-click there.
+- This file cannot cover an extension's frame in Preview: the contract mounts it with `sandbox="allow-scripts"`, so its origin is opaque and the page cannot reach its document. That isolation stays. The desktop shell puts the same rule in every frame (`../src-tauri/HASHOUT_LOG.md#browser-menu`).
 
 ## v0.16.0 · the family pass: gear, menus by keyboard, lists, Preferences, the tour and the side panel {#family-pass}
 - refers-to: src/shell/icons.ts :: settings · src/shell/menubar.ts :: key, altUp, openByKey, leave · src/shell/dropdown.ts, side-seam.ts, src/dock-tour.ts (new) · src/shell/settings.ts · src/panes/studio/zones.ts :: syncTerminal · src/dock-adapter.ts :: strings.tourClose · index.html (boot script, `.fx-seam`) · src/styles/seam.css, dropdown.css (new), settings.css, shell.css · ../src-tauri/src/window_store.rs (new), main.rs, build.rs, capabilities/default.json
