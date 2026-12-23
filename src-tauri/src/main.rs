@@ -1,5 +1,6 @@
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
 
+mod browser_menu;
 #[cfg(target_os = "linux")]
 mod desktop_entry;
 mod engine_start;
@@ -131,6 +132,7 @@ fn open_main(handle: &tauri::AppHandle, url: &str, key: Option<&str>) -> bool {
     let built = WebviewWindowBuilder::new(handle, "main", WebviewUrl::External(parsed))
         .title("form.ext")
         .initialization_script(window_store::script(handle, url.trim_end_matches('/')))
+        .initialization_script_for_all_frames(browser_menu::FRAMES)
         .visible(reveal::BUILD_VISIBLE)
         .background_color(reveal::BACKGROUND)
         .inner_size(width, height)

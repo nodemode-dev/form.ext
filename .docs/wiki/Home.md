@@ -4,7 +4,7 @@ The extension studio of the Form family. form.ext makes extensions for every For
 
 Every step is also a command line command and an MCP tool, so Claude Code and other agents make extensions the same way people do.
 
-**Current version:** v0.16.0 · **Stack:** Python 3.12 and FastAPI (engine), vanilla TypeScript and Vite with CodeMirror 6 (interface), Rust and Tauri 2 (desktop shell), Kotlin and Chaquopy (Android shell) · **Platforms:** macOS, Windows, Linux, Android (in testing), web (from source, and a browser demo in `demo/`)
+**Current version:** v0.16.1 · **Stack:** Python 3.12 and FastAPI (engine), vanilla TypeScript and Vite with CodeMirror 6 (interface), Rust and Tauri 2 (desktop shell), Kotlin and Chaquopy (Android shell) · **Platforms:** macOS, Windows, Linux, Android (in testing), web (from source, and a browser demo in `demo/`)
 
 ## Status at a glance
 

@@ -20,11 +20,25 @@ src-tauri/
 ├── icons/              the app icon set made by `tauri icon` from the owner's formext-app-dark-1024.png (v0.2.0; icon.svg is gone, the favicon and splash use PNGs of the in-app mark)
 └── src/
     ├── main.rs         engine start, main window, exit
+    ├── browser_menu.rs the right-click rule for frames the page cannot reach (#browser-menu)
     ├── reveal.rs       splash minimum, bar finish, fallback, rounded splash
     └── packaged.rs     `formext cli ...` and `formext mcp ...` handed to the engine binary
 ```
 
 ---
+
+## v0.16.1 · right-click inside an extension's panel {#browser-menu}
+- refers-to: src/browser_menu.rs (new, the family's shared file) · src/main.rs :: open_main · ../contract/host/host-bridge.ts :: mount · ../frontend/HASHOUT_LOG.md#browser-menu
+- kind: decision
+- logged: v0.16.1 · 2026-12-23 EST
+
+An extension's panel in Preview is a frame with `sandbox="allow-scripts"`, so its origin is opaque and the page cannot put its right-click rule inside. The shell can: `initialization_script_for_all_frames` runs `browser_menu::FRAMES` in every frame of the main window. The script does nothing in the window's own page, where `browser-menu.ts` has the same rule. The sandbox, the content security policy and the extension's files are as they were. The rule lives in the desktop window, so an extension's panel in a browser (a source run, the browser demo) keeps the browser's menu.
+
+A right-click menu that an extension draws itself still opens when its listener is on an element or on `document`. The one that does not is a listener on `window` that gives way when `defaultPrevented` is set: the shell's listener is on `window` too and runs first.
+
+The web view's Inspect entry goes with the menu. Tauri's own shortcut for the inspector stays (Ctrl+Shift+I, Cmd+Option+I on a Mac), since the `devtools` feature is on and `core:default` allows it: read in the source of tauri 2.11.6, not run.
+
+Checked in Chrome on the real panel with this script added to every frame: hidden on the heading, a button and the background, kept in the text field; without the script the menu opens on all four. `cargo check` passes on Linux. Not run in an installed app.
 
 ## v0.15.0 · form.ext's own titlebar on Linux and Windows {#titlebar}
 - refers-to: src/titlebar.rs (new, the family's shared copy from FormVFX) · src/main.rs :: open_main, main · build.rs · capabilities/default.json
