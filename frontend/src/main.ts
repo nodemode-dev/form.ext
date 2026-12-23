@@ -7,11 +7,13 @@ import './styles/shell.css';
 import './styles/settings.css';
 import './styles/seam.css';
 import './styles/dropdown.css';
+import { hideBrowserMenu } from './shell/browser-menu';
 import { bootScale } from './shell/ui-scale';
 import { boot } from './shell/shell';
 import { loadWindowKey } from './shell/window-key';
 import { demoMode, leaveDemo, pageDemo } from './demo/mode';
 
+if (!pageDemo()) hideBrowserMenu();
 bootScale();
 
 if (demoMode()) {

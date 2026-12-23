@@ -37,6 +37,7 @@ frontend/
     │   ├── products.ts    the thirteen product ids, names and glyphs
     │   ├── dom.ts         esc, h, qs, key labels
     │   ├── storage.ts     guarded localStorage
+    │   ├── browser-menu.ts the family's rule for the browser's right-click menu (#browser-menu)
     │   └── version.ts     VERSION
     ├── sim/              the simulated hosts of the twelve apps for Preview (notes: panes/preview/HASHOUT_LOG.md)
     ├── demo/             the in-app demo and the browser demo's page engine (see #in-app-demo)
@@ -46,6 +47,19 @@ frontend/
 Module notes: `panes/home` and `panes/new` in `panes/new/HASHOUT_LOG.md`; `panes/run` and `panes/publish` in `panes/run/HASHOUT_LOG.md`; `panes/docs/HASHOUT_LOG.md` also covers `docs/`, `.docs/wiki/` and `sdk/`; `panes/preview/HASHOUT_LOG.md` covers `src/sim/`. The CodeMirror 6 and Lezer packages the Edit pane bundles are pinned in `package.json` (exact versions) and listed in `NOTICE.md`.
 
 ---
+
+## v0.16.1 · right-click does not open the browser's menu {#browser-menu}
+- refers-to: src/shell/browser-menu.ts (new) · src/main.ts · public/splash.html · ../contract/host/host-bridge.ts :: mount
+- kind: decision
+- logged: v0.16.1 · 2026-12-23 EST
+
+- The window is a web page, so a right-click opened the web view's own menu (Back, Refresh, Save as, Print). `browser-menu.ts` is the family's file, the same bytes in every app: one listener on `document`, bubble phase, that touches no element.
+- The menu stays only where text is typed. `closest("input")` alone would also keep it on sliders, checkboxes and colour swatches, so the types that take no typing are named and left out.
+- The terminal keeps it: xterm moves its text box under the pointer on a right-click, so the menu there is Cut, Copy and Paste.
+- Android is skipped: a long press selects text there and no browser menu exists.
+- The splash has no script of ours to import from, so it carries one line of its own.
+- The browser demo (`data-demo="page"`) shares `main.ts` but runs in a visitor's browser, so it does not call it. The in-app demo does.
+- An extension's frame in Preview is not covered. The contract mounts it with `sandbox="allow-scripts"`, so its origin is opaque and the window cannot reach its document. That isolation is the contract's and stays; the extension's own page decides about right-click there.
 
 ## v0.16.0 · the family pass: gear, menus by keyboard, lists, Preferences, the tour and the side panel {#family-pass}
 - refers-to: src/shell/icons.ts :: settings · src/shell/menubar.ts :: key, altUp, openByKey, leave · src/shell/dropdown.ts, side-seam.ts, src/dock-tour.ts (new) · src/shell/settings.ts · src/panes/studio/zones.ts :: syncTerminal · src/dock-adapter.ts :: strings.tourClose · index.html (boot script, `.fx-seam`) · src/styles/seam.css, dropdown.css (new), settings.css, shell.css · ../src-tauri/src/window_store.rs (new), main.rs, build.rs, capabilities/default.json
