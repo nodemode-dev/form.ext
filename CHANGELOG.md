@@ -1,5 +1,14 @@
 # Changelog
 
+## v0.16.1 · 2026-12-23
+
+A small fix release.
+
+- **Fixed:** right-clicking the window no longer opens the browser's menu (Back, Refresh, Save as, Print). Text fields, the code editor and the terminal keep Cut, Copy and Paste.
+- **Fixed:** the same goes for an extension's own panel in Preview in the desktop app. The panel stays isolated as before and its text fields keep Cut, Copy and Paste. A right-click menu the extension draws itself still opens when it listens on an element or on `document`.
+- Checked here, on Linux: the type check, the interface build, the interface tests (268 passed), `cargo check` of the desktop shell, and right-clicks in Chrome over Home, Preferences, the Studio with its terminal and Preview, an extension's panel with the desktop shell's script added, and the splash.
+- Not run for this version: the desktop app itself, anything on Windows or macOS, the engine tests, an Android build, and the browser demo, which still says 0.14.0.
+
 ## v0.16.0 · 2026-12-21
 
 One command for the MCP server in every Form app, a side panel you can drag, menus by keyboard, and a Windows start that no longer waits on a Windows service.
