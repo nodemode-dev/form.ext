@@ -593,8 +593,9 @@ def submit(pid: str, checkout: str | None = None, include: list[str] | None = No
     root = registry_root()
     folder = root / "extensions" / eid
     record_file, written_file = root / f"{eid}.submission.json", root / f"{eid}.written.json"
-    before, written = _read_record(record_file), _read_record(written_file)
-    ours = _is_of(pid, before)
+    before, last = _read_record(record_file), _read_record(written_file)
+    written = last.get("files") or {}
+    ours = _is_of(pid, last or before)
     edits = _changed_by_hand(folder, written)
     mine = edits if ours else {}
     chosen = _chosen(pid, include, before if ours else {})
@@ -612,6 +613,8 @@ def submit(pid: str, checkout: str | None = None, include: list[str] | None = No
     staging = root / "extensions" / f".{eid}-{os.getpid()}"
     old = root / "extensions" / f".{eid}-old-{os.getpid()}"
     shutil.rmtree(staging, ignore_errors=True)
+    if old.exists():
+        _to_trash(old, f"submission-{eid}")
     staging.mkdir(parents=True)
     try:
         for rel, source in sorted({**files, **kept}.items()):
@@ -633,7 +636,7 @@ def submit(pid: str, checkout: str | None = None, include: list[str] | None = No
     in_trash = str(_to_trash(old, f"submission-{eid}")) if replaced else None
     shutil.rmtree(old, ignore_errors=True)
     by_hand = set(kept) | (set(texts) & set(mine))
-    written_file.write_text(json.dumps({rel: sha for rel, sha in now.items() if rel not in by_hand}, indent=2) + "\n", encoding="utf-8")
+    written_file.write_text(json.dumps({"project": pid, "prepared_at": time.time(), "files": {rel: sha for rel, sha in now.items() if rel not in by_hand}}, indent=2) + "\n", encoding="utf-8")
     screenshot = next((n for n in SCREENSHOT_NAMES if (folder / n).is_file()), None)
     fetch_note = _ensure_registry(checkout)
     checks = _registry_checks(root, folder, manifest, checkout)
