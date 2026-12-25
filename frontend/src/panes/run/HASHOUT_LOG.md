@@ -63,7 +63,7 @@ Last updated: 2026-11-08 · v0.2.0 a sheet of the Studio
 - logged: v0.1.0 · 2026-11-07
 
 1. FormPortal's command line when present: the `formportal_cli` setting or `FORMPORTAL_CLI` (a path to `formportal-cli`, or to a `formportal` runner, which then gets `cli` first), then `formportal-cli` on PATH, then `formportal` on PATH (the repository's runner takes `cli`), then a `formportal-cli` inside FormPortal's own install folder. It runs `extension-install --path FILE` with a 90 s limit and returns FormPortal's JSON (`installed`, `note`). A refusal that names a signature or policy is shown as FormPortal's refusal and nothing else is tried.
-2. Otherwise FormPortal itself, when FormPortal installed it: its launch target with the package path as the argument (FormPortal's `package_arg` picks the first argument ending in `.formpkg` and asks before it installs).
+2. Otherwise FormPortal itself, when FormPortal installed it: its launch target with the package path as the argument (FormPortal's `package_arg` picks the first argument ending in `.formpkg` and asks before it installs). On macOS the package goes as a document (`open -a FormPortal.app FILE`, since v0.16.2): `open` passes `--args` only to an app it starts, so an open FormPortal just came forward and form.ext said it had opened the package. FormPortal takes the document in both cases (`RunEvent::Opened`). Read, not run on a Mac.
 3. Otherwise the system's handler for `.formpkg` (`open`, `xdg-open`, `os.startfile`).
 The answer's `method` is `cli`, `app` or `system`. The installed Tauri app answers only `mcp` as its first argument, not `cli`, which is why the CLI is searched by its own name first.
 

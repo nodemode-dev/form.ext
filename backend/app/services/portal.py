@@ -541,7 +541,7 @@ def open_with_system(target: str) -> int:
 
 def _launch(target: Path, extra: list[str] | None = None) -> int:
     if sys.platform == "darwin":
-        return _spawn(["open", str(target)] + (["--args", *extra] if extra else []))
+        return _spawn(["open", "-a", str(target), *extra] if extra else ["open", str(target)])
     return _spawn([str(target), *(extra or [])], cwd=str(target.parent))
 
 
