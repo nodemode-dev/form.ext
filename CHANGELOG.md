@@ -1,5 +1,44 @@
 # Changelog
 
+## v0.16.2 · 2026-12-25
+
+A fix release about not losing work: unsaved files, the files you prepare for the registry, and projects that share an id.
+
+### Your files
+
+- **Fixed:** closing the window or quitting with unsaved files asks whether to save them all, discard them or stay, in every open project. Before, the changes were gone.
+- **Fixed:** Save All leaves a file alone that another program changed and opens it so you can choose; saving a single such file asks first. A change that a formatter or an agent makes right after you save now shows in the editor.
+- **Fixed:** a file with Windows line endings keeps them, and a script in a folder opened in place stays executable.
+- **Fixed:** Package, Install with FormPortal, Prepare Submission, Submit to Registry and Open pull request ask about unsaved changes. Before, they used the last saved files without saying so.
+- **Fixed:** a folder with `node_modules` can be copied in.
+
+### Publish and the registry
+
+- **Fixed:** the LICENSE, the texts and the screenshot you finish for the registry are kept. Missing texts are written into your project (form.ext asks first for a folder opened in place). Before, the next submit deleted what you had written.
+- **Changed:** a submission holds the package, its source and its texts. Everything else stays on your computer and is listed under Left out; Choose Files, or `submit --include`, adds from that list. Names that start with a dot and key files never go, and the pull request dialog shows every file that becomes public.
+- **Fixed:** when the registry would leave out a file of the extension, form.ext says which one and sends nothing. Before, the pull request could arrive without the extension's page.
+- **Fixed:** an id or version that is not in the contract's form is refused before anything is written.
+- **Fixed:** two projects with the same id keep a submission each, and Publish says when the project changed after you prepared it. The builds of a deleted project go to the trash folder with it, so a new project of that name starts empty.
+- **Changed:** package addresses and the texts name formai.tools, the family's site, instead of formai.studio, which stays its mirror.
+
+### Check
+
+- **Fixed:** working code is no longer called broken because of a name: `cache.fetch(...)`, a property named `localStorage`, a file name with a space, a word in a title. Browser storage inside a `try` with a `catch` is a warning.
+- **Fixed:** calls made with variables or under another name for the SDK, calls to FormCite, re-exports of a missing file and repeated panel or command ids are seen. For a permission it finds no call for, Check now says to look at the code first.
+- **New:** Prepare Submission and Install with FormPortal can go on past code errors after asking, as Package does (`publish --anyway`). Contract errors always stop.
+
+### Run in App, Preview and the contract
+
+- **Fixed:** a project is listed once in an app's `dev.json`, also after its id or app changed, deleting it takes it out, and every entry has a button to take it out. One malformed entry no longer stops the page or the app's other development extensions.
+- **New:** FormTray extensions can ask for the `apps` permission. The contract kit in `contract/` has it, for FormTray only, and Preview's FormTray checks it as FormTray does.
+- **Fixed:** extensions for FormTxt, FormCel and FormCite can be imported. No released version of these apps loads extensions yet, and Check and Run in App say so. They also say when an app does not take FormCite calls yet, and the Hello example loads in the apps again.
+- **Fixed:** Allow now in Preview works for extensions that use FormCite.
+- **Improved:** Preview keeps an extension to its own package, its own frame and public internet addresses, and the desktop window's key goes to the window's own page only.
+- **Fixed:** the packaged Linux app starts git, gh and the Form apps with the system's own libraries. On a Mac, Send to FormPortal reaches a FormPortal that is already open.
+
+- Checked here, on Linux: the type check, the interface build, the engine tests (655 passed), the interface tests (268 passed), `cargo check` and the tests of the desktop shell, all 36 starters and the registry's 13 packages in Check, all 36 starters in Preview in Chrome, and the desktop window itself with the engine from source: closing with and without unsaved files, more than one press of the close button, Cancel, save all and discard.
+- Not run for this version: anything on Windows or macOS, an installed app, the packaged engine, a pull request on GitHub, an Android build, and the browser demo, which still says 0.14.0.
+
 ## v0.16.1 · 2026-12-23
 
 A small fix release.
