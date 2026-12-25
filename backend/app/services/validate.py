@@ -485,10 +485,10 @@ TRAY_STRING = re.compile(r"""['"`](app\.open|app\.quit|view\.show|apps\.rescan|u
 TRAY_EITHER = ("app.run", "app.commands")
 
 
-SDK_IMPORT = re.compile(r"""\bimport\s*\{([^}]*)\}\s*from\s*['"][^'"\n]*formext[^'"\n]*['"]""")
-SDK_CLASS = re.compile(r"(?:([A-Za-z_$][\w$]*)\s*=\s*)?\bclass\b(?:\s+(?!extends\b)([A-Za-z_$][\w$]*))?[^{};]*\{")
-SDK_MADE = re.compile(r"([A-Za-z_$][\w$]*)\s*[=:]\s*new\s+([A-Za-z_$][\w$]*)")
-SDK_SAME = re.compile(r"([A-Za-z_$][\w$]*)\s*=\s*([A-Za-z_$][\w$]*)\s*(?=[;,)}\n]|$)")
+SDK_IMPORT = re.compile(r"(?<![\w.$])import\s*(?:[\w$]+\s*,\s*)?\{([^{}]*)\}\s*from\b")
+SDK_CLASS = re.compile(r"(?<![\w$])(?:([A-Za-z_$][\w$]*)\s*=\s*)?\bclass\b(?:\s+(?!extends\b)([A-Za-z_$][\w$]*))?[^{};]*\{")
+SDK_MADE = re.compile(r"(?<![\w$])([A-Za-z_$][\w$]*)\s*[=:]\s*new\s+(?:[A-Za-z_$][\w$]*\s*\.\s*)?([A-Za-z_$][\w$]*)")
+SDK_SAME = re.compile(r"(?<![\w$])([A-Za-z_$][\w$]*)\s*=\s*(?:(?:window|globalThis|self)\s*\.\s*)?([A-Za-z_$][\w$]*)\s*(?=[;,)}\n]|$)")
 OWNER = re.compile(r"([A-Za-z_$][\w$]*)\s*\??\.$")
 GLOBALS = ("window", "globalThis", "self")
 BRACE = re.compile(r"[{}]")
@@ -500,22 +500,22 @@ def is_sdk(text: str) -> bool:
     return "class FormExt" in text and "host.hello" in text
 
 
-def sdk_names(texts: list[str]) -> set[str]:
+def sdk_names(scans: list[tuple[str, str]]) -> set[str]:
     """What a package's code calls its SDK object: the imported formext and its other names, and whatever holds a new FormExt, also when a bundler renamed the class."""
     names, classes = {"formext"}, {"FormExt"}
-    for text in texts:
-        for clause in SDK_IMPORT.findall(text):
+    for code, bare in scans:
+        for clause in SDK_IMPORT.findall(bare):
             for given, name in re.findall(r"([\w$]+)(?:\s+as\s+([\w$]+))?", clause):
                 (names if given == "formext" else classes if given == "FormExt" else set()).add(name or given)
-        at = text.find("host.hello")
+        at = code.find("host.hello")
         last = None
-        for last in SDK_CLASS.finditer(text, 0, max(at, 0)):
+        for last in SDK_CLASS.finditer(bare, 0, max(at, 0)):
             pass
         classes |= {name for name in (last.groups() if last else ()) if name}
-    for text in texts:
-        names |= {name for name, made in SDK_MADE.findall(text) if made in classes}
-    for text in texts:
-        names |= {name for name, same in SDK_SAME.findall(text) if same in names}
+    names |= {name for _code, bare in scans for name, made in SDK_MADE.findall(bare) if made in classes}
+    same = [pair for _code, bare in scans for pair in SDK_SAME.findall(bare)]
+    while more := {name for name, was in same if was in names} - names:
+        names |= more
     return names
 
 
@@ -599,9 +599,9 @@ class Linter:
         if method not in self.uses:
             self.uses[method] = (self.rel(file), t.pos(offset)[0])
 
-    def js(self, file: Path, text: str, base_offset: int = 0, t: Text | None = None) -> None:
+    def js(self, file: Path, text: str, base_offset: int = 0, t: Text | None = None, scan: tuple[str, str] | None = None) -> None:
         t = t or Text(text)
-        code, bare = scan_js(text)
+        code, bare = scan or scan_js(text)
         guarded = guarded_spans(bare)
         for rule, rx, message, fix in JS_RULES:
             for m in rx.finditer(bare):
@@ -715,13 +715,14 @@ class Linter:
                 read.append((p, p.read_text(encoding="utf-8", errors="replace")))
             except OSError:
                 continue
-        self.sdk = sdk_names([text for p, text in read if p.suffix.lower() != ".css"])
+        scans = {p: scan_js(text) for p, text in read if p.suffix.lower() in (".js", ".mjs")}
+        self.sdk = sdk_names(list(scans.values()))
         for p, text in read:
             suffix = p.suffix.lower()
             if suffix in (".js", ".mjs"):
                 if is_sdk(text):
                     continue
-                self.js(p, text)
+                self.js(p, text, scan=scans[p])
             elif suffix == ".css":
                 self.css(p, text)
             else:
@@ -830,7 +831,7 @@ def validate_folder(folder: Path, prefix: str = "") -> dict:
                         fix = FIX.get(key, "")
                         out.add("host", f"An API 1 host would refuse it: {ext.reason}.", mfile, key_line(key), 0, fix, path=key)
                         reported.add(key)
-                elif refusal := no_fcite(app := next((name for pid, name, _ in templates.HOSTS if pid == product), product), product, ext.permissions):
+                elif product not in NO_HOST_YET and (refusal := no_fcite(app := next((name for pid, name, _ in templates.HOSTS if pid == product), product), product, ext.permissions)):
                     out.add("host", f"{app} will refuse this extension: {refusal}.", mfile, key_line("permissions"), 0, f'Leave "fcite.addon" and "services" out of the build for {app} until it supports them (contract section 6a).', severity="warning", path="permissions")
             except Exception as e:
                 out.add("host", f"The host check stopped: {type(e).__name__}.", mfile, 1, 0, "")

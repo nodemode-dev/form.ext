@@ -484,30 +484,34 @@ const TRAY_ACTIONS = ['app.open', 'app.quit', 'view.show', 'apps.rescan', 'updat
 const TRAY_STRING = /['"`](app\.open|app\.quit|view\.show|apps\.rescan|updates\.open)['"`]/g;
 const TRAY_EITHER = ['app.run', 'app.commands'];
 
-const SDK_IMPORT = /\bimport\s*\{([^}]*)\}\s*from\s*['"][^'"\n]*formext[^'"\n]*['"]/g;
-const SDK_CLASS = /(?:([A-Za-z_$][\w$]*)\s*=\s*)?\bclass\b(?:\s+(?!extends\b)([A-Za-z_$][\w$]*))?[^{};]*\{/g;
-const SDK_MADE = /([A-Za-z_$][\w$]*)\s*[=:]\s*new\s+([A-Za-z_$][\w$]*)/g;
-const SDK_SAME = /([A-Za-z_$][\w$]*)\s*=\s*([A-Za-z_$][\w$]*)\s*(?=[;,)}\n]|$)/g;
+const SDK_IMPORT = /(?<![\w.$])import\s*(?:[\w$]+\s*,\s*)?\{([^{}]*)\}\s*from\b/g;
+const SDK_CLASS = /(?<![\w$])(?:([A-Za-z_$][\w$]*)\s*=\s*)?\bclass\b(?:\s+(?!extends\b)([A-Za-z_$][\w$]*))?[^{};]*\{/g;
+const SDK_MADE = /(?<![\w$])([A-Za-z_$][\w$]*)\s*[=:]\s*new\s+(?:[A-Za-z_$][\w$]*\s*\.\s*)?([A-Za-z_$][\w$]*)/g;
+const SDK_SAME = /(?<![\w$])([A-Za-z_$][\w$]*)\s*=\s*(?:(?:window|globalThis|self)\s*\.\s*)?([A-Za-z_$][\w$]*)\s*(?=[;,)}\n]|$)/g;
 const OWNER = /([A-Za-z_$][\w$]*)\s*\??\.$/;
 const GLOBALS = ['window', 'globalThis', 'self'];
 
 const isSdk = (t: string) => t.includes('class FormExt') && t.includes('host.hello');
 
-function sdkNames(texts: string[]): Set<string> {
+function sdkNames(scans: [string, string][]): Set<string> {
   const names = new Set(['formext']);
   const classes = new Set(['FormExt']);
-  for (const text of texts) {
-    for (const [, clause] of text.matchAll(SDK_IMPORT)) {
+  for (const [code, bare] of scans) {
+    for (const [, clause] of bare.matchAll(SDK_IMPORT)) {
       for (const [, given, name] of clause.matchAll(/([\w$]+)(?:\s+as\s+([\w$]+))?/g)) {
         if (given === 'formext') names.add(name || given);
         else if (given === 'FormExt') classes.add(name || given);
       }
     }
-    const last = [...text.slice(0, Math.max(text.indexOf('host.hello'), 0)).matchAll(SDK_CLASS)].pop();
+    const last = [...bare.slice(0, Math.max(code.indexOf('host.hello'), 0)).matchAll(SDK_CLASS)].pop();
     for (const name of last ? [last[1], last[2]] : []) if (name) classes.add(name);
   }
-  for (const text of texts) for (const [, name, made] of text.matchAll(SDK_MADE)) if (classes.has(made)) names.add(name);
-  for (const text of texts) for (const [, name, same] of text.matchAll(SDK_SAME)) if (names.has(same)) names.add(name);
+  for (const [, bare] of scans) for (const [, name, made] of bare.matchAll(SDK_MADE)) if (classes.has(made)) names.add(name);
+  const same = scans.flatMap(([, bare]) => [...bare.matchAll(SDK_SAME)]);
+  for (let size = 0; size !== names.size; ) {
+    size = names.size;
+    for (const [, name, was] of same) if (names.has(was)) names.add(name);
+  }
   return names;
 }
 
@@ -609,9 +613,9 @@ class Linter {
     if (!this.uses.has(method)) this.uses.set(method, [this.rel(file), t.pos(offset)[0]]);
   }
 
-  js(file: string, src: string, base = 0, t?: Text): void {
+  js(file: string, src: string, base = 0, t?: Text, scan?: [string, string]): void {
     t = t ?? new Text(src);
-    const [code, bare] = scanJs(src);
+    const [code, bare] = scan ?? scanJs(src);
     const guarded = guardedSpans(bare);
     for (const [rule, rx, message, fix] of JS_RULES) {
       for (const m of all(rx, bare)) {
@@ -718,7 +722,8 @@ class Linter {
   }
 
   run(files: string[]): void {
-    this.sdk = sdkNames(files.filter((p) => LINT_TYPES.has(suffix(p)) && suffix(p) !== '.css' && this.folder.get(p)!.length <= TEXT_LIMIT).map((p) => decode(this.folder.get(p)!)));
+    const scans = new Map(files.filter((p) => ['.js', '.mjs'].includes(suffix(p)) && this.folder.get(p)!.length <= TEXT_LIMIT).map((p) => [p, scanJs(decode(this.folder.get(p)!))]));
+    this.sdk = sdkNames([...scans.values()]);
     for (const p of files) {
       const s = suffix(p);
       if (!LINT_TYPES.has(s)) continue;
@@ -727,7 +732,7 @@ class Linter {
       const src = decode(data);
       if (s === '.js' || s === '.mjs') {
         if (isSdk(src)) continue;
-        this.js(p, src);
+        this.js(p, src, 0, undefined, scans.get(p));
       } else if (s === '.css') this.css(p, src);
       else this.html(p, src);
     }
