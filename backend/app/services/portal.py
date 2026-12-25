@@ -14,7 +14,7 @@ from pathlib import Path
 
 from app.services import formportal_paths, paths, settings
 from app.services.bus import bus
-from app.services.workspace import NotFound, WorkspaceError, workspace
+from app.services.workspace import PACKAGE, NotFound, WorkspaceError, workspace
 
 paths.use_contract()
 formext_host = importlib.import_module("formext_host")
@@ -292,7 +292,7 @@ def dev_add(product: str, ext_id: str, path: str) -> dict:
     current = read_dev(product)
     if current["problems"] and current["exists"]:
         raise PortalError(f"{current['file']} does not follow the contract ({'; '.join(current['problems'])}); fix or remove it first")
-    rows = [r for r in current["dev"]["extensions"] if r.get("id") != ext_id]
+    rows = [r for r in current["dev"]["extensions"] if r.get("id") != ext_id and not _points_at(r, folder)]
     rows.append({"id": ext_id, "path": str(folder), "added": _now()})
     return write_dev(product, {**_empty_dev(product), "extensions": rows})
 
@@ -305,6 +305,34 @@ def dev_remove(product: str, ext_id: str) -> dict:
     if len(kept) == len(rows):
         raise NotFound(f"{ext_id} is not in {app_name(product)}'s dev.json")
     return write_dev(product, {**_empty_dev(product), "extensions": kept})
+
+
+def _points_at(row: dict, folder: Path) -> bool:
+    project = folder.parent if folder.name == PACKAGE else folder
+    try:
+        return Path(str(row.get("path", ""))).expanduser().resolve() in (project, project / PACKAGE)
+    except (OSError, RuntimeError):
+        return False
+
+
+def dev_rows_of(folder: Path) -> list[dict]:
+    return [{"product": product, "id": row.get("id")} for product in NAMES for row in read_dev(product)["dev"]["extensions"] if _points_at(row, folder)]
+
+
+def dev_forget(folder: Path, keep: str = "") -> dict:
+    """Takes a project folder out of every app's dev.json, whatever id it is listed under. A file that does not follow the contract is left as it is."""
+    out: dict[str, list[str]] = {"removed": [], "still_listed": []}
+    for product in sorted({row["product"] for row in dev_rows_of(folder)} - {keep}):
+        current = read_dev(product)
+        kept = [r for r in current["dev"]["extensions"] if not _points_at(r, folder)]
+        try:
+            if current["problems"]:
+                raise PortalError("; ".join(current["problems"]))
+            write_dev(product, {**_empty_dev(product), "extensions": kept})
+            out["removed"].append(product)
+        except (OSError, PortalError):
+            out["still_listed"].append(product)
+    return out
 
 
 def _served_row(product: str, row: dict) -> dict | None:
@@ -391,7 +419,10 @@ def app_version(product: str, found: dict | None = None) -> str:
 def host_view(product: str, ext_id: str, folder: Path, version: str = "") -> dict:
     ext = formext_host.Extension(id=ext_id, version="0.0.0", source="development", path=Path(folder))
     used = version or "999.0.0"
-    formext_host.check(ext, product, used, app_name(product))
+    try:
+        formext_host.check(ext, product, used, app_name(product))
+    except Exception as exc:
+        ext.state, ext.reason = "refused", f"its manifest.json could not be read as an extension's ({type(exc).__name__}); Check lists what to correct"
     return {"state": ext.state, "reason": ext.reason, "name": ext.name, "version": ext.version, "panels": ext.panels, "commands": ext.commands, "permissions": ext.permissions, "app_version": version or None}
 
 
@@ -434,6 +465,7 @@ def project_status(pid: str) -> dict:
     ext_id = str(manifest.get("id") or "")
     folder = Path(project["package_dir"]).resolve()
     out = {"project": pid, "product": product, "id": ext_id, "package_dir": str(folder), "listed": False, "entry": None, "other_path": None, "host": None, "app": None}
+    out["old_rows"] = [row for row in dev_rows_of(folder) if (row["product"], row["id"]) != (product, ext_id)]
     if product not in NAMES:
         return out
     found = installs()
@@ -460,6 +492,7 @@ def run_project(pid: str) -> dict:
     if project["manifest_error"]:
         raise PortalError(project["manifest_error"])
     dev_add(product, str(project["manifest"].get("id") or ""), project["package_dir"])
+    dev_forget(Path(project["package_dir"]).resolve(), keep=product)
     status = project_status(pid)
     bus.emit("runapp.running", {"id": pid, "product": product, "state": status["host"]["state"] if status["host"] else None})
     return status
@@ -467,7 +500,8 @@ def run_project(pid: str) -> dict:
 
 def stop_project(pid: str) -> dict:
     project = workspace.get(pid)
-    dev_remove(project["product"], str(project["manifest"].get("id") or ""))
+    if not dev_forget(Path(project["package_dir"]).resolve())["removed"]:
+        dev_remove(project["product"], str(project["manifest"].get("id") or ""))
     return project_status(pid)
 
 

@@ -100,7 +100,10 @@ on('GET', `/api/projects/${seg}`, (m, r) => {
   if (r.query.get('touch') !== 'false') workspace.touch(p.id);
   return p;
 });
-on('DELETE', `/api/projects/${seg}`, (m) => workspace.remove(d(m[1])));
+on('DELETE', `/api/projects/${seg}`, (m) => {
+  const folder = workspace.packageDir(d(m[1]));
+  return { ...workspace.remove(d(m[1])), run_in_app: portal.devForget(folder) };
+});
 on('GET', `/api/projects/${seg}/files`, (m) => ({ id: d(m[1]), package_prefix: workspace.packagePrefix(d(m[1])), files: workspace.listFiles(d(m[1])) }));
 on('POST', `/api/projects/${seg}/move`, (m, r) => {
   const b = json(r);

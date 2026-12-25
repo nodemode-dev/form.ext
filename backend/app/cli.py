@@ -790,6 +790,8 @@ def _say_run(d: dict) -> str:
     lines.append(f"{app.get('name') or d.get('product')}: " + (f"installed {app.get('version') or ''}" if app.get("installs") else "not installed by FormPortal on this computer"))
     if d.get("other_path"):
         lines.append(f"dev.json lists this id at another folder: {d['other_path']}")
+    for row in d.get("old_rows") or []:
+        lines.append(f"{row['product']} still lists this folder as {row['id']}: run-in-app replaces that entry, --remove takes it out")
     if d.get("opened"):
         lines.append(f"opened {d['opened'].get('opened')}")
     return "\n".join(lines)

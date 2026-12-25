@@ -237,11 +237,11 @@ def check(ext: Extension, product: str, app_version: str, app_name: str) -> Exte
     if manifest.get("native"):
         return refuse(f"native extensions are not supported by {app_name}")
     perms = manifest.get("permissions") or []
-    if not isinstance(perms, list) or any(p not in PERMISSIONS for p in perms):
+    if not isinstance(perms, list) or any(not isinstance(p, str) or p not in PERMISSIONS for p in perms):
         return refuse("it asks for a permission that does not exist")
     ext.permissions = list(dict.fromkeys(perms))
     services = manifest.get("services") or []
-    if not isinstance(services, list) or any(s not in SERVICES for s in services):
+    if not isinstance(services, list) or any(not isinstance(s, str) or s not in SERVICES for s in services):
         return refuse("it asks for a family service that is not in the catalog")
     if services and "fcite.addon" not in ext.permissions:
         return refuse("it names family services without the fcite.addon permission")
@@ -254,7 +254,9 @@ def check(ext: Extension, product: str, app_version: str, app_name: str) -> Exte
     if not isinstance(entry, str):
         return refuse("its entry.ui is not a path inside the package")
     contributes = manifest.get("contributes") if isinstance(manifest.get("contributes"), dict) else {}
-    panels = [p for p in contributes.get("panels") or [] if isinstance(p, dict) and LOCAL_RE.match(str(p.get("id", ""))) and p.get("title")]
+    if any(not isinstance(contributes.get(group) or [], list) for group in ("panels", "commands")):
+        return refuse("its panels and commands are not lists")
+    panels =[p for p in contributes.get("panels") or [] if isinstance(p, dict) and LOCAL_RE.match(str(p.get("id", ""))) and p.get("title")]
     commands = [c for c in contributes.get("commands") or [] if isinstance(c, dict) and LOCAL_RE.match(str(c.get("id", ""))) and c.get("title")]
     if (panels or commands) and not entry:
         return refuse("it contributes panels or commands but has no entry.ui")

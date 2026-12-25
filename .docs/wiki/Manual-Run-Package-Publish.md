@@ -10,7 +10,7 @@ Run in App loads your extension, live, in the real app, with no packaging. On a 
 2. The sheet lists **Form apps on this computer** with their **State** (**Installed** or not), version and where they **Loads from**, and says whether the app will load this project (Ready, Needs Permission, or Refused with the reason, such as a minimum app version newer than the installed app).
 3. Choose **Open App** to start the app. Your extension is in its Extensions menu.
 4. Save in form.ext; the app picks it up on its next reload. **Reload in App** (**Project, Reload Extension in App**) makes it read dev.json again.
-5. F5 again stops it (removes the project from dev.json).
+5. F5 again stops it (removes the project from dev.json). Deleting the project removes it too, and the small button beside an entry under **In development** takes out any other.
 
 **Install with FormPortal** builds the package and sends it to FormPortal; **Manage in FormPortal** opens FormPortal. **Refresh** reads FormPortal's folder again. Preferences, FormPortal sets FormPortal's folder and command line.
 

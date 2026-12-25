@@ -172,7 +172,8 @@ The pane shows:
 
 - the app, whether it is installed (from FormPortal's records and the usual install places) and its version; Open starts it;
 - whether this project is listed in `dev.json`, and, from the contract's host rules, whether the app will load it (Ready, Needs Permission, or Refused with the reason, for example a `minimum_app` newer than the installed app);
-- Run in the app (F5), which adds the project to `dev.json`, and Stop in the app, which removes it;
+- Run in the app (F5), which adds the project to `dev.json`, and Stop in the app, which removes it. A project is listed once: after its id or its app changed, Run replaces the old entry, and deleting a project takes its entry out;
+- for each app, what is in development there, with a button that takes an entry out of `dev.json`;
 - Reload in App, which touches `dev.json` so the app reads it again;
 - Install with FormPortal (build the package and hand it to FormPortal) and Manage in FormPortal.
 

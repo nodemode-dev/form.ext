@@ -76,7 +76,11 @@ def get_project(pid: str, touch: bool = True):
 
 @router.delete("/{pid}")
 def remove_project(pid: str):
-    return workspace.remove(pid)
+    from app.services import portal
+
+    folder = workspace.package_dir(pid).resolve()
+    result = workspace.remove(pid)
+    return {**result, "run_in_app": portal.dev_forget(folder)}
 
 
 @router.get("/{pid}/files")

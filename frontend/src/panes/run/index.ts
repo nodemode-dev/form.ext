@@ -26,6 +26,7 @@ interface Status {
   listed: boolean;
   entry: { id: string; path: string; added?: string } | null;
   other_path: string | null;
+  old_rows?: { product: string; id: string }[];
   host: HostView | null;
   app: { name: string; version: string | null; installs: Install[]; launchable: boolean } | null;
   dev?: { file: string; exists: boolean; problems: string[]; count: number };
@@ -233,6 +234,7 @@ function mount(el: HTMLElement, ctx: ShellContext): () => void {
     if (s.dev?.problems.length) setStatus('error', `${app.name}’s dev.json does not follow the contract (${s.dev.problems.join('; ')}). Fix or delete ${s.dev.file}.`);
     else if (host && host.state !== 'ready') setStatus('error', `${app.name} would refuse it: ${host.reason}. Fix it in Edit, then Run again.`);
     else if (s.listed) setStatus('success', `Listed in ${app.name}’s dev.json. A running ${app.name} loads it within two seconds as a Development extension and serves its files straight from this project, so a saved change shows the next time you open its panel.`);
+    else if (s.old_rows?.length) setStatus('warning', `${s.old_rows.map((r) => `${productName(r.product) || r.product} still lists this folder as ${r.id}`).join('; ')}, from before the id or the app in its manifest changed. Run replaces that entry.`);
     else if (s.other_path) setStatus('warning', `${app.name}’s dev.json lists ${s.id} from another folder (${s.other_path}). Run replaces that entry with this project.`);
     else setStatus('info', `Run writes this project into ${app.name}’s dev.json, so ${app.name} loads it live, without packaging.`);
   }
@@ -256,7 +258,7 @@ function mount(el: HTMLElement, ctx: ShellContext): () => void {
         devCell.innerHTML = app.dev.problems.length
           ? `<span class="chip error">${icon('error', 12)}dev.json is not valid</span>`
           : dev.length
-            ? dev.map((d) => `<div class="run-dev-row" title="${esc(d.path)}${d.added ? ` · added ${esc(when(d.added))}` : ''}"><span class="chip ${d.host.state === 'ready' ? 'success' : 'error'}">${esc(d.host.name || d.id)}</span>${d.host.state === 'ready' ? '' : `<span class="run-dev-reason">${esc(d.host.reason)}</span>`}${d.project ? '' : '<span class="run-dev-outside">outside form.ext</span>'}</div>`).join('')
+            ? dev.map((d) => `<div class="run-dev-row" title="${esc(d.path)}${d.added ? ` · added ${esc(when(d.added))}` : ''}"><span class="chip ${d.host.state === 'ready' ? 'success' : 'error'}">${esc(d.host.name || d.id)}</span>${d.host.state === 'ready' ? '' : `<span class="run-dev-reason">${esc(d.host.reason)}</span>`}${d.project ? '' : '<span class="run-dev-outside">outside form.ext</span>'}<button class="btn icon sm ghost run-dev-remove" type="button" data-id="${esc(d.id)}" data-path="${esc(d.path)}" title="Take ${esc(d.id)} out of dev.json" aria-label="Take ${esc(d.id)} out of dev.json">${icon('close', 12)}</button></div>`).join('')
             : '<span class="run-faint">None</span>';
       }
       const ext = app.extensions;
@@ -317,6 +319,15 @@ function mount(el: HTMLElement, ctx: ShellContext): () => void {
     });
   }
 
+  async function removeRow(product: string, id: string, path: string): Promise<void> {
+    const name = productName(product);
+    if (!(await ctx.dialog.confirm(`Take ${id} out of ${name}?`, `${name} stops loading this extension from ${path}. The folder and its files stay as they are; Run in App lists it again.`, 'Take Out'))) return;
+    await act(async () => {
+      await ctx.api.del(`/api/runapp/apps/${product}/dev/${encodeURIComponent(id)}`);
+      ctx.notify(`${id} is no longer loaded in ${name}.`, 'info');
+    });
+  }
+
   async function openHost(product: string): Promise<void> {
     if (onAndroid()) {
       if (!(await openApp(product))) ctx.notify(`${productName(product)} could not be opened on this device.`, 'error');
@@ -345,6 +356,10 @@ function mount(el: HTMLElement, ctx: ShellContext): () => void {
   manageBtn.addEventListener('click', () => void act(() => (onAndroid() ? openHost('formportal') : ctx.api.post(`/api/runapp/apps/${ctx.project.current()!.product}/manage`))));
   for (const [product, tr] of rows) {
     tr.querySelector('.run-row-open')!.addEventListener('click', () => void act(() => openHost(product)));
+    tr.querySelector('.run-cell-dev')!.addEventListener('click', (ev) => {
+      const btn = (ev.target as Element).closest<HTMLButtonElement>('.run-dev-remove');
+      if (btn) void removeRow(product, btn.dataset.id!, btn.dataset.path!);
+    });
   }
   q('.run-choose').addEventListener('click', () => void chooseProject());
   q('.run-new').addEventListener('click', () => ctx.openPane('new'));
