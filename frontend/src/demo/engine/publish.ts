@@ -1,7 +1,7 @@
 import { emit } from '../../shell/events';
 import { now, utf8 } from './bytes';
 import { bad, HttpError, notFound } from './errors';
-import { ID_RE, PLAIN, VERSION_RE } from './kit';
+import { filesOf, ID_RE, PLAIN, VERSION_RE } from './kit';
 import type { Json } from './kit';
 import { keys } from './keys';
 import { DEFAULT_URL, packages } from './package';
@@ -11,7 +11,7 @@ import { registryShelf } from './library';
 import { schemaErrors, validateFolder } from './validate';
 import * as fs from './vfs';
 import { dataDir, folderAt, readJson, workspace, writeJson } from './workspace';
-import { writeZip } from './zip';
+import { crc32, readInfos, writeZip } from './zip';
 import packageSchema from '../../../../contract/schema/package.schema.json';
 import extensionsSchema from '../../../../contract/schema/extensions.schema.json';
 
@@ -108,21 +108,36 @@ function readme(e: Json, publishers: Json[], pkg: string): string {
 const isId = (value: unknown): value is string => typeof value === 'string' && ID_RE.test(value);
 const isVersion = (value: unknown): value is string => typeof value === 'string' && VERSION_RE.test(value);
 
+const isOf = (pid: string, record: Json) => record?.project === pid && Number(record.prepared_at ?? 0) >= Number(workspace.get(pid).created ?? 0);
+
+function folders(pid: string, m: Json): string[] {
+  const shared = `${submissionsDir()}/${m.id}-${m.version}`;
+  return [shared, `${shared}-${pid}`];
+}
+
+function folderFor(pid: string, m: Json): string {
+  const [shared, own] = folders(pid, m);
+  return [undefined, pid].includes(readJson(`${shared}/submission.json`)?.project) ? shared : own;
+}
+
+function sourceChanged(pid: string, data: Json): boolean {
+  const sent = fs.read(`${data.folder}/${data.package}`);
+  if (!sent) return true;
+  const folder = workspace.folder(pid);
+  const now = filesOf(folder)[0];
+  const infos = new Map(readInfos(sent).map((i) => [i.filename, i]));
+  return infos.size !== now.length || now.some((rel) => infos.get(rel)?.file_size !== folder.get(rel)!.length || infos.get(rel)?.crc !== crc32(folder.get(rel)!));
+}
+
 function latest(pid: string): Json {
   const m = workspace.manifest(pid);
   if (!isId(m.id) || !isVersion(m.version)) return null;
-  const folder = `${submissionsDir()}/${m.id}-${m.version}`;
+  const folder = folders(pid, m).find((f) => isOf(pid, readJson(`${f}/submission.json`)));
+  if (!folder) return null;
   const data = readJson(`${folder}/submission.json`);
-  if (!data) return null;
   data.folder = folder;
   data.files = fs.children(folder).filter((n) => !n.startsWith('.') && fs.isFile(`${folder}/${n}`)).sort();
-  let built: Json[] = [];
-  try {
-    built = packages.list(pid);
-  } catch {
-    built = [];
-  }
-  data.stale = Boolean(built[0] && built[0].sha256 !== data.sha256);
+  data.stale = sourceChanged(pid, data);
   return data;
 }
 
@@ -156,7 +171,7 @@ export async function prepare(pid: string, url = '', publisher = '', passphrase 
   const problems = indexProblems(index);
   if (problems.length) throw bad(`the index entry would not pass extensions.schema.json: ${problems.join('; ')}`);
   const source = packages.file(pid, sha);
-  const folder = `${submissionsDir()}/${manifest.id}-${manifest.version}`;
+  const folder = folderFor(pid, manifest);
   const record = { format: 'formext-submission', format_version: 1, project: pid, id: e.id, version: e.version, product: e.product, sha256: sha, bytes: e.bytes, package: source.name, url: e.url, url_default: made.url_default, signed_by: signedBy || null, prepared_at: now(), entry: e, publishers };
   fs.batch(() => {
     fs.remove(folder);
@@ -271,7 +286,7 @@ export function registrySubmission(pid: string): Json {
   }
   if (!isId(id)) return null;
   const data = readJson(`${registryRoot()}/${id}.submission.json`);
-  return data && data.project === pid ? data : null;
+  return isOf(pid, data) ? data : null;
 }
 
 function dotted(rel: string): string {

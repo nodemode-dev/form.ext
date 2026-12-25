@@ -83,6 +83,11 @@ def _read_json(path: Path):
         return None
 
 
+def _has_builds(pid: str) -> bool:
+    folder = paths.builds_dir() / pid
+    return folder.is_dir() and any(folder.iterdir())
+
+
 class Workspace:
     def __init__(self) -> None:
         self._lock = threading.RLock()
@@ -95,6 +100,7 @@ class Workspace:
         data.setdefault("linked", {})
         data.setdefault("recent", [])
         data.setdefault("meta", {})
+        data.setdefault("unlinked", {})
         return data
 
     def _save_index(self, data: dict) -> None:
@@ -117,10 +123,20 @@ class Workspace:
         taken = set(self._ids()) | set(self._linked())
         candidate = slug(base)
         n = 2
-        while candidate in taken or (paths.projects_dir() / candidate).exists():
+        while candidate in taken or (paths.projects_dir() / candidate).exists() or _has_builds(candidate):
             candidate = f"{slug(base)[:44]}-{n}"
             n += 1
         return candidate
+
+    def _former_id(self, source: Path) -> str | None:
+        taken = set(self._ids()) | set(self._linked())
+        for pid, was in self._index()["unlinked"].items():
+            if was.get("dir") == str(source) and pid not in taken and not (paths.projects_dir() / pid).exists():
+                return pid
+        return None
+
+    def created(self, pid: str) -> float:
+        return float(self._index()["meta"].get(pid, {}).get("created") or 0)
 
     def exists(self, pid: str) -> bool:
         try:
@@ -232,7 +248,9 @@ class Workspace:
     def _record(self, pid: str, name: str, product: str, linked: str | None = None) -> None:
         with self._lock:
             index = self._index()
-            index["meta"][pid] = {"name": name, "product": product, "created": time.time(), "opened": time.time()}
+            was = index["unlinked"].pop(pid, {})
+            created = was.get("created") if linked and was.get("dir") == linked else None
+            index["meta"][pid] = {"name": name, "product": product, "created": created or time.time(), "opened": time.time()}
             if linked:
                 index["linked"][pid] = linked
             index["recent"] = [pid] + [r for r in index["recent"] if r != pid][:49]
@@ -308,7 +326,7 @@ class Workspace:
                 if link and Path(folder).resolve() == source:
                     self.touch(pid)
                     return self.get(pid)
-            pid = self._unique_id(manifest.get("id") or title)
+            pid = (self._former_id(source) if link else None) or self._unique_id(manifest.get("id") or title)
             if link:
                 self._record(pid, title, product, linked=str(source))
                 watcher.refresh()
@@ -335,6 +353,7 @@ class Workspace:
             index = self._index()
             if pid in index["linked"]:
                 index["linked"].pop(pid, None)
+                index["unlinked"][pid] = {"dir": str(root), "created": index["meta"].get(pid, {}).get("created")}
                 result = {"id": pid, "removed": "link", "dir": str(root)}
                 watcher.refresh()
             else:
@@ -344,6 +363,12 @@ class Workspace:
             index["meta"].pop(pid, None)
             index["recent"] = [r for r in index["recent"] if r != pid]
             self._save_index(index)
+            if result["removed"] == "trash" and _has_builds(pid):
+                try:
+                    shutil.move(str(paths.builds_dir() / pid), f"{dest}-builds")
+                    result["builds"] = f"{dest}-builds"
+                except OSError as exc:
+                    result["builds_kept"] = f"{paths.builds_dir() / pid} ({exc.strerror or exc})"
         bus.emit("project.deleted", {"id": pid})
         return result
 

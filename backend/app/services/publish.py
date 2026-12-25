@@ -7,6 +7,8 @@ import re
 import shlex
 import shutil
 import time
+import zipfile
+import zlib
 from pathlib import Path
 
 from app.services import paths, portal, registry, registry_check, settings, sources
@@ -68,8 +70,18 @@ def submissions_dir() -> Path:
     return paths.sub("submissions")
 
 
-def _folder(manifest: dict) -> Path:
-    return submissions_dir() / f"{manifest['id']}-{manifest['version']}"
+def _folders(pid: str, manifest: dict) -> list[Path]:
+    shared = submissions_dir() / f"{manifest['id']}-{manifest['version']}"
+    return [shared, shared.with_name(f"{shared.name}-{pid}")]
+
+
+def _folder(pid: str, manifest: dict) -> Path:
+    shared, own = _folders(pid, manifest)
+    return shared if _read_record(shared / "submission.json").get("project") in (None, pid) else own
+
+
+def _is_of(pid: str, record: dict) -> bool:
+    return record.get("project") == pid and float(record.get("prepared_at") or 0) >= workspace.created(pid)
 
 
 def _pick_key(kid: str) -> dict | None:
@@ -149,14 +161,11 @@ def _latest_submission(pid: str) -> dict | None:
     manifest = workspace.manifest(pid)
     if not _is_id(manifest.get("id")) or not _is_version(manifest.get("version")):
         return None
-    folder = _folder(manifest)
-    record = folder / "submission.json"
-    if not record.is_file():
+    records = {folder: _read_record(folder / "submission.json") for folder in _folders(pid, manifest)}
+    folder = next((f for f, record in records.items() if _is_of(pid, record)), None)
+    if folder is None:
         return None
-    try:
-        data = json.loads(record.read_text(encoding="utf-8"))
-    except (OSError, ValueError):
-        return None
+    data = records[folder]
     data["folder"] = str(folder)
     data["files"] = sorted(p.name for p in folder.iterdir() if p.is_file() and not p.name.startswith("."))
     data["stale"] = _source_changed(pid, data)
@@ -164,12 +173,16 @@ def _latest_submission(pid: str) -> dict | None:
 
 
 def _source_changed(pid: str, data: dict) -> bool:
+    package = workspace.package_dir(pid)
     try:
-        built = packages.list(pid)
-    except WorkspaceError:
-        return False
-    latest = built[0]["sha256"] if built else None
-    return bool(latest and latest != data.get("sha256"))
+        with zipfile.ZipFile(Path(data["folder"]) / str(data.get("package"))) as z:
+            sent = {i.filename: (i.file_size, i.CRC) for i in z.infolist()}
+        now = {p.relative_to(package).as_posix(): p for p in formpkg.files_of(package)[0]}
+        if sent.keys() != now.keys() or any(p.stat().st_size != sent[rel][0] for rel, p in now.items()):
+            return True
+        return any(zlib.crc32(p.read_bytes()) != sent[rel][1] for rel, p in now.items())
+    except (OSError, zipfile.BadZipFile):
+        return True
 
 
 def status(pid: str) -> dict:
@@ -225,7 +238,8 @@ def prepare(pid: str, url: str = "", publisher: str = "", passphrase: str = "", 
     if problems:
         raise WorkspaceError("the index entry would not pass extensions.schema.json: " + "; ".join(problems))
     source = packages.file(pid, sha)
-    folder = _folder(manifest)
+    folder = _folder(pid, manifest)
+    former = folder.exists() and not _is_of(pid, _read_record(folder / "submission.json"))
     staging = submissions_dir() / f".{folder.name}-{os.getpid()}"
     shutil.rmtree(staging, ignore_errors=True)
     staging.mkdir(parents=True)
@@ -256,6 +270,8 @@ def prepare(pid: str, url: str = "", publisher: str = "", passphrase: str = "", 
         if folder.exists():
             os.replace(folder, old)
         os.replace(staging, folder)
+        if former:
+            _to_trash(old, f"submission-{folder.name}")
         shutil.rmtree(old, ignore_errors=True)
     except Exception:
         shutil.rmtree(staging, ignore_errors=True)
@@ -578,7 +594,7 @@ def submit(pid: str, checkout: str | None = None, include: list[str] | None = No
     folder = root / "extensions" / eid
     record_file, written_file = root / f"{eid}.submission.json", root / f"{eid}.written.json"
     before, written = _read_record(record_file), _read_record(written_file)
-    ours = before.get("project") == pid
+    ours = _is_of(pid, before)
     edits = _changed_by_hand(folder, written)
     mine = edits if ours else {}
     chosen = _chosen(pid, include, before if ours else {})
@@ -667,11 +683,8 @@ def registry_submission(pid: str) -> dict | None:
         return None
     if not _is_id(eid):
         return None
-    try:
-        data = json.loads((registry_root() / f"{eid}.submission.json").read_text(encoding="utf-8"))
-    except (OSError, ValueError):
-        return None
-    return data if data.get("project") == pid else None
+    data = _read_record(registry_root() / f"{eid}.submission.json")
+    return data if _is_of(pid, data) else None
 
 
 def reveal_registry(pid: str) -> dict:

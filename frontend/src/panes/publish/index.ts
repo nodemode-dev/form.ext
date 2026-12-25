@@ -510,7 +510,7 @@ function mount(el: HTMLElement, ctx: ShellContext): () => void {
     setText(addrEl, sb.url);
     setText(jsonEl, JSON.stringify(sb.entry, null, 2));
     if (busy) return;
-    if (sb.stale) setStatus('warning', 'The project has a newer build than this submission. Prepare again so the entry matches the package you mean to publish.');
+    if (sb.stale) setStatus('warning', 'The project has changed since this submission. Prepare again so the entry matches the package you mean to publish.');
     else setStatus('success', `Ready for formai.studio, prepared ${new Date(sb.prepared_at * 1000).toLocaleString([], { month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' })}. The entry passes extensions.schema.json${sb.signed_by ? ' and its signature verifies' : ''}.`);
   }
 
