@@ -20,6 +20,7 @@ from pathlib import Path, PurePosixPath
 
 from app.services import paths, settings
 from app.services.bus import bus
+from app.services.outside_env import outside_env
 from app.services.workspace import NotFound, WorkspaceError, workspace
 
 BASE = "https://github.com/nodemode-dev"
@@ -140,7 +141,7 @@ def git() -> str | None:
 
 
 def _run(args: list[str], cwd: Path | None = None, timeout: int = GIT_TIMEOUT) -> subprocess.CompletedProcess:
-    env = dict(os.environ, GIT_TERMINAL_PROMPT="0", GIT_LFS_SKIP_SMUDGE="1", GCM_INTERACTIVE="never")
+    env = outside_env(GIT_TERMINAL_PROMPT="0", GIT_LFS_SKIP_SMUDGE="1", GCM_INTERACTIVE="never")
     flags = 0x08000000 if os.name == "nt" else 0
     return subprocess.run(args, cwd=str(cwd) if cwd else None, capture_output=True, text=True, timeout=timeout, env=env, stdin=subprocess.DEVNULL, creationflags=flags)
 

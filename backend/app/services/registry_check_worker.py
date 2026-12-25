@@ -7,6 +7,7 @@ from __future__ import annotations
 
 import importlib.util
 import json
+import os
 import sys
 from pathlib import Path
 from types import SimpleNamespace
@@ -50,6 +51,9 @@ def main(argv: list[str] | None = None) -> int:
     if len(args) != 5:
         print(USAGE, file=sys.stderr)
         return 2
+    if getattr(sys, "frozen", False):
+        for name in ("LD_LIBRARY_PATH", "DYLD_LIBRARY_PATH"):
+            os.environ.pop(name, None)
     script, checkout, folder, url, answer = args
     out = _answer(Path(script), Path(checkout), Path(folder), url)
     sys.stdout.flush()

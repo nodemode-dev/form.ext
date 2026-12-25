@@ -14,6 +14,7 @@ from pathlib import Path
 
 from app.services import formportal_paths, paths, settings
 from app.services.bus import bus
+from app.services.outside_env import outside_env
 from app.services.workspace import PACKAGE, NotFound, WorkspaceError, workspace
 
 paths.use_contract()
@@ -517,9 +518,7 @@ def _spawn(args: list[str], cwd: str | None = None) -> int:
 
 
 def _child_env() -> dict:
-    env = dict(os.environ)
-    env["FORMPORTAL_ROOT"] = str(root_dir())
-    return env
+    return outside_env(FORMPORTAL_ROOT=str(root_dir()))
 
 
 def open_with_system(target: str) -> int:

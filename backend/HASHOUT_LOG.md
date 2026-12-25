@@ -418,7 +418,8 @@ The file `tab_config` writes for a Claude Code tab and for a Chat run (`AgentTok
 
 ## What a save, a start and a check leave as they were {#engine-care}
 
-- refers-to: app/services/workspace.py :: write; app/services/publish.py :: submit
+- refers-to: app/services/workspace.py :: write; app/services/publish.py :: submit; app/services/outside_env.py (new), used by portal, sources, registry_pr, family, formslot and agent_programs; app/services/registry_check_worker.py
 - kind: decision
 - logged: v0.16.2 · 2026-12-25 EST
 - `write` gives the temporary file the mode of the file it replaces, and the copy for the registry keeps the source's mode, so a build script stays executable. Not on Windows, where the mode is only the read-only flag and a read-only temporary file would stop the next save.
+- The packaged Linux and macOS engine is one file whose loader puts its unpacked libraries first in `LD_LIBRARY_PATH`. git, gh, xdg-open, a Form app and every other program of the system get `outside_env()`: the person's own value back (`_ORIG`), or none when frozen, and none of the loader's `_PYI_` variables. The registry check's worker is the frozen engine again, so it takes the variable out of its own environment before the registry's script starts git and npm. Agent programs keep the shared finder's `child_env`, which does the same; the terminals are not changed here.

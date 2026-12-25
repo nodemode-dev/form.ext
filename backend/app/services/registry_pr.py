@@ -17,6 +17,7 @@ from typing import Iterator
 
 from app.services import paths, portal, publish, registry, sources
 from app.services.bus import bus
+from app.services.outside_env import outside_env
 from app.services.workspace import WorkspaceError, workspace
 
 STUBS = {
@@ -114,7 +115,7 @@ def _unlock_file(handle) -> None:
 
 
 def _env() -> dict:
-    return dict(os.environ, GIT_TERMINAL_PROMPT="0", GH_PROMPT_DISABLED="1", GH_NO_UPDATE_NOTIFIER="1", GCM_INTERACTIVE="never", GIT_LFS_SKIP_SMUDGE="1", GIT_CEILING_DIRECTORIES=str(work_dir().parent))
+    return outside_env(GIT_TERMINAL_PROMPT="0", GH_PROMPT_DISABLED="1", GH_NO_UPDATE_NOTIFIER="1", GCM_INTERACTIVE="never", GIT_LFS_SKIP_SMUDGE="1", GIT_CEILING_DIRECTORIES=str(work_dir().parent))
 
 
 def _run(args: list[str], cwd: Path | None = None, timeout: int = TIMEOUT) -> subprocess.CompletedProcess:
