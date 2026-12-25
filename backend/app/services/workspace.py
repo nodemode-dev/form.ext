@@ -348,7 +348,7 @@ class Workspace:
                 root = paths.projects_dir() / pid
                 target = root if layout == "project" else root / PACKAGE
                 count = 0
-                for item in source.rglob("*"):
+                for _item in self._walk(source):
                     count += 1
                     if count > MAX_IMPORT_FILES:
                         raise WorkspaceError("the folder holds too many files to import")
