@@ -1,3 +1,4 @@
+import contextlib
 import json
 import os
 import re
@@ -435,6 +436,9 @@ class Workspace:
         self.path(pid, clean)
         tmp = target.with_name(f".{target.name}.formext-tmp")
         tmp.write_bytes(data)
+        if os.name != "nt" and target.exists():
+            with contextlib.suppress(OSError):
+                shutil.copymode(target, tmp)
         os.replace(tmp, target)
         self._changed(pid, [clean], "write")
         st = target.stat()

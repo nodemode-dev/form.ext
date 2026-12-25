@@ -415,3 +415,10 @@ The file `tab_config` writes for a Claude Code tab and for a Chat run (`AgentTok
 - `key_views` read every provider's key from the keychain each time Preferences opened, which on a Mac can raise a password prompt for each. It now answers from `provider-keys.json` (provider id, last four characters and where the key is; never a key, 0600). The first time there is no such file it reads the keychain once and writes it, so keys saved by an earlier version still show. When the keychain refuses that first reading, the file is not written, so the next look asks again instead of calling a saved key missing for good.
 - Saving reads the key back. A keychain that refuses, or cannot hold the key, now ends in the sealed file instead of an error; a sealed key moves to the keychain on its first use once there is one. The service and account names did not change, so saved keys keep working.
 - Publisher signing keys stay files with an optional passphrase: they are made to be backed up and moved.
+
+## What a save, a start and a check leave as they were {#engine-care}
+
+- refers-to: app/services/workspace.py :: write; app/services/publish.py :: submit
+- kind: decision
+- logged: v0.16.2 · 2026-12-25 EST
+- `write` gives the temporary file the mode of the file it replaces, and the copy for the registry keeps the source's mode, so a build script stays executable. Not on Windows, where the mode is only the read-only flag and a read-only temporary file would stop the next save.

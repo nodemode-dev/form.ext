@@ -617,7 +617,7 @@ def submit(pid: str, checkout: str | None = None, include: list[str] | None = No
         for rel, source in sorted({**files, **kept}.items()):
             target = staging / rel
             target.parent.mkdir(parents=True, exist_ok=True)
-            shutil.copyfile(source, target)
+            (shutil.copyfile if os.name == "nt" else shutil.copy)(source, target)
         for name, data in texts.items():
             (staging / name).write_bytes(data)
         now = {p.relative_to(staging).as_posix(): _file_sha(p) for p in staging.rglob("*") if p.is_file()}
