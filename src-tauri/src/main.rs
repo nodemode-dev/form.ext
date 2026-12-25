@@ -144,7 +144,7 @@ fn open_main(handle: &tauri::AppHandle, url: &str, key: Option<&str>) -> bool {
         .initialization_script(format!("window.__FORMEXT_TITLEBAR = {:?};", if titlebar::decorated(handle) { "desktop" } else { "own" }));
     let origin = url.trim_end_matches('/').to_string();
     let built = match key {
-        Some(value) => built.initialization_script(format!("if (window.location.origin === {origin:?}) {{ window.__FORMEXT_WINDOW_KEY = {value:?}; }}")),
+        Some(value) => built.initialization_script(format!("if (window.top === window.self && window.origin === {origin:?}) {{ window.__FORMEXT_WINDOW_KEY = {value:?}; }}")),
         None => built,
     };
     #[cfg(target_os = "macos")]
