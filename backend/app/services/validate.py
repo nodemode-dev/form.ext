@@ -7,6 +7,7 @@ import re
 import time
 import zlib
 from pathlib import Path
+from urllib.parse import unquote
 
 from app.services import paths
 
@@ -87,7 +88,7 @@ class Problems:
         self.seen: set[tuple] = set()
 
     def add(self, rule: str, message: str, file: str = "", line: int = 0, column: int = 0, fix: str = "", severity: str | None = None, path: str = "") -> None:
-        key = (rule, file, line, message)
+        key = (rule, file, line, message, severity)
         if key in self.seen:
             return
         self.seen.add(key)
@@ -443,7 +444,7 @@ SKIP_REF = re.compile(r"^(?:#|data:|blob:|mailto:|about:|javascript:)", re.I)
 JS_RULES = [
     ("no-network", re.compile(r"(?<![\w$.])fetch\s*\("), "fetch() is blocked: the extension CSP sets connect-src 'none'.", "Call the host instead: formext.fetch(url) (net.fetch) with the network permission. To read a file of your own package, import it as a module."),
     ("no-network", re.compile(r"\b(?:window|globalThis|self)\.fetch\s*\("), "fetch() is blocked: the extension CSP sets connect-src 'none'.", "Call the host instead: formext.fetch(url) (net.fetch) with the network permission."),
-    ("no-network", re.compile(r"\bXMLHttpRequest\b"), "XMLHttpRequest is blocked: connect-src is 'none'.", "Use formext.fetch(url) (net.fetch) with the network permission."),
+    ("no-network", re.compile(r"(?<!typeof )\bXMLHttpRequest\b"), "XMLHttpRequest is blocked: connect-src is 'none'.", "Use formext.fetch(url) (net.fetch) with the network permission."),
     ("no-network", re.compile(r"\bWebSocket\s*\("), "WebSocket is blocked: connect-src is 'none'.", "API 1 has no sockets; poll with formext.fetch(url) (net.fetch) or listen to ext.event from the host."),
     ("no-network", re.compile(r"\bEventSource\s*\("), "EventSource is blocked: connect-src is 'none'.", "Listen to ext.event from the host, or poll with net.fetch."),
     ("no-network", re.compile(r"\bnavigator\.sendBeacon\s*\("), "sendBeacon is blocked: connect-src is 'none'.", "Use formext.fetch(url) (net.fetch) with the network permission."),
@@ -474,8 +475,69 @@ CLIENT_FETCH = re.compile(r"\b([A-Za-z_$][\w$]*)\.fetch\s*\(")
 NEEDS = {"document.read": "document", "document.apply": "document", "app.commands": "document", "app.run": "document", "files.open": "files-read", "files.save": "files-write", "net.fetch": "network"}
 
 
+SDK_IMPORT = re.compile(r"""\bimport\s*\{([^}]*)\}\s*from\s*['"][^'"\n]*formext[^'"\n]*['"]""")
+SDK_CLASS = re.compile(r"(?:([A-Za-z_$][\w$]*)\s*=\s*)?\bclass\b(?:\s+(?!extends\b)([A-Za-z_$][\w$]*))?[^{};]*\{")
+SDK_MADE = re.compile(r"([A-Za-z_$][\w$]*)\s*[=:]\s*new\s+([A-Za-z_$][\w$]*)")
+SDK_SAME = re.compile(r"([A-Za-z_$][\w$]*)\s*=\s*([A-Za-z_$][\w$]*)\s*(?=[;,)}\n]|$)")
+OWNER = re.compile(r"([A-Za-z_$][\w$]*)\s*\??\.$")
+GLOBALS = ("window", "globalThis", "self")
+BRACE = re.compile(r"[{}]")
+CATCH = re.compile(r"\}\s*catch\b")
+TRY = re.compile(r"(?<![\w$.])try\s*\Z")
+
+
 def is_sdk(text: str) -> bool:
     return "class FormExt" in text and "host.hello" in text
+
+
+def sdk_names(texts: list[str]) -> set[str]:
+    """What a package's code calls its SDK object: the imported formext and its other names, and whatever holds a new FormExt, also when a bundler renamed the class."""
+    names, classes = {"formext"}, {"FormExt"}
+    for text in texts:
+        for clause in SDK_IMPORT.findall(text):
+            for given, name in re.findall(r"([\w$]+)(?:\s+as\s+([\w$]+))?", clause):
+                (names if given == "formext" else classes if given == "FormExt" else set()).add(name or given)
+        at = text.find("host.hello")
+        last = None
+        for last in SDK_CLASS.finditer(text, 0, max(at, 0)):
+            pass
+        classes |= {name for name in (last.groups() if last else ()) if name}
+    for text in texts:
+        names |= {name for name, made in SDK_MADE.findall(text) if made in classes}
+    for text in texts:
+        names |= {name for name, same in SDK_SAME.findall(text) if same in names}
+    return names
+
+
+def is_global(bare: str, start: int, end: int) -> bool:
+    before = bare[max(0, start - 80):start].rstrip()
+    after = bare[end:end + 80].lstrip()
+    if before.endswith(".") and not before.endswith("..."):
+        owner = OWNER.search(before)
+        return bool(owner) and owner.group(1) in GLOBALS
+    if after.startswith(":") and before.endswith(("{", ",")):
+        return False
+    return not (after.startswith("(") and defines(bare, bare.index("(", end)))
+
+
+def guarded_spans(bare: str) -> list[tuple[int, int]]:
+    spans: list[tuple[int, int]] = []
+    opened: list[int] = []
+    for brace in BRACE.finditer(bare):
+        if brace.group() == "{":
+            opened.append(brace.start())
+            continue
+        start = opened.pop() if opened else -1
+        if start >= 0 and CATCH.match(bare, brace.start()) and TRY.search(bare[max(0, start - 20):start]):
+            while spans and spans[-1][0] > start:
+                spans.pop()
+            spans.append((start, brace.start()))
+    return spans
+
+
+def is_guarded(spans: list[tuple[int, int]], at: int) -> bool:
+    i = bisect.bisect_right(spans, (at,)) - 1
+    return i >= 0 and at < spans[i][1]
 
 
 class Linter:
@@ -484,19 +546,21 @@ class Linter:
         self.prefix = prefix
         self.out = out
         self.uses: dict[str, tuple[str, int]] = {}
+        self.maybe: set[str] = set()
+        self.sdk: set[str] = {"formext"}
 
     def rel(self, path: Path) -> str:
         r = path.relative_to(self.folder).as_posix()
         return f"{self.prefix}/{r}" if self.prefix else r
 
     def exists(self, base: Path, ref: str) -> bool | None:
-        ref = ref.split("#", 1)[0].split("?", 1)[0]
+        ref = unquote(ref.split("#", 1)[0].split("?", 1)[0])
         if not ref:
             return None
         target = (self.folder / ref.lstrip("/")) if ref.startswith("/") else (base.parent / ref)
         try:
             resolved = target.resolve()
-        except OSError:
+        except (OSError, ValueError):
             return False
         root = self.folder.resolve()
         return (resolved == root or root in resolved.parents) and resolved.is_file()
@@ -524,12 +588,16 @@ class Linter:
     def js(self, file: Path, text: str, base_offset: int = 0, t: Text | None = None) -> None:
         t = t or Text(text)
         code, bare = scan_js(text)
+        guarded = guarded_spans(bare)
         for rule, rx, message, fix in JS_RULES:
             for m in rx.finditer(bare):
                 if m.group(0).endswith("(") and defines(bare, m.end() - 1):
                     continue
+                if rule in ("no-network", "sandbox-storage") and not is_global(bare, m.start(), m.end()):
+                    continue
+                caught = rule == "sandbox-storage" and is_guarded(guarded, m.start())
                 line, col = t.pos(base_offset + m.start())
-                self.out.add(rule, message.format(m.group(0).rstrip("( ").strip()), self.rel(file), line, col, fix)
+                self.out.add(rule, message.format(m.group(0).rstrip("( ").strip()), self.rel(file), line, col, fix, severity="warning" if caught else None)
         for m in IMPORT_RE.finditer(code):
             if bare[m.start()] != code[m.start()]:
                 continue
@@ -545,8 +613,10 @@ class Linter:
         for m in CLIENT_FETCH.finditer(bare):
             if defines(bare, m.end() - 1):
                 continue
-            if m.group(1) not in ("window", "globalThis", "self"):
+            if m.group(1) in self.sdk:
                 self.use("net.fetch", file, t, base_offset + m.start())
+            elif m.group(1) not in GLOBALS:
+                self.maybe.add("net.fetch")
 
     def css(self, file: Path, text: str, base_offset: int = 0, t: Text | None = None) -> None:
         t = t or Text(text)
@@ -576,11 +646,14 @@ class Linter:
         for tag in re.finditer(r"<([a-zA-Z][\w-]*)\b([^>]*)>", code):
             name, attrs = tag.group(1).lower(), tag.group(2)
             offset = tag.start(2)
-            for a in re.finditer(r"""\s(on[a-z]+)\s*=""", attrs, re.I):
+            plain = re.sub(r"""=\s*(?:"[^"]*"|'[^']*')""", lambda m: "=" + " " * (len(m.group(0)) - 1), attrs)
+            for a in re.finditer(r"""\s(on[a-z]+)\s*=""", plain, re.I):
                 line, col = t.pos(offset + a.start(1))
                 self.out.add("csp-inline-script", f"The {a.group(1)} attribute never runs: the CSP blocks inline handlers.", self.rel(file), line, col, f"Add the listener in your module: element.addEventListener('{a.group(1)[2:].lower()}', ...).")
             for a in re.finditer(r"""\s(src|href|poster|data)\s*=\s*(['"]?)([^'"\s>]*)\2""", attrs, re.I):
                 attr, value = a.group(1).lower(), a.group(3)
+                if plain[a.start(1)] == " ":
+                    continue
                 if value.lower().startswith("javascript:"):
                     line, col = t.pos(offset + a.start(3))
                     self.out.add("csp-inline-script", "A javascript: link never runs: the CSP blocks inline script.", self.rel(file), line, col, "Use a button with a listener added in your module.")
@@ -596,7 +669,8 @@ class Linter:
                     continue
                 self.ref(file, t, offset + a.start(3), value, f"<{name} {attr}>")
             for a in re.finditer(r"""\sstyle\s*=\s*(['"])(.*?)\1""", attrs, re.S | re.I):
-                self.css(file, a.group(2), offset + a.start(2), t)
+                if plain[a.start() + 1] != " ":
+                    self.css(file, a.group(2), offset + a.start(2), t)
             if name in ("iframe", "frame", "object", "embed"):
                 line, col = t.pos(tag.start())
                 self.out.add("csp-frame", f"<{name}> is blocked: frame-src is 'none'.", self.rel(file), line, col, "Show the content directly in your page.")
@@ -606,21 +680,25 @@ class Linter:
             elif name == "form" and not re.search(r"""\bonsubmit\b""", attrs, re.I):
                 line, col = t.pos(tag.start())
                 self.out.add("sandbox-ui", "A <form> cannot submit in the sandbox.", self.rel(file), line, col, "Handle the submit event in your module and call event.preventDefault().")
-            if re.search(r"""\btarget\s*=\s*['"]?_blank""", attrs, re.I):
+            new_tab = re.search(r"""\btarget\s*=\s*['"]?_blank""", attrs, re.I)
+            if new_tab and plain[new_tab.start()] != " ":
                 line, col = t.pos(tag.start())
                 self.out.add("sandbox-ui", 'target="_blank" does nothing: the sandbox blocks popups.', self.rel(file), line, col, "Remove the target.")
 
     def run(self, files: list[Path]) -> None:
+        read: list[tuple[Path, str]] = []
         for p in files:
-            suffix = p.suffix.lower()
-            if suffix not in LINT_TYPES:
+            if p.suffix.lower() not in LINT_TYPES:
                 continue
             try:
                 if p.stat().st_size > TEXT_LIMIT:
                     continue
-                text = p.read_text(encoding="utf-8", errors="replace")
+                read.append((p, p.read_text(encoding="utf-8", errors="replace")))
             except OSError:
                 continue
+        self.sdk = sdk_names([text for p, text in read if p.suffix.lower() != ".css"])
+        for p, text in read:
+            suffix = p.suffix.lower()
             if suffix in (".js", ".mjs"):
                 if is_sdk(text):
                     continue
@@ -747,7 +825,7 @@ def validate_folder(folder: Path, prefix: str = "") -> dict:
                 out.add("undeclared-permission", f"The code calls {method}, which needs the {perm} permission ({PLAIN[perm]}), and the manifest does not ask for it.", file, line, 0, f'Add "{perm}" to permissions in manifest.json.')
         if "permissions" not in reported:
             for i, perm in enumerate(declared):
-                if perm in used or perm not in PLAIN:
+                if perm in used or perm not in PLAIN or perm in {NEEDS.get(method) for method in lint.maybe}:
                     continue
                 if perm in ("models", "native-code"):
                     text = f"The {perm} permission ({PLAIN[perm]}) has no API 1 method; the consent dialog shows it for nothing."

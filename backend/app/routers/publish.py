@@ -2,6 +2,7 @@ from fastapi import APIRouter, Body
 from fastapi.responses import JSONResponse
 
 from app.services import publish, registry_pr
+from app.services.package import Refused
 
 router = APIRouter(prefix="/api/publish", tags=["publish"])
 
@@ -14,7 +15,10 @@ def status(pid: str):
 @router.post("/{pid}")
 def prepare(pid: str, body: dict | None = Body(None)):
     b = body or {}
-    return publish.prepare(pid, str(b.get("url") or ""), str(b.get("publisher") or ""), str(b.get("passphrase") or ""), b.get("sign", True) is not False)
+    try:
+        return publish.prepare(pid, str(b.get("url") or ""), str(b.get("publisher") or ""), str(b.get("passphrase") or ""), b.get("sign", True) is not False, b.get("anyway") is True)
+    except Refused as exc:
+        return JSONResponse(exc.body(), status_code=exc.status)
 
 
 @router.post("/{pid}/send")

@@ -1,5 +1,5 @@
 import './run.css';
-import { icon, esc, setText, appIcon, productName, PRODUCTS, chooseProject, activePane, errorMessage } from '../../shell';
+import { icon, esc, setText, appIcon, productName, PRODUCTS, chooseProject, activePane, codeErrors, errorMessage } from '../../shell';
 import type { PaneDef, ShellContext, ProjectRef } from '../../shell';
 import { onAndroid, openApp, sendPackage } from '../../shell/android';
 
@@ -352,7 +352,17 @@ function mount(el: HTMLElement, ctx: ShellContext): () => void {
     ctx.notify('dev.json touched; the app reads it again.', 'info');
   }));
   openBtn.addEventListener('click', () => void act(() => openHost(ctx.project.current()!.product)));
-  installBtn.addEventListener('click', () => void act(async () => describeSent(await ctx.api.post<Sent>(`/api/runapp/projects/${pid()}/install`))));
+  installBtn.addEventListener('click', () => void act(async () => {
+    const install = (anyway: boolean) => ctx.api.post<Sent>(`/api/runapp/projects/${id}/install`, { anyway });
+    const id = pid();
+    try {
+      await describeSent(await install(false));
+    } catch (err) {
+      const ask = codeErrors(err);
+      if (!ask) throw err;
+      if (await ctx.dialog.confirm('Install it anyway?', ask, 'Install Anyway')) await describeSent(await install(true));
+    }
+  }));
   manageBtn.addEventListener('click', () => void act(() => (onAndroid() ? openHost('formportal') : ctx.api.post(`/api/runapp/apps/${ctx.project.current()!.product}/manage`))));
   for (const [product, tr] of rows) {
     tr.querySelector('.run-row-open')!.addEventListener('click', () => void act(() => openHost(product)));

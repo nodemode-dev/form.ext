@@ -1,5 +1,5 @@
 import './publish.css';
-import { icon, esc, setText, appIcon, productName, storage, chooseProject, errorMessage, ApiError } from '../../shell';
+import { icon, esc, setText, appIcon, productName, storage, chooseProject, codeErrors, errorMessage, ApiError } from '../../shell';
 import type { PaneDef, ShellContext, ProjectRef } from '../../shell';
 
 interface Key { id: string; name: string; fingerprint: string; encrypted: boolean; public_key: string }
@@ -538,7 +538,7 @@ function mount(el: HTMLElement, ctx: ShellContext): () => void {
     return data ? String(data.get('passphrase') ?? '') : null;
   }
 
-  async function prepare(): Promise<void> {
+  async function prepare(anyway = false, unlocked = ''): Promise<void> {
     const project = ctx.project.current();
     if (!project || busy) return;
     const url = urlInput.value.trim();
@@ -551,8 +551,8 @@ function mount(el: HTMLElement, ctx: ShellContext): () => void {
     urlInput.removeAttribute('aria-invalid');
     const kid = keySelect.value;
     const key = state?.keys.find((k) => k.id === kid);
-    let passphrase = '';
-    if (key?.encrypted) {
+    let passphrase = unlocked;
+    if (key?.encrypted && !unlocked) {
       const given = await askPassphrase(kid);
       if (given === null) return;
       passphrase = given;
@@ -561,7 +561,7 @@ function mount(el: HTMLElement, ctx: ShellContext): () => void {
     setStatus('info', 'Building, checking and writing the submission...');
     render();
     try {
-      const sb = await ctx.api.post<Submission>(`/api/publish/${encodeURIComponent(project.id)}`, { url, publisher: kid, sign: !!kid, passphrase });
+      const sb = await ctx.api.post<Submission>(`/api/publish/${encodeURIComponent(project.id)}`, { url, publisher: kid, sign: !!kid, passphrase, anyway });
       if (state) state = { ...state, submission: sb };
       ctx.notify(`Submission ready: ${sb.folder}`, 'success');
       busy = false;
@@ -573,6 +573,8 @@ function mount(el: HTMLElement, ctx: ShellContext): () => void {
       const text = errorMessage(err);
       if (err instanceof ApiError && err.status === 422 && /Check found/.test(text)) setStatus('error', text);
       else setStatus('error', `Not prepared: ${text}`);
+      const ask = codeErrors(err);
+      if (ask && (await ctx.dialog.confirm('Prepare it anyway?', ask, 'Prepare Anyway')) && ctx.project.current()?.id === project.id) await prepare(true, passphrase);
     }
   }
 

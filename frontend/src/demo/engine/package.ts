@@ -90,7 +90,7 @@ class Packages {
     }
     if (errors.length && !anyway) {
       const n = errors.length;
-      throw refused(`Check found ${n} code error${n !== 1 ? 's' : ''} (parts of the extension may not run). Fix ${n !== 1 ? 'them' : 'it'}, or package anyway.`, { check: result });
+      throw refused(`Check found ${n} code error${n !== 1 ? 's' : ''} (parts of the extension may not run). Fix ${n !== 1 ? 'them' : 'it'}, or package anyway.`, { check: result, can_go_on: true });
     }
     const built = await kitBuild(folder);
     const final = `${this.root(pid)}/${built.sha256}`;

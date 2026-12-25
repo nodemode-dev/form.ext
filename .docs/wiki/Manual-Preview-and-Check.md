@@ -38,7 +38,7 @@ What Check looks for:
 
 - **The manifest**: JSON syntax, the package rules (file types, sizes, paths, no symlinks), the schema, and what an API 1 host refuses.
 - **Files the code loads**: every relative script, style, image, import and `url()` must point at a file in the package.
-- **What the sandbox blocks**: inline scripts and `on...` attributes, resources from the internet, frames, direct network calls (`fetch`, `XMLHttpRequest`, `WebSocket`; use `net.fetch`), `eval`, browser storage (use `storage.get` and `storage.set`), and, as warnings, `alert`, `confirm`, `prompt`, `window.open` and form submits.
+- **What the sandbox blocks**: inline scripts and `on...` attributes, resources from the internet, frames, direct network calls (`fetch`, `XMLHttpRequest`, `WebSocket`; use `net.fetch`), `eval`, browser storage (use `storage.get` and `storage.set`; inside a `try` with a `catch` it is only a warning), and, as warnings, `alert`, `confirm`, `prompt`, `window.open` and form submits.
 - **Permissions**: a call that needs a permission the manifest does not ask for is an error; a permission nothing uses is a warning.
 - **Headless commands**: they must handle `ext.activate` and call `ext.done`.
 - **Sizes**: a file over 5 MB is a warning, a package over 20 MB an error.

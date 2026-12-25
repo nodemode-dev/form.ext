@@ -797,11 +797,17 @@ def _say_run(d: dict) -> str:
     return "\n".join(lines)
 
 
-def op_publish(eng: Engine, id: str, url: str | None = None, publisher: str | None = None, passphrase: str | None = None, unsigned: bool = False, formportal: bool = False) -> dict:
+def op_publish(eng: Engine, id: str, url: str | None = None, publisher: str | None = None, passphrase: str | None = None, unsigned: bool = False, formportal: bool = False, anyway: bool = False) -> dict:
     route = _route("publish", id=id)
     _need(eng, "publish", "Publish", route)
-    body = {"url": url or "", "publisher": publisher or "", "passphrase": passphrase or "", "sign": not unsigned}
-    result = eng.call(route[0], route[1], body)
+    body = {"url": url or "", "publisher": publisher or "", "passphrase": passphrase or "", "sign": not unsigned, "anyway": anyway}
+    try:
+        result = eng.call(route[0], route[1], body)
+    except EngineError as err:
+        check = err.data.get("check") if isinstance(err.data, dict) else None
+        if check:
+            raise OpError(err.message, {"problems": [p for p in check.get("problems", []) if p.get("severity") == "error"]}) from err
+        raise
     if formportal:
         result = {**result, "formportal": eng.call(*_route("send", id=id), {})}
     return result
@@ -1146,6 +1152,7 @@ OPS: list[Op] = [
         Param("passphrase", help="The key's passphrase, when it has one."),
         Param("unsigned", "boolean", "Do not sign."),
         Param("formportal", "boolean", "Also send the package to FormPortal to install."),
+        Param("anyway", "boolean", "Publish despite code errors (never despite contract errors). Say so to the person."),
     ], read_only=False, asks=True, say=_say_publish),
     Op("submit", "Submit to Registry", "Write the project into a folder in form.ext-registry's layout (extensions/[id]/ with package/, the source, package.json when there is one, README.md, LICENSE, CHANGELOG.md and a screenshot slot; left_out names what stays on this computer, and edit_in is the folder to finish the texts and add the screenshot in), and run the registry's own tools/check.py on it from the copy of the registry form.ext keeps (it fetches it; when that fails form.ext's own Check runs, and it says which ran). With pull_request it then forks nodemode-dev/form.ext-registry into the person's GitHub account, pushes the folder on a branch and opens the pull request, through GitHub's gh command line; it refuses while the checks fail or a placeholder text is left. ready reports what the one-step pull request still needs on this computer. Without pull_request it pushes nothing and gives the commands to do it by hand.", op_submit, [
         P_ID,

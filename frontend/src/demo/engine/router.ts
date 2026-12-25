@@ -180,8 +180,8 @@ on('GET', '/api/runapp/root', () => portal.root());
 on('GET', `/api/runapp/projects/${seg}`, (m) => portal.projectStatus(d(m[1])));
 on('POST', `/api/runapp/projects/${seg}`, (m) => portal.runProject(d(m[1])));
 on('DELETE', `/api/runapp/projects/${seg}`, (m) => portal.stopProject(d(m[1])));
-on('POST', `/api/runapp/projects/${seg}/install`, async (m) => {
-  const build = await packages.build(d(m[1]));
+on('POST', `/api/runapp/projects/${seg}/install`, async (m, r) => {
+  const build = await packages.build(d(m[1]), json(r).anyway === true);
   const f = packages.file(d(m[1]), build.sha256);
   return { ...(await portal.send(f.path, f.data)), sha256: build.sha256, bytes: build.bytes };
 });
@@ -198,7 +198,7 @@ on('POST', `/api/runapp/apps/${seg}/manage`, (m) => portal.manage(d(m[1])));
 on('GET', `/api/publish/${seg}`, (m) => publish.status(d(m[1])));
 on('POST', `/api/publish/${seg}`, (m, r) => {
   const b = json(r);
-  return publish.prepare(d(m[1]), String(b.url || ''), String(b.publisher || ''), String(b.passphrase || ''), b.sign !== false);
+  return publish.prepare(d(m[1]), String(b.url || ''), String(b.publisher || ''), String(b.passphrase || ''), b.sign !== false, b.anyway === true);
 });
 on('POST', `/api/publish/${seg}/send`, (m) => publish.send(d(m[1])));
 on('POST', `/api/publish/${seg}/reveal`, (m) => publish.reveal(d(m[1])));

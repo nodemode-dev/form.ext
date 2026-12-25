@@ -341,6 +341,7 @@ Build, sign with the publisher key (unless unsigned) and make the submission fol
 | `passphrase` | string | no | The key's passphrase, when it has one. |
 | `unsigned` | boolean | no | Do not sign. |
 | `formportal` | boolean | no | Also send the package to FormPortal to install. |
+| `anyway` | boolean | no | Publish despite code errors (never despite contract errors). Say so to the person. |
 
 ## submit
 

@@ -1,5 +1,6 @@
 export type { PaneDef, ShellContext, ProjectRef, Level, Command } from './types';
 export { api, apiUrl, request, ApiError, errorMessage } from './api';
+export { codeErrors } from './refusal';
 export { icon, hasIcon, iconNames } from './icons';
 export { PRODUCTS, HOSTS, product, productName, appIcon, appArt } from './products';
 export type { Product } from './products';

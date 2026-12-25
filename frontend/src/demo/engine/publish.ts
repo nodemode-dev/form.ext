@@ -150,8 +150,8 @@ export async function status(pid: string): Promise<Json> {
   return { project: pid, manifest: pick, default_url: DEFAULT_URL(m.id ?? 'id', m.version ?? '0.0.0'), keys: await keys.list(), publisher: settings.value('publisher') || '', submission: latest(pid), submissions_dir: submissionsDir(), registry };
 }
 
-export async function prepare(pid: string, url = '', publisher = '', passphrase = '', sign = true): Promise<Json> {
-  const build = await packages.build(pid);
+export async function prepare(pid: string, url = '', publisher = '', passphrase = '', sign = true, anyway = false): Promise<Json> {
+  const build = await packages.build(pid, anyway);
   const sha = build.sha256;
   let signedBy = '';
   const key = sign ? await pickKey(publisher) : null;

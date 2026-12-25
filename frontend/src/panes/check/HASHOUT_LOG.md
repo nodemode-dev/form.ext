@@ -35,6 +35,14 @@ Last updated: 2026-11-07 · v0.1.0 check
 
 Check reads what is saved on disk; unsaved editor buffers are not seen (the pane runs again on every save).
 
+Since v0.16.2 the lint asks what a name belongs to, because a rule that only matched names stopped working extensions with a bundled library:
+
+- `x.fetch(` counts as `net.fetch` when `x` is the SDK object. `sdk_names` collects its names over the whole package: `formext`, its import under another name, whatever holds a `new FormExt` (also under the name a bundler gave the class, found as the class around `host.hello`) and plain copies of those. Any other `x.fetch(` is only a maybe: it raises no error, and it keeps a declared `network` from being called unused.
+- Network and storage names count only on their own or after `window`, `globalThis` or `self` (`is_global`); a property, an object key or a method of the extension's own object does not. `typeof XMLHttpRequest` is harmless, `typeof localStorage` still throws.
+- Storage inside a `try` with a `catch` is a warning. A problem's identity includes its severity, so on the one line of a minified bundle a guarded use does not hide an unguarded one.
+- Addresses are decoded before the file is looked up, and attributes are looked for outside quoted values.
+- `can_go_on` in the 422 of a build says that only code errors stopped it; Prepare Submission and Install with FormPortal then offer to go on, as Package does (`frontend/src/shell/refusal.ts`).
+
 ---
 
 ## The pane {#pane}

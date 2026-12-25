@@ -79,7 +79,7 @@ class Problems {
   items: Problem[] = [];
   seen = new Set<string>();
   add(rule: string, message: string, file = '', line = 0, column = 0, fix = '', severity?: string, path = ''): void {
-    const key = JSON.stringify([rule, file, line, message]);
+    const key = JSON.stringify([rule, file, line, message, severity]);
     if (this.seen.has(key)) return;
     this.seen.add(key);
     this.items.push({ rule, severity: severity || RULE_SEVERITY[rule] || 'error', file, line, column, message, fix, path });
@@ -447,7 +447,7 @@ const SKIP_REF = /^(?:#|data:|blob:|mailto:|about:|javascript:)/i;
 const JS_RULES: [string, RegExp, string, string][] = [
   ['no-network', /(?<![\w$.])fetch\s*\(/g, "fetch() is blocked: the extension CSP sets connect-src 'none'.", 'Call the host instead: formext.fetch(url) (net.fetch) with the network permission. To read a file of your own package, import it as a module.'],
   ['no-network', /\b(?:window|globalThis|self)\.fetch\s*\(/g, "fetch() is blocked: the extension CSP sets connect-src 'none'.", 'Call the host instead: formext.fetch(url) (net.fetch) with the network permission.'],
-  ['no-network', /\bXMLHttpRequest\b/g, "XMLHttpRequest is blocked: connect-src is 'none'.", 'Use formext.fetch(url) (net.fetch) with the network permission.'],
+  ['no-network', /(?<!typeof )\bXMLHttpRequest\b/g, "XMLHttpRequest is blocked: connect-src is 'none'.", 'Use formext.fetch(url) (net.fetch) with the network permission.'],
   ['no-network', /\bWebSocket\s*\(/g, "WebSocket is blocked: connect-src is 'none'.", 'API 1 has no sockets; poll with formext.fetch(url) (net.fetch) or listen to ext.event from the host.'],
   ['no-network', /\bEventSource\s*\(/g, "EventSource is blocked: connect-src is 'none'.", 'Listen to ext.event from the host, or poll with net.fetch.'],
   ['no-network', /\bnavigator\.sendBeacon\s*\(/g, "sendBeacon is blocked: connect-src is 'none'.", 'Use formext.fetch(url) (net.fetch) with the network permission.'],
@@ -477,7 +477,65 @@ const SDK_CALLS: [RegExp, string][] = [
 const CLIENT_FETCH = /\b([A-Za-z_$][\w$]*)\.fetch\s*\(/g;
 const NEEDS: Record<string, string> = { 'document.read': 'document', 'document.apply': 'document', 'app.commands': 'document', 'app.run': 'document', 'files.open': 'files-read', 'files.save': 'files-write', 'net.fetch': 'network' };
 
+const SDK_IMPORT = /\bimport\s*\{([^}]*)\}\s*from\s*['"][^'"\n]*formext[^'"\n]*['"]/g;
+const SDK_CLASS = /(?:([A-Za-z_$][\w$]*)\s*=\s*)?\bclass\b(?:\s+(?!extends\b)([A-Za-z_$][\w$]*))?[^{};]*\{/g;
+const SDK_MADE = /([A-Za-z_$][\w$]*)\s*[=:]\s*new\s+([A-Za-z_$][\w$]*)/g;
+const SDK_SAME = /([A-Za-z_$][\w$]*)\s*=\s*([A-Za-z_$][\w$]*)\s*(?=[;,)}\n]|$)/g;
+const OWNER = /([A-Za-z_$][\w$]*)\s*\??\.$/;
+const GLOBALS = ['window', 'globalThis', 'self'];
+
 const isSdk = (t: string) => t.includes('class FormExt') && t.includes('host.hello');
+
+function sdkNames(texts: string[]): Set<string> {
+  const names = new Set(['formext']);
+  const classes = new Set(['FormExt']);
+  for (const text of texts) {
+    for (const [, clause] of text.matchAll(SDK_IMPORT)) {
+      for (const [, given, name] of clause.matchAll(/([\w$]+)(?:\s+as\s+([\w$]+))?/g)) {
+        if (given === 'formext') names.add(name || given);
+        else if (given === 'FormExt') classes.add(name || given);
+      }
+    }
+    const last = [...text.slice(0, Math.max(text.indexOf('host.hello'), 0)).matchAll(SDK_CLASS)].pop();
+    for (const name of last ? [last[1], last[2]] : []) if (name) classes.add(name);
+  }
+  for (const text of texts) for (const [, name, made] of text.matchAll(SDK_MADE)) if (classes.has(made)) names.add(name);
+  for (const text of texts) for (const [, name, same] of text.matchAll(SDK_SAME)) if (names.has(same)) names.add(name);
+  return names;
+}
+
+function isGlobal(bare: string, start: number, end: number): boolean {
+  const before = bare.slice(Math.max(0, start - 80), start).trimEnd();
+  const after = bare.slice(end, end + 80).trimStart();
+  if (before.endsWith('.') && !before.endsWith('...')) return GLOBALS.includes(OWNER.exec(before)?.[1] ?? '');
+  if (after.startsWith(':') && /[{,]$/.test(before)) return false;
+  return !(after.startsWith('(') && defines(bare, bare.indexOf('(', end)));
+}
+
+function guardedSpans(bare: string): [number, number][] {
+  const spans: [number, number][] = [];
+  const opened: number[] = [];
+  for (const brace of bare.matchAll(/[{}]/g)) {
+    const at = brace.index;
+    if (brace[0] === '{') {
+      opened.push(at);
+      continue;
+    }
+    const start = opened.pop();
+    if (start === undefined || !/^\}\s*catch\b/.test(bare.slice(at, at + 80)) || !/(?<![\w$.])try\s*$/.test(bare.slice(Math.max(0, start - 20), start))) continue;
+    while (spans.length && spans[spans.length - 1][0] > start) spans.pop();
+    spans.push([start, at]);
+  }
+  return spans;
+}
+
+function unquote(ref: string): string {
+  try {
+    return decodeURIComponent(ref);
+  } catch {
+    return ref;
+  }
+}
 
 function group(m: RegExpExecArray, n: number): number {
   const d = (m as RegExpExecArray & { indices?: [number, number][] }).indices;
@@ -507,6 +565,8 @@ function normalise(base: string, ref: string): string | null {
 
 class Linter {
   uses = new Map<string, [string, number]>();
+  maybe = new Set<string>();
+  sdk = new Set(['formext']);
   constructor(public folder: Folder, public prefix: string, public out: Problems) {}
 
   rel(p: string): string {
@@ -514,7 +574,7 @@ class Linter {
   }
 
   exists(base: string, ref: string): boolean | null {
-    ref = ref.split('#')[0].split('?')[0];
+    ref = unquote(ref.split('#')[0].split('?')[0]);
     if (!ref) return null;
     const target = ref.startsWith('/') ? normalise('x', ref.replace(/^\/+/, '')) : normalise(base, ref);
     return target !== null && this.folder.has(target);
@@ -543,11 +603,14 @@ class Linter {
   js(file: string, src: string, base = 0, t?: Text): void {
     t = t ?? new Text(src);
     const [code, bare] = scanJs(src);
+    const guarded = guardedSpans(bare);
     for (const [rule, rx, message, fix] of JS_RULES) {
       for (const m of all(rx, bare)) {
         if (m[0].endsWith('(') && defines(bare, m.index + m[0].length - 1)) continue;
+        if (['no-network', 'sandbox-storage'].includes(rule) && !isGlobal(bare, m.index, m.index + m[0].length)) continue;
+        const caught = rule === 'sandbox-storage' && guarded.some(([a, b]) => a <= m.index && m.index < b);
         const [line, col] = t.pos(base + m.index);
-        this.out.add(rule, message.replace('{0}', m[0].replace(/[( ]+$/, '').trim()), this.rel(file), line, col, fix);
+        this.out.add(rule, message.replace('{0}', m[0].replace(/[( ]+$/, '').trim()), this.rel(file), line, col, fix, caught ? 'warning' : undefined);
       }
     }
     for (const m of all(IMPORT_RE, code)) {
@@ -562,7 +625,8 @@ class Linter {
     for (const [rx, method] of SDK_CALLS) for (const m of all(rx, bare)) this.use(method, file, t, base + m.index);
     for (const m of all(CLIENT_FETCH, bare)) {
       if (defines(bare, m.index + m[0].length - 1)) continue;
-      if (!['window', 'globalThis', 'self'].includes(m[1])) this.use('net.fetch', file, t, base + m.index);
+      if (this.sdk.has(m[1])) this.use('net.fetch', file, t, base + m.index);
+      else if (!GLOBALS.includes(m[1])) this.maybe.add('net.fetch');
     }
   }
 
@@ -596,7 +660,8 @@ class Linter {
       const name = tag[1].toLowerCase();
       const attrs = tag[2];
       const offset = group(tag, 2);
-      for (const a of all(/\s(on[a-z]+)\s*=/gi, attrs)) {
+      const plain = attrs.replace(/=\s*(?:"[^"]*"|'[^']*')/g, (s) => `=${' '.repeat(s.length - 1)}`);
+      for (const a of all(/\s(on[a-z]+)\s*=/gi, plain)) {
         const [line, col] = t.pos(offset + group(a, 1));
         this.out.add('csp-inline-script', `The ${a[1]} attribute never runs: the CSP blocks inline handlers.`, this.rel(file), line, col, `Add the listener in your module: element.addEventListener('${a[1].slice(2).toLowerCase()}', ...).`);
       }
@@ -604,6 +669,7 @@ class Linter {
         const attr = a[1].toLowerCase();
         const value = a[3];
         const vat = offset + group(a, 3);
+        if (plain[group(a, 1)] === ' ') continue;
         if (value.toLowerCase().startsWith('javascript:')) {
           const [line, col] = t.pos(vat);
           this.out.add('csp-inline-script', 'A javascript: link never runs: the CSP blocks inline script.', this.rel(file), line, col, 'Use a button with a listener added in your module.');
@@ -620,7 +686,7 @@ class Linter {
         if (name === 'link' && !/\brel\s*=\s*['"]?(?:stylesheet|icon|preload|modulepreload)/i.test(attrs)) continue;
         this.ref(file, t, vat, value, `<${name} ${attr}>`);
       }
-      for (const a of all(/\sstyle\s*=\s*(['"])([\s\S]*?)\1/gi, attrs)) this.css(file, a[2], offset + group(a, 2), t);
+      for (const a of all(/\sstyle\s*=\s*(['"])([\s\S]*?)\1/gi, attrs)) if (plain[a.index + 1] !== ' ') this.css(file, a[2], offset + group(a, 2), t);
       if (['iframe', 'frame', 'object', 'embed'].includes(name)) {
         const [line, col] = t.pos(tag.index);
         this.out.add('csp-frame', `<${name}> is blocked: frame-src is 'none'.`, this.rel(file), line, col, 'Show the content directly in your page.');
@@ -631,7 +697,8 @@ class Linter {
         const [line, col] = t.pos(tag.index);
         this.out.add('sandbox-ui', 'A <form> cannot submit in the sandbox.', this.rel(file), line, col, 'Handle the submit event in your module and call event.preventDefault().');
       }
-      if (/\btarget\s*=\s*['"]?_blank/i.test(attrs)) {
+      const newTab = /\btarget\s*=\s*['"]?_blank/i.exec(attrs);
+      if (newTab && plain[newTab.index] !== ' ') {
         const [line, col] = t.pos(tag.index);
         this.out.add('sandbox-ui', 'target="_blank" does nothing: the sandbox blocks popups.', this.rel(file), line, col, 'Remove the target.');
       }
@@ -639,6 +706,7 @@ class Linter {
   }
 
   run(files: string[]): void {
+    this.sdk = sdkNames(files.filter((p) => LINT_TYPES.has(suffix(p)) && suffix(p) !== '.css' && this.folder.get(p)!.length <= TEXT_LIMIT).map((p) => decode(this.folder.get(p)!)));
     for (const p of files) {
       const s = suffix(p);
       if (!LINT_TYPES.has(s)) continue;
@@ -773,7 +841,7 @@ export async function validateFolder(folder: Folder, prefix = ''): Promise<Json>
     for (const [perm, [file, line, method]] of used) if (!declared.includes(perm)) out.add('undeclared-permission', `The code calls ${method}, which needs the ${perm} permission (${PLAIN[perm]}), and the manifest does not ask for it.`, file, line, 0, `Add "${perm}" to permissions in manifest.json.`);
     if (!reported.has('permissions')) {
       declared.forEach((perm, i) => {
-        if (used.has(perm) || !(perm in PLAIN)) return;
+        if (used.has(perm) || !(perm in PLAIN) || [...lint.maybe].some((method) => NEEDS[method] === perm)) return;
         const t = perm === 'models' || perm === 'native-code' ? `The ${perm} permission (${PLAIN[perm]}) has no API 1 method; the consent dialog shows it for nothing.` : `The manifest asks for ${perm} (${PLAIN[perm]}), but no code calls a method that needs it.`;
         out.add('unused-permission', t, mfile, lineOf(['permissions', i]), 0, `Remove "${perm}" from permissions, unless code loaded at run time calls it.`, undefined, `permissions[${i}]`);
       });

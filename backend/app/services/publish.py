@@ -209,8 +209,8 @@ def status(pid: str) -> dict:
     }
 
 
-def prepare(pid: str, url: str = "", publisher: str = "", passphrase: str = "", sign: bool = True) -> dict:
-    build = packages.build(pid)
+def prepare(pid: str, url: str = "", publisher: str = "", passphrase: str = "", sign: bool = True, anyway: bool = False) -> dict:
+    build = packages.build(pid, anyway)
     sha = build["sha256"]
     signed_by = ""
     key = _pick_key(publisher) if sign else None
