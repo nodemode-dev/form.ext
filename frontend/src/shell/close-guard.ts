@@ -18,7 +18,7 @@ export function holdClose(on: boolean): void {
 }
 
 async function answer(): Promise<void> {
-  if (asking) return;
+  if (asking) return tell('ask').catch(() => undefined);
   asking = true;
   try {
     await tell('ask');

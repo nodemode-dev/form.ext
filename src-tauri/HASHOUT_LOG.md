@@ -21,6 +21,7 @@ src-tauri/
 └── src/
     ├── main.rs         engine start, main window, exit
     ├── browser_menu.rs the right-click rule for frames the page cannot reach (#browser-menu)
+    ├── close_guard.rs  holds the window's close while files are unsaved (#close-guard)
     ├── reveal.rs       splash minimum, bar finish, fallback, rounded splash
     └── packaged.rs     `formext cli ...` and `formext mcp ...` handed to the engine binary
 ```
@@ -32,7 +33,7 @@ src-tauri/
 - kind: decision
 - logged: v0.16.2 · 2026-12-25 EST
 
-The close button, Alt+F4, the window manager and Quit closed the window without the page's `beforeunload`. The guard is the family's (FormWav, FormCut, Form.md) with two differences. The page arms it ("ready", "off") only while something is unsaved, so in every other moment nothing changes. "ask", the page's word that it heard the request, also clears `asked`: a person may think longer than `ANSWER_LIMIT` before answering, and a second press of the close button then must not close over the open question. A page that does not answer at all still lets the second press through after 8 seconds. "close" sets `allowed` and closes; a page load clears everything (`reset`).
+The close button, Alt+F4, the window manager and Quit closed the window without the page's `beforeunload`. The guard is the family's (FormWav, FormCut, Form.md) with two differences. The page arms it ("ready", "off") only while something is unsaved, so in every other moment nothing changes. "ask", the page's word that it heard the request, also clears `asked`: a person may think longer than `ANSWER_LIMIT` before answering, and a second press of the close button then must not close over the open question. The page therefore says "ask" for every request, also while its question is open; a request left unanswered would let a later press close the window without a question. A page that does not answer at all still lets the second press through after 8 seconds. "close" sets `allowed` and closes; a page load clears everything (`reset`).
 
 tao 0.35.3 has no `applicationShouldTerminate`, so the system's Quit item ends the app with no event that can be held (read in its source). The page's menu therefore has a plain item with the id `app-quit`, and `on_menu_event` sends it through `quit`: a close request while the guard is armed, `exit(0)` otherwise. Quit from the Dock and a log-out still end the app without asking.
 
