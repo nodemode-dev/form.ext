@@ -313,7 +313,7 @@ def _points_at(row: dict, folder: Path) -> bool:
     project = folder.parent if folder.name == PACKAGE else folder
     try:
         return Path(str(row.get("path", ""))).expanduser().resolve() in (project, project / PACKAGE)
-    except (OSError, RuntimeError):
+    except (OSError, RuntimeError, ValueError):
         return False
 
 
@@ -443,7 +443,7 @@ def overview() -> dict:
             path = str(row.get("path", ""))
             try:
                 key = str(Path(path).resolve())
-            except OSError:
+            except (OSError, ValueError):
                 key = path
             view = host_view(product, str(row.get("id", "")), Path(path), version) if path else {"state": "refused", "reason": "no path"}
             dev_rows.append({"id": row.get("id"), "path": path, "added": row.get("added"), "project": by_path.get(key), "host": view})
