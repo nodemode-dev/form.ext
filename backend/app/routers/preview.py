@@ -1,20 +1,23 @@
 import base64
 import ipaddress
+import re
 import socket
 import urllib.error
 import urllib.request
 from pathlib import Path
-from urllib.parse import urlsplit
+from urllib.parse import quote, urlsplit
 
 import formext_host
 from fastapi import APIRouter, HTTPException, Request
 from fastapi.responses import FileResponse, Response
 from pydantic import BaseModel
 
+from app.services.local_host import loopback
 from app.services.workspace import workspace
 
 router = APIRouter(tags=["preview"])
 
+PLAIN_HOST = re.compile(r"[A-Za-z0-9.-]+(?::[0-9]+)?")
 FETCH_CAP = 50 * 1024 * 1024
 FETCH_TIMEOUT = 30
 
@@ -22,6 +25,13 @@ FETCH_TIMEOUT = 30
 def _ext_id(pid: str, manifest: dict) -> str:
     mid = str(manifest.get("id") or "")
     return mid if formext_host.ID_RE.match(mid) else pid
+
+
+def _own_files(request: Request, pid: str, ext_id: str, version: str) -> str:
+    host = request.headers.get("x-forwarded-host") or request.headers.get("host") or ""
+    if not PLAIN_HOST.fullmatch(host) or not loopback(host):
+        return ""
+    return f"{request.url.scheme}://{host}/api/preview/{pid}/files/{ext_id}/{quote(version, safe='')}/"
 
 
 @router.get("/api/preview/{pid}")
@@ -46,7 +56,7 @@ def preview_file(pid: str, ext_id: str, version: str, rel: str, request: Request
     if found is None:
         return Response(status_code=404, headers={"Cache-Control": "no-store", "X-Content-Type-Options": "nosniff"})
     target, content_type = found
-    headers = formext_host.headers_for(content_type, "")
+    headers = formext_host.headers_for(content_type, _own_files(request, pid, ext_id, version))
     if request.method == "HEAD":
         headers["Content-Length"] = str(target.stat().st_size)
         return Response(status_code=200, headers=headers, media_type=content_type)
