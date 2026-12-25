@@ -24,6 +24,7 @@ interface Buffer {
   base: Text;
   size: number;
   binary: boolean;
+  eol: string;
   conflict: null | { kind: 'changed'; text: string } | { kind: 'deleted' };
   scroll: number;
   savedAt: number;
@@ -89,6 +90,15 @@ function baseName(path: string): string {
 
 function plural(n: number, one: string, many = `${one}s`): string {
   return `${n} ${n === 1 ? one : many}`;
+}
+
+function lineEnd(text: string): string {
+  const crlf = text.split('\r\n').length - 1;
+  return crlf > text.split('\n').length - 1 - crlf ? '\r\n' : '\n';
+}
+
+function oneLineEnd(text: string): string {
+  return text.replace(/\r\n?/g, '\n');
 }
 
 function mount(el: HTMLElement, ctx: ShellContext): () => void {
@@ -411,7 +421,7 @@ function mount(el: HTMLElement, ctx: ShellContext): () => void {
     const job = (async () => {
       const f = await fetchFile(sess, path);
       if (!f) return null;
-      const b: Buffer = { path, state: null, base: Text.empty, size: f.size, binary: f.encoding !== 'utf-8', conflict: null, scroll: 0, savedAt: Date.now() };
+      const b: Buffer = { path, state: null, base: Text.empty, size: f.size, binary: f.encoding !== 'utf-8', eol: lineEnd(f.text ?? ''), conflict: null, scroll: 0, savedAt: Date.now() };
       if (!b.binary) {
         b.state = makeState(path, f.text ?? '', hooks(path));
         b.base = b.state.doc;
@@ -517,7 +527,7 @@ function mount(el: HTMLElement, ctx: ShellContext): () => void {
     const doc = st.doc;
     try {
       b.savedAt = Date.now();
-      await ctx.api.put(`/api/projects/${encodeURIComponent(sess.pid)}/files/${enc(path)}`, { text: doc.toString() });
+      await ctx.api.put(`/api/projects/${encodeURIComponent(sess.pid)}/files/${enc(path)}`, { text: doc.sliceString(0, doc.length, b.eol) });
       b.base = doc;
       b.conflict = null;
       b.size = doc.length;
@@ -632,7 +642,8 @@ function mount(el: HTMLElement, ctx: ShellContext): () => void {
         } else b.conflict = { kind: 'deleted' };
         continue;
       }
-      const text = f.text ?? '';
+      const text = oneLineEnd(f.text ?? '');
+      if (f.text?.includes('\n')) b.eol = lineEnd(f.text);
       if (text === st.doc.toString()) {
         b.base = st.doc;
         b.conflict = null;

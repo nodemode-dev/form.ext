@@ -4,6 +4,13 @@ Living log for `frontend/src/panes/studio/` (formerly `edit/`), the Studio modul
 
 Current build version: v0.10.0
 
+## v0.16.2 · a file keeps its line endings {#line-ends}
+- refers-to: index.ts :: Buffer.eol, lineEnd, oneLineEnd, ensure, save, reconcile
+- kind: decision
+- logged: v0.16.2 · 2026-12-25 EST
+
+CodeMirror splits a text at CRLF, CR and LF and joins it with LF, so a file from a Windows checkout was written back with every line changed, and its text on disk never equalled the editor's, which showed the conflict bar for no reason. A buffer now remembers the file's line ending (the more frequent one when they are mixed) and `save` joins with it through `Text.sliceString`. Everything inside the pane compares LF text: `reconcile` turns the disk's text into LF first and takes over the line ending the disk has now. A new file is LF.
+
 ## The Terminal tab holds the family's shared panel {#family-panel}
 
 - refers-to: zones.ts · ../../dock-adapter.ts · ../../styles/dock-tokens.css · ../../dock/ · ../../shell/shell.ts · ../../shell/settings.ts · ../../../index.html · ../../styles/shell.css
