@@ -205,7 +205,7 @@ def _read_json(path: Path):
 
 
 def _safe_rel(rel: str) -> bool:
-    return bool(rel) and not rel.startswith("/") and "\\" not in rel and ".." not in rel.split("/") and len(rel) <= 200
+    return bool(rel) and not rel.startswith("/") and "\\" not in rel and "\x00" not in rel and ".." not in rel.split("/") and len(rel) <= 200
 
 
 def check(ext: Extension, product: str, app_version: str, app_name: str) -> Extension:
@@ -254,10 +254,9 @@ def check(ext: Extension, product: str, app_version: str, app_name: str) -> Exte
     if not isinstance(entry, str):
         return refuse("its entry.ui is not a path inside the package")
     contributes = manifest.get("contributes") if isinstance(manifest.get("contributes"), dict) else {}
-    if any(not isinstance(contributes.get(group) or [], list) for group in ("panels", "commands")):
-        return refuse("its panels and commands are not lists")
-    panels =[p for p in contributes.get("panels") or [] if isinstance(p, dict) and LOCAL_RE.match(str(p.get("id", ""))) and p.get("title")]
-    commands = [c for c in contributes.get("commands") or [] if isinstance(c, dict) and LOCAL_RE.match(str(c.get("id", ""))) and c.get("title")]
+    listed = {k: v for k, v in contributes.items() if isinstance(v, list)}
+    panels = [p for p in listed.get("panels") or [] if isinstance(p, dict) and LOCAL_RE.match(str(p.get("id", ""))) and p.get("title")]
+    commands = [c for c in listed.get("commands") or [] if isinstance(c, dict) and LOCAL_RE.match(str(c.get("id", ""))) and c.get("title")]
     if (panels or commands) and not entry:
         return refuse("it contributes panels or commands but has no entry.ui")
     if entry:

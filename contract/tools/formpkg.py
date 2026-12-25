@@ -84,7 +84,7 @@ def problems(folder: Path) -> tuple[list[str], dict]:
                 out.append(f"manifest.json: contributes.{group} id {item.get('id')!r} must match ^[a-z0-9][a-z0-9-]{{0,31}}$")
             if not item.get("title"):
                 out.append(f"manifest.json: contributes.{group} {item.get('id')!r} needs a title")
-    panel_ids = {p.get("id") for p in contributes.get("panels") or []}
+    panel_ids = [p.get("id") for p in contributes.get("panels") or []]
     for c in contributes.get("commands") or []:
         if c.get("panel") and c["panel"] not in panel_ids:
             out.append(f"manifest.json: command {c.get('id')!r} names panel {c['panel']!r}, which is not contributed")

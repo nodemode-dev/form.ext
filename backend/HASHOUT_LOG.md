@@ -2,6 +2,14 @@
 
 The living log of the form.ext engine. Read it before editing `backend/`. Core files belong to the engine module; module routers and services (`routers/<module>.py`, `services/<module>.py`) keep their own notes in their own HASHOUT logs.
 
+## v0.16.2: a malformed manifest refuses one extension, not all of them {#odd-manifest}
+
+- refers-to: ../contract/host/python/formext_host.py :: `check`, `_safe_rel`; ../contract/tools/formpkg.py :: `problems`; app/services/portal.py :: `host_view`
+- logged: v0.16.2 · 2026-12-25 EST
+- `check` looked every permission up in a set, so an object in the list raised `TypeError` out of `resolve`, and the Run pane and every extension of that app stopped for one bad row in `dev.json`. The same happened with `contributes.panels` that is no list and with a NUL in `entry.ui`; `formpkg.problems` raised on a panel id that is a list. All four now end in a refusal or a problem line. Found by giving both functions 27 odd values for each manifest field; none raises now.
+- `host_view` also turns anything `check` still raises into `refused` with the error's kind, so the pane always shows the other rows.
+- The kit is vendored: the hosts' own copies (nine Python ones, and the registry's) still have the old lines until the kit is copied to them.
+
 ## v0.16.2: a change right after a save is reported {#own-writes}
 
 - refers-to: app/services/workspace.py :: `_stamp`, `_changed`, `owns_change`; `#0-1-0`'s note on writes below
