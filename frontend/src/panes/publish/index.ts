@@ -556,7 +556,7 @@ function mount(el: HTMLElement, ctx: ShellContext): () => void {
       return;
     }
     urlInput.removeAttribute('aria-invalid');
-    if (!(await settled(project))) return;
+    if (!anyway && !(await settled(project))) return;
     const kid = keySelect.value;
     const key = state?.keys.find((k) => k.id === kid);
     let passphrase = unlocked;
