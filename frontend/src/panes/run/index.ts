@@ -1,5 +1,5 @@
 import './run.css';
-import { icon, esc, setText, appIcon, productName, PRODUCTS, chooseProject, activePane, codeErrors, errorMessage } from '../../shell';
+import { icon, esc, setText, appIcon, productName, PRODUCTS, chooseProject, activePane, codeErrors, errorMessage, settleUnsaved } from '../../shell';
 import type { PaneDef, ShellContext, ProjectRef } from '../../shell';
 import { onAndroid, openApp, sendPackage } from '../../shell/android';
 
@@ -355,8 +355,9 @@ function mount(el: HTMLElement, ctx: ShellContext): () => void {
   }));
   openBtn.addEventListener('click', () => void act(() => openHost(ctx.project.current()!.product)));
   installBtn.addEventListener('click', () => void act(async () => {
-    const install = (anyway: boolean) => ctx.api.post<Sent>(`/api/runapp/projects/${id}/install`, { anyway });
     const id = pid();
+    if (!(await settleUnsaved(ctx.project.current()!.id, 'The package to install is built from the saved files.'))) return;
+    const install = (anyway: boolean) => ctx.api.post<Sent>(`/api/runapp/projects/${id}/install`, { anyway });
     try {
       await describeSent(await install(false));
     } catch (err) {

@@ -1,6 +1,6 @@
 # Manual: Run in App, Package and Publish
 
-These three open as sheets over the Studio, from the tool strip or the menus.
+These three open as sheets over the Studio, from the tool strip or the menus. Packages and submissions are made from the saved files: with unsaved changes in the project, form.ext first asks whether to save them or to use the files as they were last saved.
 
 ## Run in App
 

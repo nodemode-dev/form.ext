@@ -54,6 +54,7 @@ Module notes: `panes/home` and `panes/new` in `panes/new/HASHOUT_LOG.md`; `panes
 - logged: v0.16.2 · 2026-12-25 EST
 
 - The Studio's buffers were private to it. It now hands `unsaved.ts` two functions, `list` and `save`, for one project or for all; everything else asks there.
+- `settleUnsaved(project, sentence)` stands before everything that packs the project: Build Package and Reproduce (`panes/package`), Install with FormPortal (`panes/run`), Prepare Submission, Submit to Registry and Open pull request (`panes/publish`). They read the saved files and used to do so silently while the editor held newer ones. A conflict with the disk found while saving stops the step. Sign and Send to FormPortal work on a finished package and do not ask; Run in App loads the folder live and does not either.
 - `beforeunload` does not run when a native window closes, so unsaved files were lost. `close-guard.ts` listens for the shell's `formext-close-requested` and answers after `settleClose`: save all and close, discard, or stay. The shell holds the close only while `holdClose(true)` stands, so with nothing unsaved the window closes at once and a page that hangs cannot keep it open.
 - The macOS app menu's Quit is a plain item with the system item's name and shortcut (`app-quit`): the system's own ends the app without a close request. The shell handles it, not the page.
 - Switching the demo on or off saved only the open project's files and then said that some could not be saved; it saves every project's now.

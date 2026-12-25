@@ -181,7 +181,7 @@ FormPortal's folder is `FORMPORTAL_ROOT` when set, otherwise the OS place the co
 
 ## Package and Sign
 
-**Build** checks the project first: a contract error (one every host would refuse) stops the build; code errors stop it unless you choose Package Anyway. The package is made by the kit's `formpkg` rules: `manifest.json` at the root, entries sorted, dates 1980-01-01, mode 0644, deflate. The same folder always gives the same bytes, so the SHA-256 identifies the build. Each build shows its file name (`<id>-<version>.formpkg`), size, SHA-256, its files with their hashes, and the Check counts at build time. Building unchanged files again finds the same build.
+**Build** checks the project first: a contract error (one every host would refuse) stops the build; code errors stop it unless you choose Package Anyway. The package is made by the kit's `formpkg` rules: `manifest.json` at the root, entries sorted, dates 1980-01-01, mode 0644, deflate. The same folder always gives the same bytes, so the SHA-256 identifies the build. Each build shows its file name (`<id>-<version>.formpkg`), size, SHA-256, its files with their hashes, and the Check counts at build time. Building unchanged files again finds the same build. A build is made from the saved files: with unsaved changes in the project, building, installing with FormPortal, preparing a submission, submitting and opening a pull request first ask whether to save them or to use the files as they were last saved.
 
 **Reproduce** builds the package twice, by two different routes (the engine, and the kit's own `formpkg.py` command line), and compares them byte for byte; any difference is listed by file. It also says whether the files have changed since the last build of this version.
 

@@ -1,5 +1,5 @@
 import './publish.css';
-import { icon, esc, setText, appIcon, productName, storage, chooseProject, codeErrors, errorMessage, ApiError } from '../../shell';
+import { icon, esc, setText, appIcon, productName, storage, chooseProject, codeErrors, errorMessage, ApiError, settleUnsaved } from '../../shell';
 import type { PaneDef, ShellContext, ProjectRef } from '../../shell';
 
 interface Key { id: string; name: string; fingerprint: string; encrypted: boolean; public_key: string }
@@ -347,6 +347,10 @@ function mount(el: HTMLElement, ctx: ShellContext): () => void {
     renderPr();
   }
 
+  async function settled(project: ProjectRef): Promise<boolean> {
+    return (await settleUnsaved(project.id, 'The submission is made from the saved files.')) && !busy && ctx.project.current()?.id === project.id;
+  }
+
   async function openPullRequest(): Promise<void> {
     const project = ctx.project.current();
     if (!project || busy || prBusy) return;
@@ -356,6 +360,7 @@ function mount(el: HTMLElement, ctx: ShellContext): () => void {
       renderPr();
       return;
     }
+    if (!(await settled(project)) || prBusy) return;
     const repo = state?.registry.repo || 'nodemode-dev/form.ext-registry';
     const left = sb.left_out?.length ? sb.left_out.join(', ') : 'nothing';
     const yes = await ctx.dialog.form('Open a public pull request?', `<p>This posts publicly under your GitHub account. form.ext forks ${esc(repo)} into your account, pushes ${esc(sb.id)} ${esc(sb.version)} to your fork and opens a pull request on ${esc(repo)}, where anyone can see it.</p><p>${sb.files.length === 1 ? 'This file becomes' : `These ${sb.files.length} files become`} public:</p><div class="publish-dialog-list publish-dialog-files" tabindex="0">${esc(sb.files.join('\n'))}</div><p>Left out: ${esc(left)}</p><span data-ok="Open Pull Request" data-wide></span>`);
@@ -439,7 +444,7 @@ function mount(el: HTMLElement, ctx: ShellContext): () => void {
 
   async function submitRegistry(include?: string[]): Promise<void> {
     const project = ctx.project.current();
-    if (!project || busy) return;
+    if (!project || busy || !(await settled(project))) return;
     const addFiles = state && state.project === project.id ? await askWhere(state.registry) : false;
     if (addFiles === null || busy || ctx.project.current()?.id !== project.id) return;
     const checkout = checkoutInput.value.trim();
@@ -549,6 +554,7 @@ function mount(el: HTMLElement, ctx: ShellContext): () => void {
       return;
     }
     urlInput.removeAttribute('aria-invalid');
+    if (!(await settled(project))) return;
     const kid = keySelect.value;
     const key = state?.keys.find((k) => k.id === kid);
     let passphrase = unlocked;

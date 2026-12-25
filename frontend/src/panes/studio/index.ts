@@ -593,6 +593,7 @@ function mount(el: HTMLElement, ctx: ShellContext): () => void {
       await ready;
       if (s !== sess) return;
       ctx.openPane('studio');
+      zones.closeSheet();
       await show(held[0]);
     } catch (err) {
       ctx.notify(errorMessage(err), 'error');
