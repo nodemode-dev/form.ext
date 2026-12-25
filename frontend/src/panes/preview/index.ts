@@ -741,9 +741,7 @@ function mount(el: HTMLElement, ctx: ShellContext): () => void {
   q('.pv-allow').addEventListener('click', async () => {
     const rec = effective();
     if (!rec || !host) return;
-    const grants = storage.json<Record<string, boolean>>('formext.grants', {});
-    grants[`${rec.id}@${rec.version}#${[...rec.permissions].sort().join(',')}`] = true;
-    storage.set('formext.grants', JSON.stringify(grants));
+    await host.allow(rec);
     renderPermissions();
     renderState();
   });
@@ -758,7 +756,11 @@ function mount(el: HTMLElement, ctx: ShellContext): () => void {
   q('.pv-storage-clear').addEventListener('click', () => {
     const rec = effective();
     if (!rec) return;
-    storage.remove(`formext.store.${rec.id}`);
+    try {
+      localStorage.removeItem(`formext.store.${rec.id}`);
+    } catch {
+      return;
+    }
     renderPermissions();
   });
 
