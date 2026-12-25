@@ -2,6 +2,12 @@
 
 The living log of the form.ext engine. Read it before editing `backend/`. Core files belong to the engine module; module routers and services (`routers/<module>.py`, `services/<module>.py`) keep their own notes in their own HASHOUT logs.
 
+## v0.16.2: a change right after a save is reported {#own-writes}
+
+- refers-to: app/services/workspace.py :: `_stamp`, `_changed`, `owns_change`; `#0-1-0`'s note on writes below
+- logged: v0.16.2 · 2026-12-25 EST
+- Every change to a path within 2 s of the engine's own write counted as that write, so a formatter or an agent that rewrote the file right after a save went unseen and the next save put the old text back. `_own_writes` now keeps the file's modification time in nanoseconds and its size with the moment, and only a file that still has both is ours. The 2 s are the clean-up. Run with the real watcher: a save, a move and a delete give one event each; a rewrite at once and 1 s after a save each give a second one with `source: "disk"`.
+
 ## v0.15.0: FormPortal's apps folder, providers and the Assistant, OpenCode and Ollama, Android and FormSlot {#android-suite}
 
 - refers-to: app/services/formportal_paths.py (new); app/services/portal.py; app/cli.py :: `op_apps`, `_say_apps`; app/services/providers.py (new); app/routers/assistant.py (new); app/services/settings.py; app/services/agent_programs.py; app/services/claude_code.py; app/routers/agents.py; app/routers/terminal.py; app/services/formslot.py, app/routers/formslot.py (new); app/routers/runapp.py; app/services/paths.py :: `resource_dir`; formext_android.py (new); ../setup/agents.py; ../setup/hosts.py
@@ -284,7 +290,7 @@ The living log of the form.ext engine. Read it before editing `backend/`. Core f
 - `workspace.create(name, product, files)`: keys are relative to the project folder. When no key starts with `package/`, every file goes under `package/` (so a starter can pass package-relative paths). A starter manifest (api 1, kind `script-plugin`, version 0.1.0, author and licence from settings) is written when none is given. Creation is staged in `projects/.new-*` and moved into place in one rename.
 - `workspace.import_folder(path, link)`: the folder must hold `manifest.json` at its root (package layout) or in `package/` (project layout). Copy mode copies into the data folder (skipping `.git`, `node_modules` and the like, dropping symlinks); link mode opens the folder in place, and a package-layout folder then has `package_prefix` `""`. Always use `package_dir(id)` or `package_prefix` rather than assuming `package/`.
 - Path safety: `clean_rel` refuses empty, NUL, absolute, drive-letter and `..` paths; `safe_join` refuses any symlink along the path and anything that resolves outside the project. All reads and writes go through it.
-- Writes are atomic (temp file then rename) and emit `project.changed` with `source: "engine"`. The watcher (watchfiles over `projects/` and every linked folder) emits the same event with `source: "disk"` for outside edits, skipping paths the engine wrote in the last 2 s, hidden folders and temp files. When `manifest.json` is among the paths the event carries the new `manifest`.
+- Writes are atomic (temp file then rename) and emit `project.changed` with `source: "engine"`. The watcher (watchfiles over `projects/` and every linked folder) emits the same event with `source: "disk"` for outside edits, skipping paths the engine wrote in the last 2 s that still have the modification time and size it left them with (or are still gone, `_stamp`), hidden folders and temp files. When `manifest.json` is among the paths the event carries the new `manifest`.
 - `bus.emit` is safe from any thread: it posts onto the server loop. The loop is attached at startup and again by each `/api/live` connection.
 
 ### Routes

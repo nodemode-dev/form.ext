@@ -94,10 +94,18 @@ def _has_builds(pid: str) -> bool:
     return folder.is_dir() and any(folder.iterdir())
 
 
+def _stamp(full: str) -> tuple[int, int] | None:
+    try:
+        st = os.stat(full)
+    except OSError:
+        return None
+    return st.st_mtime_ns, st.st_size
+
+
 class Workspace:
     def __init__(self) -> None:
         self._lock = threading.RLock()
-        self._own_writes: dict[str, float] = {}
+        self._own_writes: dict[str, tuple[float, tuple[int, int] | None]] = {}
 
     def _index(self) -> dict:
         data = _read_json(paths.index_file())
@@ -413,7 +421,8 @@ class Workspace:
         now = time.time()
         root = str(self.dir(pid))
         for rel in rels:
-            self._own_writes[os.path.join(root, *rel.split("/"))] = now
+            full = os.path.join(root, *rel.split("/"))
+            self._own_writes[full] = (now, _stamp(full))
         prefix = self.package_prefix(pid)
         manifest_rel = f"{prefix}/{MANIFEST}" if prefix else MANIFEST
         data = {"id": pid, "paths": rels, "kind": kind, "source": "engine"}
@@ -422,13 +431,14 @@ class Workspace:
         bus.emit("project.changed", data)
 
     def owns_change(self, full: str, window: float = 2.0) -> bool:
-        at = self._own_writes.get(full)
-        if at is None:
+        own = self._own_writes.get(full)
+        if own is None:
             return False
+        at, stamp = own
         if time.time() - at > window:
             self._own_writes.pop(full, None)
             return False
-        return True
+        return _stamp(full) == stamp
 
     def write(self, pid: str, rel: str, data: bytes) -> dict:
         clean = clean_rel(rel)
