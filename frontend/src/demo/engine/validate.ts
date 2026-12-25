@@ -2,6 +2,7 @@ import { emit } from '../../shell/events';
 import { ext as suffix, now, pyRepr, strictText, text as decode } from './bytes';
 import * as kit from './kit';
 import type { Folder, Json } from './kit';
+import { appName, noFcite } from './portal';
 import { deflate } from './zip';
 import packageSchema from '../../../../contract/schema/package.schema.json';
 
@@ -830,6 +831,9 @@ export async function validateFolder(folder: Folder, prefix = ''): Promise<Json>
             out.add('host', `An API 1 host would refuse it: ${e.reason}.`, mfile, keyLine(key), 0, FIX[key] ?? '', undefined, key);
             reported.add(key);
           }
+        } else {
+          const refusal = noFcite(product, e.permissions);
+          if (refusal) out.add('host', `${appName(product)} will refuse this extension: ${refusal}.`, mfile, keyLine('permissions'), 0, `Leave "fcite.addon" and "services" out of the build for ${appName(product)} until it supports them (contract section 6a).`, 'warning', 'permissions');
         }
       } catch (e) {
         out.add('host', `The host check stopped: ${(e as Error).name}.`, mfile, 1, 0, '');

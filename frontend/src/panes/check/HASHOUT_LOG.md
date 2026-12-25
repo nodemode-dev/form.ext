@@ -7,6 +7,13 @@ Last updated: 2026-11-07 · v0.1.0 check
 
 ---
 
+## v0.16.2 · an app that does not take FormCite calls is named {#fcite-since}
+- refers-to: backend/app/services/validate.py :: `FCITE_SINCE`, `no_fcite`, validate_folder · backend/app/services/portal.py :: `host_view` · frontend/src/demo/engine/portal.ts, validate.ts · contract/examples/hello
+- kind: decision
+- logged: v0.16.2 · 2026-12-25 EST
+
+`host_view` runs form.ext's own kit, which is newer than the apps' copies, so Run in App said Ready for an extension that every app refuses. `FCITE_SINCE` names the first version of each app whose host takes `fcite.addon`. It is empty: the ten hosts read for this round and FormTray's all refuse the package. Run in App now shows the refusal, and Check has a warning (not an error, so such a package can still be built for later). Fill in an app's row when it takes the kit. Hello asked for FormCite and so could not load in any app; it is again what it was before that, the same as the registry's copy.
+
 ## v0.16.2 · Check follows the SDK's object {#sdk-object}
 - refers-to: backend/app/services/validate.py :: `sdk_names`, `SDK_METHODS`, `IMPORT_RE`, `METHOD_STRING`, `METHOD_ITEM`, `NEEDS`, rule `repeated-id` · frontend/src/demo/engine/validate.ts · frontend/src/panes/studio/zones.ts :: GROUPS
 - kind: decision

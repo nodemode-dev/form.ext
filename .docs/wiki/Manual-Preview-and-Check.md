@@ -21,7 +21,7 @@ Files and network in Preview: `files.open` offers sample files for the app or a 
 
 The **Project** menu has **Preview: Reload the extension** and **Preview: Undo the last simulated step**.
 
-FormCite services (`fcite.call`, permission `fcite.addon`) answer from a small simulated library; Preview cannot reach a real FormCite.
+FormCite services (`fcite.call`, permission `fcite.addon`) answer from a small simulated library; Preview cannot reach a real FormCite. No released Form app takes an extension with `fcite.addon` yet, and Check and Run in App say so.
 
 ## Check
 

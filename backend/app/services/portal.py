@@ -15,7 +15,7 @@ from pathlib import Path
 from app.services import formportal_paths, paths, settings
 from app.services.bus import bus
 from app.services.outside_env import outside_env
-from app.services.validate import NO_HOST_YET
+from app.services.validate import NO_HOST_YET, no_fcite
 from app.services.workspace import PACKAGE, NotFound, WorkspaceError, workspace
 
 paths.use_contract()
@@ -425,6 +425,8 @@ def host_view(product: str, ext_id: str, folder: Path, version: str = "") -> dic
         formext_host.check(ext, product, used, app_name(product))
     except Exception as exc:
         ext.state, ext.reason = "refused", f"its manifest.json could not be read as an extension's ({type(exc).__name__}); Check lists what to correct"
+    if ext.state == "ready" and (refusal := no_fcite(app_name(product), product, ext.permissions, version)):
+        ext.state, ext.reason = "refused", refusal
     return {"state": ext.state, "reason": ext.reason, "name": ext.name, "version": ext.version, "panels": ext.panels, "commands": ext.commands, "permissions": ext.permissions, "app_version": version or None}
 
 

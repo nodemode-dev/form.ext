@@ -33,6 +33,8 @@ const portalError = (m: string) => new HttpError(422, m);
 
 export const appName = (p: string) => NAMES[p] ?? p;
 
+export const noFcite = (p: string, permissions: string[]) => (permissions.includes('fcite.addon') ? `it asks for fcite.addon, and ${appName(p)} does not support FormCite calls yet` : '');
+
 function product(p: string): string {
   if (!(p in NAMES)) throw notFound(`unknown product: ${p}`);
   return p;
@@ -195,6 +197,8 @@ function appVersion(p: string, found = installs()): string {
 function hostView(p: string, id: string, folder: string, version = ''): Json {
   const e = kit.extension(id, '0.0.0', 'development', folder);
   kit.check(e, fs.isDir(folder) ? folderAt(folder) : null, p, version || '999.0.0', appName(p));
+  const refusal = e.state === 'ready' ? noFcite(p, e.permissions) : '';
+  if (refusal) Object.assign(e, { state: 'refused', reason: refusal });
   return { state: e.state, reason: e.reason, name: e.name, version: e.version, panels: e.panels, commands: e.commands, permissions: e.permissions, app_version: version || null };
 }
 

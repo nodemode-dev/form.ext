@@ -9,13 +9,14 @@ import zlib
 from pathlib import Path
 from urllib.parse import unquote
 
-from app.services import paths
+from app.services import paths, templates
 
 paths.use_contract()
 formext_host = importlib.import_module("formext_host")
 formpkg = importlib.import_module("formpkg")
 
 NO_HOST_YET = {"formtxt": "FormTxt", "formcel": "FormCel", "formcite": "FormCite"}
+FCITE_SINCE: dict[str, str] = {}
 SEVERITIES = ("error", "warning", "info")
 LINT_TYPES = {".html", ".js", ".mjs", ".css"}
 TEXT_LIMIT = 2 * 1024 * 1024
@@ -726,6 +727,15 @@ class Linter:
                 self.html(p, text)
 
 
+def no_fcite(app: str, product: str, permissions: list, version: str = "") -> str:
+    if "fcite.addon" not in permissions:
+        return ""
+    since = FCITE_SINCE.get(product)
+    if since and (not version or formext_host.version_tuple(version) >= formext_host.version_tuple(since)):
+        return ""
+    return f"it asks for fcite.addon, and {f'only {app} {since} and newer has' if since else f'{app} does not support'} FormCite calls{'' if since else ' yet'}"
+
+
 def validate_folder(folder: Path, prefix: str = "") -> dict:
     folder = Path(folder)
     started = time.time()
@@ -819,6 +829,8 @@ def validate_folder(folder: Path, prefix: str = "") -> dict:
                         fix = FIX.get(key, "")
                         out.add("host", f"An API 1 host would refuse it: {ext.reason}.", mfile, key_line(key), 0, fix, path=key)
                         reported.add(key)
+                elif refusal := no_fcite(app := next((name for pid, name, _ in templates.HOSTS if pid == product), product), product, ext.permissions):
+                    out.add("host", f"{app} will refuse this extension: {refusal}.", mfile, key_line("permissions"), 0, f'Leave "fcite.addon" and "services" out of the build for {app} until it supports them (contract section 6a).', severity="warning", path="permissions")
             except Exception as e:
                 out.add("host", f"The host check stopped: {type(e).__name__}.", mfile, 1, 0, "")
         if product in NO_HOST_YET:
