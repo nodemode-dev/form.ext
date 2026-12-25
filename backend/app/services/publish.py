@@ -404,6 +404,12 @@ def _dotted(rel: str) -> str:
     return "/".join(parts[:at + 1]) + ("/" if at < len(parts) - 1 else "")
 
 
+def _skipped_folder(rel: str) -> str:
+    parts = rel.split("/")
+    at = next((i for i, part in enumerate(parts[:-1]) if part in REGISTRY_SKIPS), None)
+    return "" if at is None else "/".join(parts[:at + 1]) + "/"
+
+
 def _is_key_file(rel: str) -> bool:
     return Path(rel).suffix.lower() in KEY_FILES
 
@@ -436,6 +442,8 @@ def _registry_tree(pid: str, include: list[str]) -> tuple[dict[str, Path], list[
             left.add(_dotted(rel))
         elif in_package:
             files["package/" + (rel[len(prefix) + 1:] if prefix else rel)] = root / rel
+        elif _skipped_folder(rel):
+            left.add(_skipped_folder(rel))
         elif _is_key_file(rel):
             left.add(rel)
         else:
@@ -486,10 +494,8 @@ def _left_out_folders(pid: str, files: dict[str, Path]) -> list[dict]:
     packed = {"package/" + p.relative_to(package).as_posix() for p in formpkg.files_of(package)[0]}
     found: dict[str, str] = {}
     for rel in sorted(packed | set(files)):
-        parts = rel.split("/")
-        at = next((i for i, part in enumerate(parts[:-1]) if part in REGISTRY_SKIPS), None)
-        if at is not None:
-            found.setdefault("/".join(parts[:at + 1]), rel)
+        if _skipped_folder(rel):
+            found.setdefault(_skipped_folder(rel).rstrip("/"), rel)
     return [{"level": "error", "where": where, "message": f"the registry leaves out every folder named {where.rsplit('/', 1)[-1]}, so {rel} would be missing from it: rename the folder, and the paths that lead to it"} for where, rel in found.items()]
 
 
@@ -569,7 +575,7 @@ def _chosen(pid: str, include: list[str] | None, before: dict) -> list[str]:
 
 
 def _may_stay(rel: str, include: list[str]) -> bool:
-    return not rel.startswith("package/") and not _dotted(rel) and not _is_key_file(rel) and _goes_along(rel, include)
+    return not rel.startswith("package/") and not _dotted(rel) and not _skipped_folder(rel) and not _is_key_file(rel) and _goes_along(rel, include)
 
 
 def _write_into_project(pid: str, texts: dict[str, bytes]) -> dict[str, Path]:

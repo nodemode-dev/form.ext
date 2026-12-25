@@ -295,6 +295,12 @@ function dotted(rel: string): string {
   return at < 0 ? '' : parts.slice(0, at + 1).join('/') + (at < parts.length - 1 ? '/' : '');
 }
 
+function skippedFolder(rel: string): string {
+  const parts = rel.split('/');
+  const at = parts.slice(0, -1).findIndex((p) => REGISTRY_SKIPS.has(p));
+  return at < 0 ? '' : `${parts.slice(0, at + 1).join('/')}/`;
+}
+
 const canAdd = (name: string) => !name.includes('/') && !name.startsWith('.') && !REGISTRY_SKIPS.has(name) && !KEY_FILE.test(name);
 
 function registryTree(pid: string, include: string[]): { files: Map<string, string>; left: string[] } {
@@ -312,6 +318,7 @@ function registryTree(pid: string, include: string[]): { files: Map<string, stri
     if (!inPackage && !along) left.add(top + (inFolder ? '/' : ''));
     else if (dotted(rel)) left.add(dotted(rel));
     else if (inPackage) files.set(`package/${prefix ? rel.slice(prefix.length + 1) : rel}`, `${root}/${rel}`);
+    else if (skippedFolder(rel)) left.add(skippedFolder(rel));
     else if (KEY_FILE.test(rel)) left.add(rel);
     else files.set(rel, `${root}/${rel}`);
   }
@@ -330,10 +337,8 @@ function chosen(pid: string, include: string[] | null, before: Json): string[] {
 function leftOutFolders(files: Iterable<string>): Json[] {
   const found = new Map<string, string>();
   for (const rel of [...files].sort()) {
-    const parts = rel.split('/');
-    const at = parts.slice(0, -1).findIndex((p) => REGISTRY_SKIPS.has(p));
-    const where = parts.slice(0, at + 1).join('/');
-    if (at >= 0 && !found.has(where)) found.set(where, rel);
+    const where = skippedFolder(rel).replace(/\/$/, '');
+    if (where && !found.has(where)) found.set(where, rel);
   }
   return [...found].map(([where, rel]) => ({ level: 'error', where, message: `the registry leaves out every folder named ${where.split('/').pop()}, so ${rel} would be missing from it: rename the folder, and the paths that lead to it` }));
 }

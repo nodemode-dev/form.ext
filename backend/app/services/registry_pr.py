@@ -254,7 +254,7 @@ def _push(program: str, user: dict, folder: Path, eid: str, branch: str, message
     missing = _not_staged(clone, folder, eid)
     if missing:
         raise WorkspaceError(f"the registry's own rules leave out {', '.join(missing[:8])}{f' and {len(missing) - 8} more' if len(missing) > 8 else ''}, so the extension would arrive incomplete and nothing was pushed; rename or remove {'it' if len(missing) == 1 else 'them'}, then submit again")
-    same =_run([sources.git(), "diff", "--cached", "--quiet"], cwd=clone, timeout=60)
+    same = _run([sources.git(), "diff", "--cached", "--quiet"], cwd=clone, timeout=60)
     if same.returncode == 0:
         return None
     _run([sources.git(), "update-ref", "-d", f"refs/remotes/fork/{branch}"], cwd=clone, timeout=20)
