@@ -363,9 +363,12 @@ function mount(el: HTMLElement, ctx: ShellContext): () => void {
       return;
     }
     if (!(await settled(project)) || prBusy) return;
+    await load();
+    if (busy || prBusy || ctx.project.current()?.id !== project.id) return;
     const repo = state?.registry.repo || 'nodemode-dev/form.ext-registry';
+    const goes = `${state?.manifest.id ?? sb.id} ${state?.manifest.version ?? sb.version}`;
     const left = sb.left_out?.length ? sb.left_out.join(', ') : 'nothing';
-    const yes = await ctx.dialog.form('Open a public pull request?', `<p>This posts publicly under your GitHub account. form.ext forks ${esc(repo)} into your account, pushes ${esc(sb.id)} ${esc(sb.version)} to your fork and opens a pull request on ${esc(repo)}, where anyone can see it.</p><p>${sb.files.length === 1 ? 'This file becomes' : `These ${sb.files.length} files become`} public:</p><div class="publish-dialog-list publish-dialog-files" tabindex="0">${esc(sb.files.join('\n'))}</div><p>Left out: ${esc(left)}</p><span data-ok="Open Pull Request" data-wide></span>`);
+    const yes = await ctx.dialog.form('Open a public pull request?', `<p>This posts publicly under your GitHub account. form.ext forks ${esc(repo)} into your account, pushes ${esc(goes)} to your fork and opens a pull request on ${esc(repo)}, where anyone can see it.</p><p>${sb.files.length === 1 ? 'This file becomes' : `These ${sb.files.length} files become`} public:</p><div class="publish-dialog-list publish-dialog-files" tabindex="0">${esc(sb.files.join('\n'))}</div><p>Left out: ${esc(left)}</p><span data-ok="Open Pull Request" data-wide></span>`);
     if (!yes) return;
     prBusy = true;
     prResult = null;
