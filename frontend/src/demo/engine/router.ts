@@ -199,7 +199,7 @@ on('POST', `/api/publish/${seg}`, (m, r) => {
 });
 on('POST', `/api/publish/${seg}/send`, (m) => publish.send(d(m[1])));
 on('POST', `/api/publish/${seg}/reveal`, (m) => publish.reveal(d(m[1])));
-on('POST', `/api/publish/${seg}/registry`, (m) => publish.submit(d(m[1])));
+on('POST', `/api/publish/${seg}/registry`, (m, r) => publish.submit(d(m[1]), Array.isArray(json(r).include) ? json(r).include.map(String) : null));
 on('POST', `/api/publish/${seg}/registry/reveal`, (m) => publish.revealRegistry(d(m[1])));
 on('GET', `/api/publish/${seg}/registry/pull-request`, () => publish.pullRequestReady());
 on('POST', `/api/publish/${seg}/registry/pull-request`, () => publish.pullRequest());

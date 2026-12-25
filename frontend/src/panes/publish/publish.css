@@ -58,6 +58,8 @@
 .publish-pane .publish-reg-pr-needs li + li { margin-top: var(--sp-1); }
 .publish-pane .publish-reg-pr-needs code { font-family: var(--font-code); font-size: var(--fs-12); color: var(--ink); overflow-wrap: anywhere; }
 .publish-pane .publish-reg-pr-needs a { overflow-wrap: anywhere; }
+.publish-dialog-list { display: flex; flex-direction: column; gap: var(--sp-2); max-height: 240px; overflow: auto; overflow-wrap: anywhere; }
+.publish-dialog-files { display: block; padding: var(--sp-2) var(--sp-3); border: 1px solid var(--edge); border-radius: var(--radius-sm); font-family: var(--font-code); font-size: var(--fs-12); color: var(--ink); white-space: pre-wrap; }
 .publish-pane .publish-reg-report,.publish-pane .publish-reg-commands { min-height: 96px; max-height: 360px; overflow: auto; white-space: pre-wrap; overflow-wrap: anywhere; font-size: var(--fs-12); }
 
 @media (max-width: 860px) {

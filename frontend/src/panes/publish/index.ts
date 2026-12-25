@@ -24,7 +24,12 @@ interface RegistrySubmission {
   version: string;
   folder: string;
   files: string[];
+  left_out?: string[];
+  can_add?: string[];
+  include?: string[];
   made: string[];
+  in_project?: boolean;
+  in_trash?: string | null;
   screenshot: string | null;
   screenshot_slot: string;
   checks: { by: 'registry' | 'formext'; tool: string; ok: boolean; report: string; note: string };
@@ -34,7 +39,7 @@ interface RegistrySubmission {
   prepared_at: number;
 }
 interface Status {
-  registry: { submission: RegistrySubmission | null; folder: string; checkout: string; managed?: boolean; repo: string };
+  registry: { submission: RegistrySubmission | null; linked?: boolean; missing?: string[]; folder: string; checkout: string; managed?: boolean; repo: string };
   project: string;
   manifest: Record<string, unknown>;
   default_url: string;
@@ -148,10 +153,12 @@ function mount(el: HTMLElement, ctx: ShellContext): () => void {
             <dl class="publish-facts publish-reg-facts">
               <dt>Folder</dt><dd><code class="publish-reg-folder">&nbsp;</code></dd>
               <dt>Files</dt><dd class="publish-reg-files">&nbsp;</dd>
+              <dt>Left out</dt><dd class="publish-reg-left">&nbsp;</dd>
               <dt>Screenshot</dt><dd class="publish-reg-shot">&nbsp;</dd>
             </dl>
             <div class="btn-group publish-actions">
               <button class="btn publish-reg-reveal" type="button" disabled>${icon('folder-open')}<span>Open Folder</span></button>
+              <button class="btn publish-reg-choose" type="button" disabled title="Add files the submission leaves out">${icon('checklist')}<span>Choose Files</span></button>
               <button class="btn publish-reg-copy" type="button" disabled>${icon('copy')}<span>Copy Commands</span></button>
             </div>
             <div class="section-title">Checks</div>
@@ -192,8 +199,10 @@ function mount(el: HTMLElement, ctx: ShellContext): () => void {
   const regStatus = q('.publish-reg-status');
   const regFolder = q('.publish-reg-folder');
   const regFiles = q('.publish-reg-files');
+  const regLeft = q('.publish-reg-left');
   const regShot = q('.publish-reg-shot');
   const regReveal = q<HTMLButtonElement>('.publish-reg-reveal');
+  const regChoose = q<HTMLButtonElement>('.publish-reg-choose');
   const regCopy = q<HTMLButtonElement>('.publish-reg-copy');
   const regReport = q('.publish-reg-report');
   const regCommands = q('.publish-reg-commands');
@@ -348,13 +357,14 @@ function mount(el: HTMLElement, ctx: ShellContext): () => void {
       return;
     }
     const repo = state?.registry.repo || 'nodemode-dev/form.ext-registry';
-    const yes = await ctx.dialog.confirm('Open a public pull request?', `This posts publicly under your GitHub account. form.ext forks ${repo} into your account, pushes ${sb.id} ${sb.version} to your fork and opens a pull request on ${repo}, where anyone can see it.`, 'Open Pull Request');
+    const left = sb.left_out?.length ? sb.left_out.join(', ') : 'nothing';
+    const yes = await ctx.dialog.form('Open a public pull request?', `<p>This posts publicly under your GitHub account. form.ext forks ${esc(repo)} into your account, pushes ${esc(sb.id)} ${esc(sb.version)} to your fork and opens a pull request on ${esc(repo)}, where anyone can see it.</p><p>${sb.files.length === 1 ? 'This file becomes' : `These ${sb.files.length} files become`} public:</p><div class="publish-dialog-list publish-dialog-files" tabindex="0">${esc(sb.files.join('\n'))}</div><p>Left out: ${esc(left)}</p><span data-ok="Open Pull Request" data-wide></span>`);
     if (!yes) return;
     prBusy = true;
     prResult = null;
     renderPr();
     try {
-      const r = await ctx.api.post<PullRequest>(`/api/publish/${encodeURIComponent(project.id)}/registry/pull-request`);
+      const r = await ctx.api.post<PullRequest>(`/api/publish/${encodeURIComponent(project.id)}/registry/pull-request`, { seen: sb.files });
       if (r.ok) {
         const said = r.state === 'updated' ? 'The pull request is updated.' : r.state === 'unchanged' ? 'The open pull request already holds this, so nothing changed.' : 'The pull request is open.';
         prResult = { kind: 'success', text: r.next ? `${said} ${r.next}` : said, needs: [], url: r.url ?? '' };
@@ -369,6 +379,7 @@ function mount(el: HTMLElement, ctx: ShellContext): () => void {
       prBusy = false;
       renderPr();
     }
+    if (ctx.project.current()?.id === project.id) await load();
   }
 
   function renderRegistry(s: Status): void {
@@ -381,9 +392,11 @@ function mount(el: HTMLElement, ctx: ShellContext): () => void {
     const sb = r.submission;
     regReveal.disabled = busy || !sb;
     regCopy.disabled = busy || !sb;
+    regChoose.disabled = busy || !sb || !addable(sb).length;
     if (!sb) {
       setText(regFolder, r.folder);
       setText(regFiles, 'package/, the source, package.json when there is one, README.md, LICENSE, CHANGELOG.md');
+      setText(regLeft, 'everything else, and always key files and names that start with a dot, such as .env');
       setText(regShot, 'docs/screenshot.png: the extension in its app');
       setText(regReport, 'Submit to see the checks.');
       setText(regCommands, `The git and gh commands that fork ${r.repo}, add the folder and open the pull request appear here.`);
@@ -391,20 +404,44 @@ function mount(el: HTMLElement, ctx: ShellContext): () => void {
       return;
     }
     setText(regFolder, sb.folder);
-    setText(regFiles, sb.files.join(', ') + (sb.made.length ? ` (form.ext wrote ${sb.made.join(', ')}: edit them)` : ''));
-    setText(regShot, sb.screenshot ? sb.screenshot : `missing: add ${sb.screenshot_slot} to the folder`);
+    const where = sb.in_project === false ? 'the submission folder' : 'your project';
+    setText(regFiles, sb.files.join(', ') + (sb.made.length ? ` (form.ext wrote ${sb.made.join(', ')} into ${where}: edit them there)` : ''));
+    setText(regLeft, !sb.left_out ? 'submit again to see what stays on this computer' : sb.left_out.length ? sb.left_out.join(', ') : 'nothing');
+    setText(regShot, sb.screenshot ? sb.screenshot : `missing: add ${sb.screenshot_slot} to ${where}`);
     setText(regReport, `${sb.checks.note}\n\n${sb.checks.report}`.trim());
     setText(regCommands, sb.commands.map((c) => `# ${c.say}\n${c.run}`).join('\n\n'));
     if (busy) return;
     const by = sb.checks.by === 'registry' ? "the registry's tools/check.py" : "form.ext's own Check (no registry checkout set)";
     const what = sb.update ? `an update of ${sb.published_version ?? 'the listed version'} to ${sb.version}` : `${sb.id} ${sb.version}, new in the registry`;
-    if (sb.checks.ok) setRegStatus('success', `Ready for a pull request: ${what}. Checked with ${by}, which passed.`);
-    else setRegStatus('error', `Not ready: ${by} found problems (below). Fix them in the project, then submit again.`);
+    const kept = sb.in_trash ? ` Your changes in the old submission folder that no longer fit are kept in ${sb.in_trash}.` : '';
+    if (sb.checks.ok) setRegStatus('success', `Ready for a pull request: ${what}. Checked with ${by}, which passed.${kept}`);
+    else setRegStatus('error', `Not ready: ${by} found problems (below). Fix them in ${where}, then submit again.${kept}`);
   }
 
-  async function submitRegistry(): Promise<void> {
+  function addable(sb: RegistrySubmission): string[] {
+    return [...(sb.include ?? []), ...(sb.can_add ?? [])];
+  }
+
+  async function chooseFiles(): Promise<void> {
+    const project = ctx.project.current();
+    const sb = state && state.project === project?.id ? state.registry.submission : null;
+    if (!sb || busy) return;
+    const rows = addable(sb).map((name) => `<label class="check"><input type="checkbox" name="include" value="${esc(name)}"${sb.include?.includes(name) ? ' checked' : ''} /><span>${esc(name)}</span></label>`).join('');
+    const data = await ctx.dialog.form('Add files to the submission?', `<p>These are in the project and stay on this computer unless you add them. What you add becomes public with the pull request.</p><div class="publish-dialog-list">${rows}</div><span data-ok="Submit to Registry"></span>`);
+    if (data) await submitRegistry(data.getAll('include').map(String));
+  }
+
+  async function askWhere(r: Status['registry']): Promise<boolean | null> {
+    if (!r.linked || !r.missing?.length || r.submission?.in_project === false) return false;
+    const data = await ctx.dialog.form('Where should the missing files go?', `<p>The registry needs ${esc(r.missing.join(', '))}, and this project's folder has no such ${r.missing.length === 1 ? 'file' : 'files'}. form.ext writes a first version for you to finish.</p><label class="check"><input type="radio" name="where" value="project" checked /><span>In the folder you opened, with the project</span></label><label class="check"><input type="radio" name="where" value="submission" /><span>Only in form.ext's submission folder</span></label><span data-ok="Submit to Registry"></span>`);
+    return data ? data.get('where') === 'project' : null;
+  }
+
+  async function submitRegistry(include?: string[]): Promise<void> {
     const project = ctx.project.current();
     if (!project || busy) return;
+    const addFiles = state && state.project === project.id ? await askWhere(state.registry) : false;
+    if (addFiles === null || busy || ctx.project.current()?.id !== project.id) return;
     const checkout = checkoutInput.value.trim();
     busy = true;
     prResult = null;
@@ -412,7 +449,7 @@ function mount(el: HTMLElement, ctx: ShellContext): () => void {
     render();
     try {
       if (state && checkout !== (state.registry.managed ? '' : state.registry.checkout)) await ctx.api.put('/api/settings', { registry: { checkout } });
-      const sb = await ctx.api.post<RegistrySubmission>(`/api/publish/${encodeURIComponent(project.id)}/registry`);
+      const sb = await ctx.api.post<RegistrySubmission>(`/api/publish/${encodeURIComponent(project.id)}/registry`, { include, add_files: addFiles });
       if (state) state = { ...state, registry: { ...state.registry, submission: sb, checkout } };
       busy = false;
       await load();
@@ -583,6 +620,7 @@ function mount(el: HTMLElement, ctx: ShellContext): () => void {
   regReveal.addEventListener('click', () => void act(async () => {
     await ctx.api.post(`/api/publish/${encodeURIComponent(ctx.project.current()!.id)}/registry/reveal`);
   }));
+  regChoose.addEventListener('click', () => void chooseFiles());
   regCopy.addEventListener('click', () => void act(async () => {
     await navigator.clipboard.writeText((state?.registry.submission?.commands ?? []).map((c) => c.run).join('\n'));
     ctx.notify('The commands are on the clipboard.', 'success');

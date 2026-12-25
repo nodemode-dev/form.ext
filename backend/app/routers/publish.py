@@ -29,9 +29,16 @@ def _checkout(body: dict | None) -> str | None:
     return chosen or None
 
 
+def _names(body: dict | None, key: str) -> list[str] | None:
+    given = (body or {}).get(key)
+    if given is not None and (not isinstance(given, list) or any(not isinstance(n, str) for n in given)):
+        raise ValueError(f"{key} is a list of file and folder names")
+    return given
+
+
 @router.post("/{pid}/registry")
 def submit(pid: str, body: dict | None = Body(None)):
-    return publish.submit(pid, _checkout(body))
+    return publish.submit(pid, _checkout(body), _names(body, "include"), (body or {}).get("add_files") is True)
 
 
 @router.get("/{pid}/registry/pull-request")
@@ -42,7 +49,7 @@ def pull_request_ready(pid: str):
 @router.post("/{pid}/registry/pull-request")
 def pull_request(pid: str, body: dict | None = Body(None)):
     try:
-        return registry_pr.open_pull_request(pid, _checkout(body))
+        return registry_pr.open_pull_request(pid, _checkout(body), _names(body, "include"), _names(body, "seen"))
     except registry_pr.Needs as exc:
         return JSONResponse({"detail": exc.message, "needs": exc.needs}, status_code=exc.status)
 

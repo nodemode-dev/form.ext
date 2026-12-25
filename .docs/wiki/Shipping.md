@@ -31,7 +31,8 @@ Official Form extensions live in the nodemode-dev/form.ext-registry repository, 
 
 | Step | What happens |
 | --- | --- |
-| Folder | Writes `submissions/registry/extensions/<id>/` in the data folder: the package folder, the source (the src folder, `package.json` and its lock file, the docs folder), `README.md`, `LICENSE`, `CHANGELOG.md` (written for you when missing) and the screenshot slot `docs/screenshot.png`. |
+| Folder | Writes `submissions/registry/extensions/<id>/` in the data folder: the package folder, the source (the src, docs, tools and vendor folders, `package.json` and its lock file, the build settings), `README.md`, `LICENSE`, `CHANGELOG.md` (written into your project for you to finish when missing) and the screenshot slot `docs/screenshot.png`. |
+| Left out | Everything else stays on your computer and is named beside **Left out**. **Choose Files** (or `--include`) adds a file or a folder. Names that start with a dot, such as `.env`, and key files never go. |
 | Checks | form.ext keeps its own copy of the registry and fetches it before each submit. That copy's tools/check.py is run on the folder, exactly as CI runs it on the pull request, so there is no clone to set up. With the setting `registry.checkout` (your own clone), that clone is used instead. If the copy cannot be fetched, form.ext's Check and the metadata checks run, and the result says which. |
 | Pull request | One step with `--pull-request` (below), or the `git` and `gh` commands to run by hand. |
 
@@ -41,7 +42,7 @@ The owners (`@nodemode-ai`, `@gbarnai`) review it; after the merge the registry 
 
 You need a GitHub account, and GitHub's `gh` tool signed in once. Git must be installed too.
 
-In the window, all of this is the **Submit to Registry** section of the Publish pane: **Submit** writes the folder and runs the checks, the line under **Open the pull request** says whether this computer is ready and what is still needed, and the **Open pull request** button (enabled once the checks pass) asks you to confirm, then does step 5 and shows the pull request's link. The commands below do the same from the Terminal tab.
+In the window, all of this is the **Submit to Registry** section of the Publish pane: **Submit** writes the folder and runs the checks, the line under **Open the pull request** says whether this computer is ready and what is still needed, and the **Open pull request** button (enabled once the checks pass) lists every file that becomes public and asks you to confirm, then does step 5 and shows the pull request's link. The commands below do the same from the Terminal tab.
 
 1. Make the project ready. Its README has a `## Permissions` section with one line per permission, each ending in "Why: say here what the extension does with it." Replace that sentence on every line with the real reason. Save a screenshot as `docs/screenshot.png`. The LICENSE file must have no placeholder text either.
 2. In the Terminal tab, run `./formext cli submit [id] --ready`. It says whether git and `gh` are installed and signed in.

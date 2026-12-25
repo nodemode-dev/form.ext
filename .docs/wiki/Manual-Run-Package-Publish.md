@@ -34,8 +34,8 @@ Builds are listed under **All builds**; **Download**, copy the SHA-256, or **Del
 |---|---|
 | **Prepare Submission** (**Publish, Prepare Submission for formai.studio**) | Builds if needed, signs with the key in **Sign with** (or **Do not sign**), checks the index entry against the contract's schema, and writes a submission folder: the `.formpkg`, the entry, a one-package index with your publisher, a README for the reviewer. **Open Folder** shows it |
 | **Send to FormPortal** | Installs the package through FormPortal's command line when found, otherwise opens it with FormPortal or the system's handler for `.formpkg` |
-| **Submit to Registry** (**Publish, Submit to Registry**) | Writes the project in form.ext-registry's layout and runs the registry's own checks on it, from form.ext's copy of the registry (or your **Registry checkout**) |
-| **Open pull request** | Enabled once the checks pass. It forks the registry into your GitHub account, pushes a branch and opens the pull request, after asking you. Needs `git` and GitHub's `gh` tool signed in once (`gh auth login --web`). **Copy Commands** gives the same steps to run by hand instead |
+| **Submit to Registry** (**Publish, Submit to Registry**) | Writes the project in form.ext-registry's layout and runs the registry's own checks on it, from form.ext's copy of the registry (or your **Registry checkout**). Only the extension's own files go; **Left out** names the rest, and **Choose Files** adds from it |
+| **Open pull request** | Enabled once the checks pass. It forks the registry into your GitHub account, pushes a branch and opens the pull request, after showing you the files that become public and asking. Needs `git` and GitHub's `gh` tool signed in once (`gh auth login --web`). **Copy Commands** gives the same steps to run by hand instead |
 
 Before submitting, fill in the README's Permissions section (one reason per permission, replacing "Why: say here what the extension does with it.") and save a screenshot as `docs/screenshot.png` inside the project. Nothing is published until the registry's owners merge the pull request.
 

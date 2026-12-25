@@ -186,8 +186,13 @@ export function send(pid: string): Promise<Json> {
 }
 
 const REGISTRY_REPO = 'nodemode-dev/form.ext-registry';
-const SKIP_ROOT = new Set(['import.json', 'dist', 'build']);
 const SCREENSHOT_NAMES = ['docs/screenshot.png', 'docs/screenshot.jpg', 'docs/screenshot.webp', 'screenshot.png', 'screenshot.jpg', 'screenshot.webp'];
+const TEXTS: Record<string, string[]> = { 'README.md': ['readme.md'], LICENSE: ['license', 'license.md', 'license.txt', 'licence'], 'CHANGELOG.md': ['changelog.md'] };
+const SEND_DIRS = new Set(['src', 'docs', 'tools', 'vendor']);
+const SEND_FILES = new Set(['licence.md', 'licence.txt', 'notice', 'notice.md', 'notice.txt', 'credits.md', 'claude.md', 'hashout_log.md', 'package.json', 'package-lock.json', 'npm-shrinkwrap.json', ...Object.values(TEXTS).flat(), ...SCREENSHOT_NAMES.filter((n) => !n.includes('/'))]);
+const SEND_BUILD = /^(?:tsconfig(?:\.[\w-]+)*\.json|build\.(?:[cm]?[jt]s|sh|py)|(?:babel|esbuild|postcss|rolldown|rollup|svelte|tailwind|tsup|vite|webpack)\.config\.[cm]?[jt]s)$/i;
+const KEY_FILE = /\.(?:key|pem|p12|pfx|seed)$/i;
+const REGISTRY_SKIPS = new Set(['dist', 'node_modules']);
 const registryRoot = () => `${submissionsDir()}/registry`;
 
 function quote(s: string): string {
@@ -269,23 +274,69 @@ export function registrySubmission(pid: string): Json {
   return data && data.project === pid ? data : null;
 }
 
-export async function submit(pid: string): Promise<Json> {
+function dotted(rel: string): string {
+  const parts = rel.split('/');
+  const at = parts.findIndex((p) => p.startsWith('.'));
+  return at < 0 ? '' : parts.slice(0, at + 1).join('/') + (at < parts.length - 1 ? '/' : '');
+}
+
+const canAdd = (name: string) => !name.includes('/') && !name.startsWith('.') && !REGISTRY_SKIPS.has(name) && !KEY_FILE.test(name);
+
+function registryTree(pid: string, include: string[]): { files: Map<string, string>; left: string[] } {
+  const root = workspace.dir(pid);
+  const prefix = workspace.packagePrefix(pid);
+  const files = new Map<string, string>();
+  const left = new Set<string>();
+  for (const row of workspace.listFiles(pid)) {
+    const rel: string = row.path;
+    const inPackage = !prefix || rel.startsWith(`${prefix}/`);
+    const top = rel.split('/')[0];
+    const inFolder = rel.includes('/');
+    const along = include.includes(top) || (inFolder ? SEND_DIRS.has(top.toLowerCase()) : SEND_FILES.has(top.toLowerCase()) || SEND_BUILD.test(top));
+    if (rel === 'import.json' && !inPackage) continue;
+    if (!inPackage && !along) left.add(top + (inFolder ? '/' : ''));
+    else if (dotted(rel)) left.add(dotted(rel));
+    else if (inPackage) files.set(`package/${prefix ? rel.slice(prefix.length + 1) : rel}`, `${root}/${rel}`);
+    else if (KEY_FILE.test(rel)) left.add(rel);
+    else files.set(rel, `${root}/${rel}`);
+  }
+  return { files, left: [...left].sort() };
+}
+
+function chosen(pid: string, include: string[] | null, before: Json): string[] {
+  const names = new Set<string>(workspace.packagePrefix(pid) ? workspace.listFiles(pid).map((row: Json) => String(row.path).split('/')[0]) : []);
+  if (!include) return ((before?.include ?? []) as string[]).filter((n) => names.has(n) && canAdd(n));
+  const asked = [...new Set(include.map((n) => n.trim().replace(/\/+$/, '')).filter(Boolean))].sort();
+  const wrong = asked.filter((n) => !names.has(n) || !canAdd(n));
+  if (wrong.length) throw bad(`${wrong.join(', ')} cannot go into a submission: name files or folders beside the package folder that form.ext left out; names that start with a dot, key files, dist and node_modules never go`);
+  return asked;
+}
+
+function leftOutFolders(files: Iterable<string>): Json[] {
+  const found = new Map<string, string>();
+  for (const rel of [...files].sort()) {
+    const parts = rel.split('/');
+    const at = parts.slice(0, -1).findIndex((p) => REGISTRY_SKIPS.has(p));
+    const where = parts.slice(0, at + 1).join('/');
+    if (at >= 0 && !found.has(where)) found.set(where, rel);
+  }
+  return [...found].map(([where, rel]) => ({ level: 'error', where, message: `the registry leaves out every folder named ${where.split('/').pop()}, so ${rel} would be missing from it: rename the folder, and the paths that lead to it` }));
+}
+
+export async function submit(pid: string, include: string[] | null = null): Promise<Json> {
   const m = workspace.manifest(pid);
   if (typeof m.id !== 'string' || typeof m.version !== 'string') throw bad('the manifest needs an id and a version before it goes to the registry');
   if (!isId(m.id)) throw bad("the manifest's id must be 2 to 64 lower-case letters, digits and hyphens, starting with a letter or digit; correct it in manifest.json, then submit again");
   if (!isVersion(m.version)) throw bad("the manifest's version must be three numbers, such as 1.2.3; correct it in manifest.json, then submit again");
   const root = workspace.dir(pid);
   const prefix = workspace.packagePrefix(pid);
-  const files = new Map<string, string>();
-  for (const row of workspace.listFiles(pid)) {
-    const rel: string = row.path;
-    if (prefix && rel.startsWith(`${prefix}/`)) files.set(`package/${rel.slice(prefix.length + 1)}`, `${root}/${rel}`);
-    else if (!prefix) files.set(`package/${rel}`, `${root}/${rel}`);
-    else if (!SKIP_ROOT.has(rel.split('/')[0])) files.set(rel, `${root}/${rel}`);
-  }
-  const made = ['README.md', 'LICENSE', 'CHANGELOG.md'].filter((name) => ![...files.keys()].some((k) => k === name || (name === 'LICENSE' && ['LICENSE.md', 'LICENSE.txt', 'LICENCE'].includes(k))));
+  const added = chosen(pid, include, registrySubmission(pid));
+  const { files, left } = registryTree(pid, added);
+  const here = new Set(prefix ? fs.children(root).map((n) => n.toLowerCase()) : []);
+  const made = Object.keys(TEXTS).filter((name) => !TEXTS[name].some((n) => here.has(n)));
   const writers: Record<string, (m: Json) => string> = { 'README.md': registryReadme, LICENSE: registryLicence, 'CHANGELOG.md': registryChangelog };
   const folder = `${registryRoot()}/extensions/${m.id}`;
+  if (prefix) for (const name of made) workspace.write(pid, name, utf8(writers[name](m)));
   fs.batch(() => {
     fs.remove(folder);
     for (const [rel, source] of [...files.entries()].sort()) fs.write(`${folder}/${rel}`, fs.read(source)!);
@@ -294,6 +345,12 @@ export async function submit(pid: string): Promise<Json> {
   const screenshot = SCREENSHOT_NAMES.find((n) => fs.isFile(`${folder}/${n}`)) ?? null;
   const checks = await ownChecks(folder, m);
   checks.note = "The registry's tools/check.py needs a local clone of the registry, which a browser page cannot run, so form.ext ran its own Check, the kit's package rules and the metadata files instead.";
+  const skipped = leftOutFolders(files.keys());
+  if (skipped.length) {
+    checks.ok = false;
+    checks.problems = [...checks.problems, ...skipped];
+    checks.report = [checks.report, '', 'Folders the registry leaves out:', ...skipped.map((p) => `  error: ${p.where}: ${p.message}`)].join('\n');
+  }
   let listed: Json = null;
   try {
     listed = (await registryShelf()).extensions.find((e: Json) => e.id === m.id) ?? null;
@@ -309,7 +366,13 @@ export async function submit(pid: string): Promise<Json> {
     folder,
     root: registryRoot(),
     files: fs.walk(folder).sort(),
+    left_out: left,
+    can_add: left.filter((n) => canAdd(n.replace(/\/$/, ''))),
+    include: added,
     made,
+    in_project: !!prefix,
+    edit_in: prefix ? root : folder,
+    in_trash: null,
     screenshot,
     screenshot_slot: 'docs/screenshot.png',
     checks,
