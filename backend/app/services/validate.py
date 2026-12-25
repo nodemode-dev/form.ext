@@ -626,7 +626,8 @@ class Linter:
         for rx, method in SDK_CALLS:
             for m in rx.finditer(bare):
                 self.use(method, file, t, base_offset + m.start())
-        for m in re.finditer(rf"(?<![\w$]){any_of(self.sdk)}\s*\??\.\s*({'|'.join(SDK_METHODS)})\s*\(", bare):
+        named = any_of(n for n in self.sdk if len(n) > 2)
+        for m in re.finditer(rf"(?<![\w$]){named}\s*\??\.\s*({'|'.join(SDK_METHODS)})\s*\((?!\s*this\b)", bare):
             self.use(SDK_METHODS[m.group(1)], file, t, base_offset + m.start(1))
         for m in CLIENT_FETCH.finditer(bare):
             if defines(bare, m.end() - 1):

@@ -633,7 +633,8 @@ class Linter {
     }
     for (const m of all(TRAY_STRING, code)) this.use(m[1], file, t, base + m.index);
     for (const [rx, method] of SDK_CALLS) for (const m of all(rx, bare)) this.use(method, file, t, base + m.index);
-    for (const m of all(new RegExp(String.raw`(?<![\w$])${anyOf(this.sdk)}\s*\??\.\s*(${Object.keys(SDK_METHODS).join('|')})\s*\(`, 'g'), bare)) this.use(SDK_METHODS[m[1]], file, t, base + group(m, 1));
+    const named = anyOf([...this.sdk].filter((n) => n.length > 2));
+    for (const m of all(new RegExp(String.raw`(?<![\w$])${named}\s*\??\.\s*(${Object.keys(SDK_METHODS).join('|')})\s*\((?!\s*this\b)`, 'g'), bare)) this.use(SDK_METHODS[m[1]], file, t, base + group(m, 1));
     for (const m of all(CLIENT_FETCH, bare)) {
       if (defines(bare, m.index + m[0].length - 1)) continue;
       if (this.sdk.has(m[1])) this.use('net.fetch', file, t, base + m.index);
