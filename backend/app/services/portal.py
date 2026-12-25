@@ -15,6 +15,7 @@ from pathlib import Path
 from app.services import formportal_paths, paths, settings
 from app.services.bus import bus
 from app.services.outside_env import outside_env
+from app.services.validate import NO_HOST_YET
 from app.services.workspace import PACKAGE, NotFound, WorkspaceError, workspace
 
 paths.use_contract()
@@ -48,7 +49,7 @@ class PortalError(WorkspaceError):
 
 
 def app_name(product: str) -> str:
-    return NAMES.get(product, product)
+    return NAMES.get(product) or NO_HOST_YET.get(product, product)
 
 
 def _product(product: str) -> str:
@@ -466,6 +467,7 @@ def project_status(pid: str) -> dict:
     ext_id = str(manifest.get("id") or "")
     folder = Path(project["package_dir"]).resolve()
     out = {"project": pid, "product": product, "id": ext_id, "package_dir": str(folder), "listed": False, "entry": None, "other_path": None, "host": None, "app": None}
+    out["no_host_yet"] = NO_HOST_YET.get(product)
     out["old_rows"] = [row for row in dev_rows_of(folder) if (row["product"], row["id"]) != (product, ext_id)]
     if product not in NAMES:
         return out
@@ -488,6 +490,8 @@ def project_status(pid: str) -> dict:
 def run_project(pid: str) -> dict:
     project = workspace.get(pid)
     product = project["product"]
+    if product in NO_HOST_YET:
+        raise PortalError(f"no released {app_name(product)} loads extensions yet, so this one cannot run there for now")
     if product not in NAMES:
         raise PortalError("set the manifest's product to a Form app first")
     if project["manifest_error"]:

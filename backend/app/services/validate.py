@@ -15,6 +15,7 @@ paths.use_contract()
 formext_host = importlib.import_module("formext_host")
 formpkg = importlib.import_module("formpkg")
 
+NO_HOST_YET = {"formtxt": "FormTxt", "formcel": "FormCel", "formcite": "FormCite"}
 SEVERITIES = ("error", "warning", "info")
 LINT_TYPES = {".html", ".js", ".mjs", ".css"}
 TEXT_LIMIT = 2 * 1024 * 1024
@@ -804,6 +805,8 @@ def validate_folder(folder: Path, prefix: str = "") -> dict:
                         reported.add(key)
             except Exception as e:
                 out.add("host", f"The host check stopped: {type(e).__name__}.", mfile, 1, 0, "")
+        if product in NO_HOST_YET:
+            out.add("host", f"No released {NO_HOST_YET[product]} loads extensions yet, so nobody can run this one for now.", mfile, key_line("product"), 0, "Keep it until that app loads extensions, or choose another app.", severity="warning", path="product")
         entry = (manifest.get("entry") or {}).get("ui") if isinstance(manifest.get("entry"), dict) else None
         if isinstance(entry, str) and entry and not entry.lower().endswith((".html", ".htm")) and "entry.ui" not in reported:
             out.add("missing-entry", f"entry.ui {entry} is not an HTML page; the host loads it in a frame.", mfile, key_line("entry.ui"), 0, "Point entry.ui at an .html page.", severity="warning", path="entry.ui")

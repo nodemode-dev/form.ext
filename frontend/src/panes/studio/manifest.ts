@@ -1,6 +1,6 @@
 import { PERMISSION_WORDS } from '../../../../contract/host/host-bridge';
 import type { Permission } from '../../../../contract/host/host-bridge';
-import { icon, esc, setText, PRODUCTS } from '../../shell';
+import { icon, esc, setText, noHostYet, PRODUCTS } from '../../shell';
 
 export type Manifest = Record<string, unknown>;
 type Row = Record<string, unknown>;
@@ -481,20 +481,21 @@ export class ManifestForm {
     if (this.entryList.innerHTML !== opts) this.entryList.innerHTML = opts;
     for (const { input, hint, def } of this.inputs.values()) {
       const v = getField(m, def.key);
+      const later = def.key === 'product' ? noHostYet(v) : '';
       if (input.tagName === 'SELECT') {
         const sel = input as HTMLSelectElement;
         sel.querySelector('option[data-extra]')?.remove();
-        if (v && !def.options!.some((o) => o.value === v)) sel.insertAdjacentHTML('beforeend', `<option data-extra value="${esc(v)}">${esc(v)} (not valid)</option>`);
+        if (v && !def.options!.some((o) => o.value === v)) sel.insertAdjacentHTML('beforeend', `<option data-extra value="${esc(v)}">${later ? `${esc(later)} (no extensions yet)` : `${esc(v)} (not valid)`}</option>`);
         if (!v) sel.insertAdjacentHTML('afterbegin', '<option data-extra value="" disabled>Choose…</option>');
       }
       if (document.activeElement !== input && input.value !== v) input.value = v;
       let err = def.check ? def.check(v, m) : '';
-      if (!err && def.kind === 'select' && !def.options!.some((o) => o.value === v)) err = v ? `${v} is not one of the choices.` : 'Choose one.';
+      if (!err && !later && def.kind === 'select' && !def.options!.some((o) => o.value === v)) err = v ? `${v} is not one of the choices.` : 'Choose one.';
       if (!err && def.key === 'entry.ui' && v && files.length && !files.includes(v)) err = `There is no ${v} in the package folder yet.`;
       if (!err && def.key === 'kind' && v !== 'script-plugin' && obj(m.contributes) && (rows(obj(m.contributes).panels).length || rows(obj(m.contributes).commands).length)) err = 'Panels and commands are run by script plugins.';
       input.setAttribute('aria-invalid', String(!!err));
       hint.classList.toggle('error', !!err);
-      setText(hint, err || def.hint);
+      setText(hint, err || (later ? `No released ${later} loads extensions yet.` : def.hint));
     }
     const api = m.api;
     const apiOk = api === '1';

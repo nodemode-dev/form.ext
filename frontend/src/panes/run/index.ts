@@ -27,6 +27,7 @@ interface Status {
   entry: { id: string; path: string; added?: string } | null;
   other_path: string | null;
   old_rows?: { product: string; id: string }[];
+  no_host_yet?: string | null;
   host: HostView | null;
   app: { name: string; version: string | null; installs: Install[]; launchable: boolean } | null;
   dev?: { file: string; exists: boolean; problems: string[]; count: number };
@@ -210,9 +211,10 @@ function mount(el: HTMLElement, ctx: ShellContext): () => void {
       return;
     }
     if (!s.app) {
-      setText(appMeta, 'The manifest names no Form app');
-      setChip(hostChip, 'error', 'No app');
-      setStatus('error', 'Set the manifest’s product to one of the Form apps (Edit, Manifest) to run it in that app.');
+      setText(appMeta, s.no_host_yet ? 'Loads no extensions yet' : 'The manifest names no Form app');
+      setChip(hostChip, s.no_host_yet ? '' : 'error', s.no_host_yet ? 'Not yet' : 'No app');
+      if (s.no_host_yet) setStatus('info', `No released ${s.no_host_yet} loads extensions yet, so this one cannot run there for now. You can edit, check and package it.`);
+      else setStatus('error', 'Set the manifest’s product to one of the Form apps (Edit, Manifest) to run it in that app.');
       for (const b of [reloadBtn, openBtn, installBtn, manageBtn]) b.disabled = true;
       return;
     }

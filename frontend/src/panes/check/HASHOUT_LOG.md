@@ -41,6 +41,7 @@ Since v0.16.2 the lint asks what a name belongs to, because a rule that only mat
 - Network and storage names count only on their own or after `window`, `globalThis` or `self` (`is_global`); a property, an object key or a method of the extension's own object does not. `typeof XMLHttpRequest` is harmless, `typeof localStorage` still throws.
 - Storage inside a `try` with a `catch` is a warning. A problem's identity includes its severity, so on the one line of a minified bundle a guarded use does not hide an unguarded one.
 - Addresses are decoded before the file is looked up, and attributes are looked for outside quoted values.
+- The products a project may have are the contract's (`formpkg.PRODUCTS`, read by `workspace.create`), not a list of form.ext's own, so a package Check accepts can be imported. `NO_HOST_YET` (here and in `frontend/src/shell/products.ts`) names those whose app has no extension host yet: a warning in Check, a plain sentence in Run in App, and their own name in the manifest form, but no entry in New. Take an app out of both when it loads extensions, and add it to the lists of `portal.py`, `sources.py` and `products.ts`.
 - `can_go_on` in the 422 of a build says that only code errors stopped it; Prepare Submission and Install with FormPortal then offer to go on, as Package does (`frontend/src/shell/refusal.ts`).
 
 ---

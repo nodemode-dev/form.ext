@@ -24,8 +24,14 @@ export function product(id: string): Product | undefined {
   return PRODUCTS.find((p) => p.id === id);
 }
 
+const NO_HOST_YET: Record<string, string> = { formtxt: 'FormTxt', formcel: 'FormCel', formcite: 'FormCite' };
+
+export function noHostYet(id: string): string {
+  return NO_HOST_YET[id] ?? '';
+}
+
 export function productName(id: string): string {
-  return product(id)?.name ?? id;
+  return product(id)?.name ?? (noHostYet(id) || id);
 }
 
 const ART = import.meta.glob<string>('../assets/icons/*.webp', { eager: true, query: '?url', import: 'default' });

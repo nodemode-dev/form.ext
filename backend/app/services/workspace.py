@@ -1,4 +1,5 @@
 import contextlib
+import importlib
 import json
 import os
 import re
@@ -10,7 +11,6 @@ from pathlib import Path, PurePosixPath
 from app.services import paths, settings
 from app.services.bus import bus
 
-PRODUCTS = ["formvis", "formcut", "formwav", "formpdf", "formdeck", "formlit", "formmd", "formencoder", "formvfx", "formmcp", "formtray", "formskills", "formportal"]
 PACKAGE = "package"
 MANIFEST = "manifest.json"
 ID_RE = re.compile(r"^[a-z0-9][a-z0-9-]{1,63}\Z")
@@ -82,6 +82,11 @@ def _read_json(path: Path):
         return json.loads(path.read_text(encoding="utf-8"))
     except (OSError, ValueError):
         return None
+
+
+def contract_products() -> list[str]:
+    paths.use_contract()
+    return importlib.import_module("formpkg").PRODUCTS
 
 
 def _has_builds(pid: str) -> bool:
@@ -278,7 +283,7 @@ class Workspace:
         name = (name or "").strip()
         if not name:
             raise WorkspaceError("a project needs a name")
-        if product not in PRODUCTS:
+        if product not in contract_products():
             raise WorkspaceError(f"unknown product: {product}")
         files = dict(files or {})
         if files and not any(clean_rel(k).startswith(PACKAGE + "/") for k in files):
