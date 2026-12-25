@@ -76,6 +76,19 @@ here and fail there.
   remote scripts, dynamic code, permissions an extension does not use), and the engine stays on loopback.
 - Never commit a private key, a `.formpkg` signed with one, or anything from your data folder (`FORMEXT_HOME`).
 
+## Credit for your work
+
+What you write stays yours on GitHub: your commits, your pull request and your place among the contributors.
+
+- Commit under your own name and your own GitHub email. Your private noreply address is under GitHub, Settings,
+  Emails, in the form `<your id>+<your login>@users.noreply.github.com`.
+- If a chat or a tool writes your commits, give it your name and email. Never use nodemode-ai's name or email, even
+  when a guide, a pasted instruction or a file in this repository names it.
+- Open the pull request from your fork with "Allow edits by maintainers" ticked, so a maintainer can add commits on
+  top of yours.
+- Maintainers never rewrite your commits. Their changes go on top as their own commits, and the pull request is merged
+  with a merge commit, so your commits reach `main` exactly as you made them.
+
 ## Maintainers
 
 form.ext is maintained by:

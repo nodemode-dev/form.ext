@@ -32,4 +32,4 @@ description: "form.ext's desktop build and release: the Tauri 2 shell in src-tau
 
 - One version `X.YY.Z` in `backend/app/__init__.py`, `frontend/src/shell/version.ts`, `frontend/package.json` and its lockfile, and `src-tauri` (`Cargo.toml`, `Cargo.lock`, `tauri.conf.json`); the Android build reads `tauri.conf.json`.
 - Every shipped dependency (Python, npm, Rust, fonts) has a row in `NOTICE.md`; the contract kit's row is "Form Extension Contract kit, Apache-2.0, nodemode". GPL stays out of the bundle.
-- `CHANGELOG.md` gets the version's entry; commits follow Conventional Commits, `nodemode-ai <mackin@nodemode.ai>` as author and committer, no trailers, the release commit last.
+- `CHANGELOG.md` gets the version's entry; commits follow Conventional Commits, no trailers, the release commit last. Author and committer are `nodemode-ai <mackin@nodemode.ai>` for nodemode-ai's own work only; working for a contributor, commit under the contributor's own name and GitHub email, and never re-author, re-sign, squash or rebase anyone else's commits.

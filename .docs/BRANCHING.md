@@ -22,7 +22,7 @@ main ────●──────────●─────────
 ## Workflow
 
 1. `git switch main && git pull`, then `git switch -c fix/<area>-<slug>`.
-2. Commit in small steps. Subject format: `type(area): summary`, for example `fix(android): ...`. One author and committer, `nodemode-ai <mackin@nodemode.ai>`, and no trailers. No emoji.
+2. Commit in small steps. Subject format: `type(area): summary`, for example `fix(android): ...`. nodemode-ai's own work has one author and committer, `nodemode-ai <mackin@nodemode.ai>`; a contributor, and any chat or agent working for one, commits under the contributor's own name and GitHub email, and nobody else's commits are re-authored, re-signed, squashed or rebased. No trailers. No emoji.
 3. Push and open a pull request into main.
 4. Merge with a **merge commit**. Do not squash or rebase, so the branch's commits stay as written.
 5. Delete the branch.
