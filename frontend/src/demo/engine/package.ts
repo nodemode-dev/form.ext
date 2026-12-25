@@ -12,7 +12,7 @@ import { readEntry, readInfos } from './zip';
 const SHA_RE = /^[0-9a-f]{64}$/;
 const RECORD = 'build.json';
 const CONTRACT_RULES = new Set(['json', 'package', 'schema', 'host', 'missing-entry']);
-export const DEFAULT_URL = (id: string, version: string) => `https://formai.studio/extensions/packages/${id}-${version}.formpkg`;
+export const DEFAULT_URL = (id: string, version: string) => `https://formai.tools/extensions/packages/${id}-${version}.formpkg`;
 
 export async function entriesOf(data: Uint8Array): Promise<Json[]> {
   const out: Json[] = [];

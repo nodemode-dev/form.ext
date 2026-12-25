@@ -814,7 +814,7 @@ def op_publish(eng: Engine, id: str, url: str | None = None, publisher: str | No
 
 
 def _say_publish(d: dict) -> str:
-    lines = [f"submission {d.get('folder')}", f"package {d.get('package')}  {d.get('bytes')} bytes  sha256 {d.get('sha256')}", f"url {d.get('url')}" + ("  (the default formai.studio address)" if d.get("url_default") else ""), f"signed by {d.get('signed_by') or 'nobody (no publisher key)'}"]
+    lines = [f"submission {d.get('folder')}", f"package {d.get('package')}  {d.get('bytes')} bytes  sha256 {d.get('sha256')}", f"url {d.get('url')}" + ("  (the default formai.tools address)" if d.get("url_default") else ""), f"signed by {d.get('signed_by') or 'nobody (no publisher key)'}"]
     if "formportal" in d:
         lines.append(f"FormPortal: {json.dumps(d['formportal'])}")
     return "\n".join(lines)
@@ -1145,9 +1145,9 @@ OPS: list[Op] = [
         Param("status", "boolean", "Only report whether it is listed and what the host would say."),
         Param("open", "boolean", "Open the app afterwards (when FormPortal installed it)."),
     ], read_only=False, asks=True, say=_say_run),
-    Op("publish", "Publish", "Build, sign with the publisher key (unless unsigned) and make the submission folder for formai.studio: the .formpkg, entry.json, a one-package extensions.json and a README. formportal also sends the package to FormPortal to install.", op_publish, [
+    Op("publish", "Publish", "Build, sign with the publisher key (unless unsigned) and make the submission folder for formai.tools: the .formpkg, entry.json, a one-package extensions.json and a README. formportal also sends the package to FormPortal to install.", op_publish, [
         P_ID,
-        Param("url", help="The https address the package will be served from (default: its formai.studio address)."),
+        Param("url", help="The https address the package will be served from (default: its formai.tools address)."),
         Param("publisher", help="The publisher key to sign with (default: the settings' publisher or the only key)."),
         Param("passphrase", help="The key's passphrase, when it has one."),
         Param("unsigned", "boolean", "Do not sign."),

@@ -72,7 +72,7 @@ def test_default_address_agrees_between_status_and_the_prepared_entry(client, ma
     before = client.get(f"/api/publish/{p['id']}").json()
     out = prepare(client, p["id"])
     assert out["url"] == before["default_url"]
-    assert out["url"].startswith("https://formai.studio/extensions/")
+    assert out["url"].startswith("https://formai.tools/extensions/")
     assert out["url"].endswith(f"{p['id']}-0.1.0.formpkg")
     assert out["url_default"] is True
 

@@ -4,7 +4,7 @@
   "description": "The extension side of the Form Extension Contract, API 1: a typed client for extensions that run in any Form app.",
   "license": "Apache-2.0",
   "author": "nodemode",
-  "homepage": "https://formai.studio/extensions/",
+  "homepage": "https://formai.tools/extensions/",
   "keywords": ["formai", "form", "extension", "formpkg", "json-rpc", "postmessage"],
   "type": "module",
   "main": "./dist/formext.js",

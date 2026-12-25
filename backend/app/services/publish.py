@@ -26,7 +26,7 @@ PLAIN = {
     "models": "use local models",
     "native-code": "run native code",
 }
-SITE = "https://formai.studio/extensions/"
+SITE = "https://formai.tools/extensions/"
 EXT_PREFIX = "package.schema.json#/$defs/"
 
 
@@ -99,7 +99,7 @@ def _readme(entry: dict, publishers: list[dict], package_name: str) -> str:
         "",
         entry.get("description") or "",
         "",
-        "A Form extension submitted to formai.studio, made with form.ext.",
+        "A Form extension submitted to formai.tools, made with form.ext.",
         "",
         "| Field | Value |",
         "|---|---|",
@@ -143,7 +143,7 @@ def _readme(entry: dict, publishers: list[dict], package_name: str) -> str:
         "",
         "## Submitting",
         "",
-        f"Send the folder to formai.studio ({SITE}). The site serves the package at the address above and adds `entry.json` to its extension index; FormPortal then lists it for {portal.app_name(entry['product'])} and checks the SHA-256{' and the signature' if sig else ''} before it installs it.",
+        f"Send the folder to formai.tools ({SITE}). The site serves the package at the address above and adds `entry.json` to its extension index; FormPortal then lists it for {portal.app_name(entry['product'])} and checks the SHA-256{' and the signature' if sig else ''} before it installs it.",
         "",
     ]
     return "\n".join(lines)

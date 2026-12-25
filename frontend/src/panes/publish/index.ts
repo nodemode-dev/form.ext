@@ -87,7 +87,7 @@ function mount(el: HTMLElement, ctx: ShellContext): () => void {
         </div>
       </header>
       <div class="pane-body publish-body">
-        <div class="empty publish-none hidden">${icon('folder')}<h3>No project open</h3><p>Open a project to make its entry for the extension index and a submission folder for formai.studio.</p><div class="btn-group"><button class="btn publish-choose" type="button">${icon('folder-open')}<span>Open Project</span></button></div></div>
+        <div class="empty publish-none hidden">${icon('folder')}<h3>No project open</h3><p>Open a project to make its entry for the extension index and a submission folder for formai.tools.</p><div class="btn-group"><button class="btn publish-choose" type="button">${icon('folder-open')}<span>Open Project</span></button></div></div>
         <div class="publish-main">
           <div class="notice publish-status info" role="status"><span class="publish-status-icon">${icon('info')}</span><span class="publish-status-text">&nbsp;</span></div>
           <section class="section">
@@ -96,7 +96,7 @@ function mount(el: HTMLElement, ctx: ShellContext): () => void {
               <div class="field publish-url-field">
                 <label for="publish-url">Package address</label>
                 <input id="publish-url" class="input code publish-url" type="url" spellcheck="false" autocomplete="off" placeholder="https://" />
-                <span class="hint">Where formai.studio will serve the package. It must start with https://; leave it empty for the site's usual address.</span>
+                <span class="hint">Where formai.tools will serve the package. It must start with https://; leave it empty for the site's usual address.</span>
               </div>
               <div class="field publish-key-field">
                 <label for="publish-key">Sign with</label>
@@ -499,7 +499,7 @@ function mount(el: HTMLElement, ctx: ShellContext): () => void {
       setText(shaEl, 'made when you prepare');
       setText(addrEl, urlInput.value.trim() || s.default_url);
       setText(jsonEl, 'Prepare the submission to see the entry.');
-      if (!busy) setStatus('info', 'Prepare builds the package (the same source always gives the same SHA-256), signs it when you choose a key, writes its index entry and puts both with a README in a folder for formai.studio.');
+      if (!busy) setStatus('info', 'Prepare builds the package (the same source always gives the same SHA-256), signs it when you choose a key, writes its index entry and puts both with a README in a folder for formai.tools.');
       return;
     }
     signChip.className = `chip publish-sign-chip ${sb.signed_by ? 'success' : ''}`;
@@ -511,7 +511,7 @@ function mount(el: HTMLElement, ctx: ShellContext): () => void {
     setText(jsonEl, JSON.stringify(sb.entry, null, 2));
     if (busy) return;
     if (sb.stale) setStatus('warning', 'The project has changed since this submission. Prepare again so the entry matches the package you mean to publish.');
-    else setStatus('success', `Ready for formai.studio, prepared ${new Date(sb.prepared_at * 1000).toLocaleString([], { month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' })}. The entry passes extensions.schema.json${sb.signed_by ? ' and its signature verifies' : ''}.`);
+    else setStatus('success', `Ready for formai.tools, prepared ${new Date(sb.prepared_at * 1000).toLocaleString([], { month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' })}. The entry passes extensions.schema.json${sb.signed_by ? ' and its signature verifies' : ''}.`);
   }
 
   async function load(): Promise<void> {
@@ -628,7 +628,7 @@ function mount(el: HTMLElement, ctx: ShellContext): () => void {
     ctx.notify('The commands are on the clipboard.', 'success');
   }));
 
-  ctx.commands.register({ id: 'publish.prepare', title: 'Prepare Submission for formai.studio', run: () => { ctx.openPane('publish'); return prepare(); } });
+  ctx.commands.register({ id: 'publish.prepare', title: 'Prepare Submission for formai.tools', run: () => { ctx.openPane('publish'); return prepare(); } });
   ctx.commands.register({ id: 'publish.registry', title: 'Submit to Registry', run: () => { ctx.openPane('publish'); return submitRegistry(); } });
   ctx.commands.register({ id: 'publish.pull-request', title: 'Open Registry Pull Request', run: () => { ctx.openPane('publish'); return openPullRequest(); } });
 

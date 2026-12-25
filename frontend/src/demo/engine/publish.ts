@@ -15,7 +15,7 @@ import { crc32, readInfos, writeZip } from './zip';
 import packageSchema from '../../../../contract/schema/package.schema.json';
 import extensionsSchema from '../../../../contract/schema/extensions.schema.json';
 
-const SITE = 'https://formai.studio/extensions/';
+const SITE = 'https://formai.tools/extensions/';
 const EXT_PREFIX = 'package.schema.json#/$defs/';
 
 function indexSchema(): Json {
@@ -63,7 +63,7 @@ function readme(e: Json, publishers: Json[], pkg: string): string {
     '',
     e.description || '',
     '',
-    'A Form extension submitted to formai.studio, made with form.ext.',
+    'A Form extension submitted to formai.tools, made with form.ext.',
     '',
     '| Field | Value |',
     '|---|---|',
@@ -100,7 +100,7 @@ function readme(e: Json, publishers: Json[], pkg: string): string {
     '',
     '## Submitting',
     '',
-    `Send the folder to formai.studio (${SITE}). The site serves the package at the address above and adds \`entry.json\` to its extension index; FormPortal then lists it for ${appName(e.product)} and checks the SHA-256${sig ? ' and the signature' : ''} before it installs it.`,
+    `Send the folder to formai.tools (${SITE}). The site serves the package at the address above and adds \`entry.json\` to its extension index; FormPortal then lists it for ${appName(e.product)} and checks the SHA-256${sig ? ' and the signature' : ''} before it installs it.`,
     '',
   ].join('\n');
 }

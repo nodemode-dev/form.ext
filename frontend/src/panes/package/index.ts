@@ -107,7 +107,7 @@ function mount(el: HTMLElement, ctx: ShellContext): () => void {
               <div class="section-title">Index entry</div>
               <div class="card pk-entry-card">
                 <div class="pk-entry-fields">
-                  <div class="field pk-url-field"><label for="pk-url">Package address</label><input class="input pk-url" id="pk-url" type="url" placeholder="https://formai.studio/extensions/packages/id-version.formpkg" spellcheck="false" /></div>
+                  <div class="field pk-url-field"><label for="pk-url">Package address</label><input class="input pk-url" id="pk-url" type="url" placeholder="https://formai.tools/extensions/packages/id-version.formpkg" spellcheck="false" /></div>
                   <div class="field pk-pub-field"><label for="pk-pub">Signature</label><select class="select pk-pub" id="pk-pub"><option value="">Unsigned</option></select></div>
                 </div>
                 <pre class="code-block pk-entry">{ }</pre>
@@ -338,7 +338,7 @@ function mount(el: HTMLElement, ctx: ShellContext): () => void {
       if (seq !== entrySeq) return;
       entry = ans;
       setText(entryEl, JSON.stringify(ans.entry, null, 2));
-      setText(entryNote, ans.entry.signature ? 'With the signature block; add the publisher to the index once.' : ans.url_default ? 'Default formai.studio address; change it to where the file will live.' : '');
+      setText(entryNote, ans.entry.signature ? 'With the signature block; add the publisher to the index once.' : ans.url_default ? 'Default formai.tools address; change it to where the file will live.' : '');
     }).catch((err) => {
       if (seq !== entrySeq) return;
       entry = null;
