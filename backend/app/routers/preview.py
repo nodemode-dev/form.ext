@@ -67,7 +67,7 @@ def _public_host(host: str) -> bool:
         return False
     for info in infos:
         addr = ipaddress.ip_address(info[4][0])
-        if addr.is_private or addr.is_loopback or addr.is_link_local or addr.is_reserved or addr.is_multicast or addr.is_unspecified:
+        if not addr.is_global or addr.is_reserved or addr.is_multicast:
             return False
     return bool(infos)
 
