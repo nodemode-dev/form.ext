@@ -7,6 +7,18 @@ Last updated: 2026-11-07 · v0.1.0 check
 
 ---
 
+## v0.16.2 · Check follows the SDK's object {#sdk-object}
+- refers-to: backend/app/services/validate.py :: `sdk_names`, `SDK_METHODS`, `IMPORT_RE`, `METHOD_STRING`, `METHOD_ITEM`, `NEEDS`, rule `repeated-id` · frontend/src/demo/engine/validate.ts · frontend/src/panes/studio/zones.ts :: GROUPS
+- kind: decision
+- logged: v0.16.2 · 2026-12-25 EST
+
+- `apply` and `run` were only seen before a quoted text and `commands` not at all, so an extension with variables there was told to take `document` out, or passed with no permission and failed at every call. `sdk_names` collects the names of the SDK's object in a file (`formext`, an import under another name, a variable or member set to `new FormExt()`, a plain alias), and the seven methods that need a permission count on those names whatever the argument is. The older patterns stay for objects it cannot name, such as a parameter. It does not follow a parameter or a destructured method, so the advice for an unused permission is to look at the code first.
+- `fcite.call` counts, as `formext.fcite.call(...)` and as a method name in quotes. The bundled SDK's own list of long calls holds that name since 0.12.0, so `METHOD_ITEM` has it too; without it the whole list was read as calls.
+- `export ... from` is followed like an import. A repeated panel or command id is a warning of its own: no host refuses it, but only the first is ever found.
+- Compared with the rules of 0.16.1 on all 36 starters, the registry's 13 packages and Hello: no problem in either. The registry's own `used_permissions` in `tools/check.py` already goes by the object's name, so the two agree better now; it does not know `apps` or `fcite.addon` yet.
+
+---
+
 ## Routes {#routes}
 - refers-to: backend/app/routers/validate.py
 - kind: interface

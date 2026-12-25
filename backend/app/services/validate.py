@@ -22,11 +22,13 @@ TEXT_LIMIT = 2 * 1024 * 1024
 LARGE_FILE = 5 * 1024 * 1024
 PLAIN = {
     "document": "read and change the open document",
+    "apps": "open, quit and control other Form apps",
     "files-read": "open files you choose",
     "files-write": "save files where you choose",
     "network": "reach the internet",
     "models": "use local models",
     "native-code": "run native code",
+    "fcite.addon": "use the Form apps it names on this computer",
 }
 
 RULES = [
@@ -45,6 +47,7 @@ RULES = [
     {"id": "sandbox-ui", "severity": "warning", "title": "Dialogs, popups and forms", "text": "The sandbox allows scripts only: alert, confirm, prompt, window.open, target=_blank and form submits do nothing, and the parent's DOM is out of reach."},
     {"id": "undeclared-permission", "severity": "error", "title": "Permission used but not declared", "text": "Calls that need a permission missing from the manifest fail with -32001."},
     {"id": "unused-permission", "severity": "warning", "title": "Permission declared but not used", "text": "Every permission is shown to the person in the consent dialog; ask only for what the code calls."},
+    {"id": "repeated-id", "severity": "warning", "title": "Repeated ids", "text": "Panels and commands are found by their id: of two with the same one, the app only ever finds the first."},
     {"id": "headless-command", "severity": "warning", "title": "Headless commands", "text": "A command without a panel must handle ext.activate and call ext.done, or the host closes it after 120 s idle."},
     {"id": "file-size", "severity": "warning", "title": "File sizes", "text": "Single files over 5 MB slow every load; the packed package must stay under 20 MB."},
     {"id": "description", "severity": "info", "title": "Description", "text": "The index and FormPortal show the description; without one they show the name."},
@@ -458,9 +461,9 @@ JS_RULES = [
     ("sandbox-ui", re.compile(r"\bwindow\.open\s*\("), "window.open does nothing in the sandbox: popups are not allowed.", "Show the content inside your panel, or fetch it through net.fetch."),
     ("sandbox-ui", re.compile(r"\b(?:top|parent)\.(?:document|location)\b"), "{0} is out of reach: the host's window is another origin.", "Talk to the host only through postMessage (the SDK)."),
 ]
-IMPORT_RE = re.compile(r"""(?:(?<![.$])\bimport\s*(?:[\w*{}\s,$]+\s*from\s*)?|(?<![.$])\bimport\s*\(\s*|\bnew\s+Worker\s*\(\s*)(['"])([^'"\n]+)\1""")
-METHOD_STRING = re.compile(r"""['"`]((?:document|app|files|net|ext|host|ui|storage)\.[a-zA-Z]+)['"`]""")
-METHOD_ITEM = r"""\s*['"`](?:document|app|files|net|ext|host|ui|storage)\.[a-zA-Z]+['"`]\s*"""
+IMPORT_RE = re.compile(r"""(?:(?<![.$])\bimport\s*(?:[\w*{}\s,$]+\s*from\s*)?|(?<![.$])\bimport\s*\(\s*|\bnew\s+Worker\s*\(\s*|(?<![\w.$])export\s*(?:\*(?:\s*as\s+[\w$]+)?|\{[^{}]*\})\s*from\s*)(['"])([^'"\n]+)\1""")
+METHOD_STRING = re.compile(r"""['"`]((?:document|app|files|net|ext|host|ui|storage|fcite)\.[a-zA-Z]+)['"`]""")
+METHOD_ITEM = r"""\s*['"`](?:document|app|files|net|ext|host|ui|storage|fcite)\.[a-zA-Z]+['"`]\s*"""
 METHOD_LIST = re.compile(r"\[" + METHOD_ITEM + r"(?:," + METHOD_ITEM + r")+\]")
 SDK_WRAPPER = re.compile(r"\bthis\s*\.\s*(?:call|on)\s*(?:<[^()]*>)?\s*\(\s*$")
 SDK_CALLS = [
@@ -471,9 +474,14 @@ SDK_CALLS = [
     (re.compile(r"\.saveFile\s*\("), "files.save"),
     (re.compile(r"\.done\s*\("), "ext.done"),
     (re.compile(r"\.onActivate\s*\("), "ext.activate"),
+    (re.compile(r"\.fcite\s*\??\.\s*call\s*\("), "fcite.call"),
 ]
+SDK_METHODS = {"readDocument": "document.read", "apply": "document.apply", "commands": "app.commands", "run": "app.run", "openFiles": "files.open", "saveFile": "files.save", "fetch": "net.fetch"}
 CLIENT_FETCH = re.compile(r"\b([A-Za-z_$][\w$]*)\.fetch\s*\(")
-NEEDS = {"document.read": "document", "document.apply": "document", "app.commands": "document", "app.run": "document", "files.open": "files-read", "files.save": "files-write", "net.fetch": "network"}
+NEEDS = {"document.read": "document", "document.apply": "document", "app.commands": "document", "app.run": "document", "files.open": "files-read", "files.save": "files-write", "net.fetch": "network", "fcite.call": "fcite.addon"}
+TRAY_ACTIONS = ("app.open", "app.quit", "view.show", "apps.rescan", "updates.open")
+TRAY_STRING = re.compile(r"""['"`](app\.open|app\.quit|view\.show|apps\.rescan|updates\.open)['"`]""")
+TRAY_EITHER = ("app.run", "app.commands")
 
 
 SDK_IMPORT = re.compile(r"""\bimport\s*\{([^}]*)\}\s*from\s*['"][^'"\n]*formext[^'"\n]*['"]""")
@@ -539,6 +547,10 @@ def guarded_spans(bare: str) -> list[tuple[int, int]]:
 def is_guarded(spans: list[tuple[int, int]], at: int) -> bool:
     i = bisect.bisect_right(spans, (at,)) - 1
     return i >= 0 and at < spans[i][1]
+
+
+def any_of(names) -> str:
+    return "(?:" + "|".join(re.escape(n) for n in sorted(names)) + ")"
 
 
 class Linter:
@@ -608,9 +620,13 @@ class Linter:
             if SDK_WRAPPER.search(code[max(0, m.start() - 48):m.start()]) or any(a <= m.start() < b for a, b in lists):
                 continue
             self.use(m.group(1), file, t, base_offset + m.start())
+        for m in TRAY_STRING.finditer(code):
+            self.use(m.group(1), file, t, base_offset + m.start())
         for rx, method in SDK_CALLS:
             for m in rx.finditer(bare):
                 self.use(method, file, t, base_offset + m.start())
+        for m in re.finditer(rf"(?<![\w$]){any_of(self.sdk)}\s*\??\.\s*({'|'.join(SDK_METHODS)})\s*\(", bare):
+            self.use(SDK_METHODS[m.group(1)], file, t, base_offset + m.start(1))
         for m in CLIENT_FETCH.finditer(bare):
             if defines(bare, m.end() - 1):
                 continue
@@ -819,10 +835,15 @@ def validate_folder(folder: Path, prefix: str = "") -> dict:
     if manifest is not None:
         declared = manifest.get("permissions") if isinstance(manifest.get("permissions"), list) else []
         used: dict[str, tuple[str, int, str]] = {}
+        tray = manifest.get("product") == "formtray"
         for method, (file, line) in lint.uses.items():
-            perm = NEEDS.get(method)
-            if perm and perm not in used:
-                used[perm] = (file, line, method)
+            perms = [NEEDS[method]] if method in NEEDS else []
+            if tray and method in TRAY_ACTIONS:
+                perms, method = ["apps"], f"app.run with {method}"
+            elif tray and method in TRAY_EITHER:
+                perms = [p for p in ("document", "apps") if p in declared] or ([] if any(a in lint.uses for a in TRAY_ACTIONS) else ["document"])
+            for perm in perms:
+                used.setdefault(perm, (file, line, method))
         for perm, (file, line, method) in used.items():
             if perm not in declared:
                 out.add("undeclared-permission", f"The code calls {method}, which needs the {perm} permission ({PLAIN[perm]}), and the manifest does not ask for it.", file, line, 0, f'Add "{perm}" to permissions in manifest.json.')
@@ -832,11 +853,21 @@ def validate_folder(folder: Path, prefix: str = "") -> dict:
                     continue
                 if perm in ("models", "native-code"):
                     text = f"The {perm} permission ({PLAIN[perm]}) has no API 1 method; the consent dialog shows it for nothing."
+                    fix = f'Remove "{perm}" from permissions.'
                 else:
-                    text = f"The manifest asks for {perm} ({PLAIN[perm]}), but no code calls a method that needs it."
-                out.add("unused-permission", text, mfile, line_of(("permissions", i)), 0, f'Remove "{perm}" from permissions, unless code loaded at run time calls it.', path=f"permissions[{i}]")
+                    text = f"The manifest asks for {perm} ({PLAIN[perm]}), but Check found no call that needs it."
+                    fix = f'Look whether the code really makes no such call: Check cannot follow every way to write one. If it makes none, remove "{perm}" from permissions.'
+                out.add("unused-permission", text, mfile, line_of(("permissions", i)), 0, fix, path=f"permissions[{i}]")
         contributes = manifest.get("contributes") if isinstance(manifest.get("contributes"), dict) else {}
         commands = contributes.get("commands") if isinstance(contributes.get("commands"), list) else []
+        for group, one in (("panels", "panel"), ("commands", "command")):
+            ids: list = []
+            for i, item in enumerate(contributes[group] if isinstance(contributes.get(group), list) else []):
+                if not isinstance(item, dict) or "id" not in item:
+                    continue
+                if item["id"] in ids:
+                    out.add("repeated-id", f"Two {group} have the id {item['id']!r}; the app only ever finds the first.", mfile, line_of(("contributes", group, i)), 0, f"Give this {one} an id of its own.", path=f"contributes.{group}[{i}].id")
+                ids.append(item["id"])
         handles = "ext.activate" in lint.uses
         finishes = "ext.done" in lint.uses
         for i, c in enumerate(commands):

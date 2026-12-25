@@ -27,6 +27,7 @@ export const RULES = [
   { id: 'sandbox-ui', severity: 'warning', title: 'Dialogs, popups and forms', text: "The sandbox allows scripts only: alert, confirm, prompt, window.open, target=_blank and form submits do nothing, and the parent's DOM is out of reach." },
   { id: 'undeclared-permission', severity: 'error', title: 'Permission used but not declared', text: 'Calls that need a permission missing from the manifest fail with -32001.' },
   { id: 'unused-permission', severity: 'warning', title: 'Permission declared but not used', text: 'Every permission is shown to the person in the consent dialog; ask only for what the code calls.' },
+  { id: 'repeated-id', severity: 'warning', title: 'Repeated ids', text: 'Panels and commands are found by their id: of two with the same one, the app only ever finds the first.' },
   { id: 'headless-command', severity: 'warning', title: 'Headless commands', text: 'A command without a panel must handle ext.activate and call ext.done, or the host closes it after 120 s idle.' },
   { id: 'file-size', severity: 'warning', title: 'File sizes', text: 'Single files over 5 MB slow every load; the packed package must stay under 20 MB.' },
   { id: 'description', severity: 'info', title: 'Description', text: 'The index and FormPortal show the description; without one they show the name.' },
@@ -460,9 +461,9 @@ const JS_RULES: [string, RegExp, string, string][] = [
   ['sandbox-ui', /\bwindow\.open\s*\(/g, 'window.open does nothing in the sandbox: popups are not allowed.', 'Show the content inside your panel, or fetch it through net.fetch.'],
   ['sandbox-ui', /\b(?:top|parent)\.(?:document|location)\b/g, "{0} is out of reach: the host's window is another origin.", 'Talk to the host only through postMessage (the SDK).'],
 ];
-const IMPORT_RE = /(?:(?<![.$])\bimport\s*(?:[\w*{}\s,$]+\s*from\s*)?|(?<![.$])\bimport\s*\(\s*|\bnew\s+Worker\s*\(\s*)(['"])([^'"\n]+)\1/g;
-const METHOD_STRING = /['"`]((?:document|app|files|net|ext|host|ui|storage)\.[a-zA-Z]+)['"`]/g;
-const METHOD_ITEM = String.raw`\s*['"\x60](?:document|app|files|net|ext|host|ui|storage)\.[a-zA-Z]+['"\x60]\s*`;
+const IMPORT_RE = /(?:(?<![.$])\bimport\s*(?:[\w*{}\s,$]+\s*from\s*)?|(?<![.$])\bimport\s*\(\s*|\bnew\s+Worker\s*\(\s*|(?<![\w.$])export\s*(?:\*(?:\s*as\s+[\w$]+)?|\{[^{}]*\})\s*from\s*)(['"])([^'"\n]+)\1/g;
+const METHOD_STRING = /['"`]((?:document|app|files|net|ext|host|ui|storage|fcite)\.[a-zA-Z]+)['"`]/g;
+const METHOD_ITEM = String.raw`\s*['"\x60](?:document|app|files|net|ext|host|ui|storage|fcite)\.[a-zA-Z]+['"\x60]\s*`;
 const METHOD_LIST = new RegExp(String.raw`\[` + METHOD_ITEM + '(?:,' + METHOD_ITEM + String.raw`)+\]`, 'g');
 const SDK_WRAPPER = /\bthis\s*\.\s*(?:call|on)\s*(?:<[^()]*>)?\s*\(\s*$/;
 const SDK_CALLS: [RegExp, string][] = [
@@ -473,9 +474,14 @@ const SDK_CALLS: [RegExp, string][] = [
   [/\.saveFile\s*\(/g, 'files.save'],
   [/\.done\s*\(/g, 'ext.done'],
   [/\.onActivate\s*\(/g, 'ext.activate'],
+  [/\.fcite\s*\??\.\s*call\s*\(/g, 'fcite.call'],
 ];
+const SDK_METHODS: Record<string, string> = { readDocument: 'document.read', apply: 'document.apply', commands: 'app.commands', run: 'app.run', openFiles: 'files.open', saveFile: 'files.save', fetch: 'net.fetch' };
 const CLIENT_FETCH = /\b([A-Za-z_$][\w$]*)\.fetch\s*\(/g;
-const NEEDS: Record<string, string> = { 'document.read': 'document', 'document.apply': 'document', 'app.commands': 'document', 'app.run': 'document', 'files.open': 'files-read', 'files.save': 'files-write', 'net.fetch': 'network' };
+const NEEDS: Record<string, string> = { 'document.read': 'document', 'document.apply': 'document', 'app.commands': 'document', 'app.run': 'document', 'files.open': 'files-read', 'files.save': 'files-write', 'net.fetch': 'network', 'fcite.call': 'fcite.addon' };
+const TRAY_ACTIONS = ['app.open', 'app.quit', 'view.show', 'apps.rescan', 'updates.open'];
+const TRAY_STRING = /['"`](app\.open|app\.quit|view\.show|apps\.rescan|updates\.open)['"`]/g;
+const TRAY_EITHER = ['app.run', 'app.commands'];
 
 const SDK_IMPORT = /\bimport\s*\{([^}]*)\}\s*from\s*['"][^'"\n]*formext[^'"\n]*['"]/g;
 const SDK_CLASS = /(?:([A-Za-z_$][\w$]*)\s*=\s*)?\bclass\b(?:\s+(?!extends\b)([A-Za-z_$][\w$]*))?[^{};]*\{/g;
@@ -536,6 +542,8 @@ function unquote(ref: string): string {
     return ref;
   }
 }
+
+const anyOf = (names: Iterable<string>) => `(?:${[...names].sort().map((n) => n.replace(/\$/g, '\\$')).join('|')})`;
 
 function group(m: RegExpExecArray, n: number): number {
   const d = (m as RegExpExecArray & { indices?: [number, number][] }).indices;
@@ -622,7 +630,9 @@ class Linter {
       if (SDK_WRAPPER.test(code.slice(Math.max(0, m.index - 48), m.index)) || lists.some(([a, b]) => a <= m.index && m.index < b)) continue;
       this.use(m[1], file, t, base + m.index);
     }
+    for (const m of all(TRAY_STRING, code)) this.use(m[1], file, t, base + m.index);
     for (const [rx, method] of SDK_CALLS) for (const m of all(rx, bare)) this.use(method, file, t, base + m.index);
+    for (const m of all(new RegExp(String.raw`(?<![\w$])${anyOf(this.sdk)}\s*\??\.\s*(${Object.keys(SDK_METHODS).join('|')})\s*\(`, 'g'), bare)) this.use(SDK_METHODS[m[1]], file, t, base + group(m, 1));
     for (const m of all(CLIENT_FETCH, bare)) {
       if (defines(bare, m.index + m[0].length - 1)) continue;
       if (this.sdk.has(m[1])) this.use('net.fetch', file, t, base + m.index);
@@ -834,20 +844,39 @@ export async function validateFolder(folder: Folder, prefix = ''): Promise<Json>
   if (manifest !== null) {
     const declared: string[] = Array.isArray(manifest.permissions) ? manifest.permissions : [];
     const used = new Map<string, [string, number, string]>();
-    for (const [method, [file, line]] of lint.uses) {
-      const perm = NEEDS[method];
-      if (perm && !used.has(perm)) used.set(perm, [file, line, method]);
+    const tray = manifest.product === 'formtray';
+    for (const [name, [file, line]] of lint.uses) {
+      let method = name;
+      let perms = NEEDS[name] ? [NEEDS[name]] : [];
+      if (tray && TRAY_ACTIONS.includes(name)) {
+        perms = ['apps'];
+        method = `app.run with ${name}`;
+      } else if (tray && TRAY_EITHER.includes(name)) {
+        perms = ['document', 'apps'].filter((p) => declared.includes(p));
+        if (!perms.length && !TRAY_ACTIONS.some((a) => lint.uses.has(a))) perms = ['document'];
+      }
+      for (const perm of perms) if (!used.has(perm)) used.set(perm, [file, line, method]);
     }
     for (const [perm, [file, line, method]] of used) if (!declared.includes(perm)) out.add('undeclared-permission', `The code calls ${method}, which needs the ${perm} permission (${PLAIN[perm]}), and the manifest does not ask for it.`, file, line, 0, `Add "${perm}" to permissions in manifest.json.`);
     if (!reported.has('permissions')) {
       declared.forEach((perm, i) => {
         if (used.has(perm) || !(perm in PLAIN) || [...lint.maybe].some((method) => NEEDS[method] === perm)) return;
-        const t = perm === 'models' || perm === 'native-code' ? `The ${perm} permission (${PLAIN[perm]}) has no API 1 method; the consent dialog shows it for nothing.` : `The manifest asks for ${perm} (${PLAIN[perm]}), but no code calls a method that needs it.`;
-        out.add('unused-permission', t, mfile, lineOf(['permissions', i]), 0, `Remove "${perm}" from permissions, unless code loaded at run time calls it.`, undefined, `permissions[${i}]`);
+        const never = perm === 'models' || perm === 'native-code';
+        const t = never ? `The ${perm} permission (${PLAIN[perm]}) has no API 1 method; the consent dialog shows it for nothing.` : `The manifest asks for ${perm} (${PLAIN[perm]}), but Check found no call that needs it.`;
+        const fix = never ? `Remove "${perm}" from permissions.` : `Look whether the code really makes no such call: Check cannot follow every way to write one. If it makes none, remove "${perm}" from permissions.`;
+        out.add('unused-permission', t, mfile, lineOf(['permissions', i]), 0, fix, undefined, `permissions[${i}]`);
       });
     }
     const contributes = isObj(manifest.contributes) ? manifest.contributes : {};
     const commands: Json[] = Array.isArray(contributes.commands) ? contributes.commands : [];
+    for (const [group, one] of [['panels', 'panel'], ['commands', 'command']]) {
+      const ids: unknown[] = [];
+      (Array.isArray(contributes[group]) ? contributes[group] : []).forEach((item: Json, i: number) => {
+        if (!isObj(item) || !('id' in item)) return;
+        if (ids.includes(item.id)) out.add('repeated-id', `Two ${group} have the id ${pyRepr(item.id)}; the app only ever finds the first.`, mfile, lineOf(['contributes', group, i]), 0, `Give this ${one} an id of its own.`, undefined, `contributes.${group}[${i}].id`);
+        ids.push(item.id);
+      });
+    }
     const handles = lint.uses.has('ext.activate');
     const finishes = lint.uses.has('ext.done');
     commands.forEach((c, i) => {
