@@ -1,7 +1,7 @@
 import { emit } from '../../shell/events';
 import { now, utf8 } from './bytes';
 import { bad, HttpError, notFound } from './errors';
-import { PLAIN } from './kit';
+import { ID_RE, PLAIN, VERSION_RE } from './kit';
 import type { Json } from './kit';
 import { keys } from './keys';
 import { DEFAULT_URL, packages } from './package';
@@ -105,9 +105,12 @@ function readme(e: Json, publishers: Json[], pkg: string): string {
   ].join('\n');
 }
 
+const isId = (value: unknown): value is string => typeof value === 'string' && ID_RE.test(value);
+const isVersion = (value: unknown): value is string => typeof value === 'string' && VERSION_RE.test(value);
+
 function latest(pid: string): Json {
   const m = workspace.manifest(pid);
-  if (!m.id || !m.version) return null;
+  if (!isId(m.id) || !isVersion(m.version)) return null;
   const folder = `${submissionsDir()}/${m.id}-${m.version}`;
   const data = readJson(`${folder}/submission.json`);
   if (!data) return null;
@@ -261,7 +264,7 @@ export function registrySubmission(pid: string): Json {
   } catch {
     return null;
   }
-  if (typeof id !== 'string') return null;
+  if (!isId(id)) return null;
   const data = readJson(`${registryRoot()}/${id}.submission.json`);
   return data && data.project === pid ? data : null;
 }
@@ -269,6 +272,8 @@ export function registrySubmission(pid: string): Json {
 export async function submit(pid: string): Promise<Json> {
   const m = workspace.manifest(pid);
   if (typeof m.id !== 'string' || typeof m.version !== 'string') throw bad('the manifest needs an id and a version before it goes to the registry');
+  if (!isId(m.id)) throw bad("the manifest's id must be 2 to 64 lower-case letters, digits and hyphens, starting with a letter or digit; correct it in manifest.json, then submit again");
+  if (!isVersion(m.version)) throw bad("the manifest's version must be three numbers, such as 1.2.3; correct it in manifest.json, then submit again");
   const root = workspace.dir(pid);
   const prefix = workspace.packagePrefix(pid);
   const files = new Map<string, string>();

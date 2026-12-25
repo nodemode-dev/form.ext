@@ -7,6 +7,15 @@ Last updated: 2026-11-08 · v0.2.0 a sheet of the Studio
 
 ---
 
+## v0.16.2 · what a submission holds and whose it is {#submission-care}
+- refers-to: backend/app/services/publish.py · backend/app/services/registry_pr.py · backend/app/services/portal.py · frontend/src/panes/publish/index.ts · frontend/src/demo/engine/publish.ts
+- kind: decision
+- logged: v0.16.2 · 2026-12-25 EST
+
+- A manifest's id and version become folder and file names under `submissions/`, so `submit`, `registry_submission` and `_latest_submission` take them only when they match the kit's `ID_RE` and `VERSION_RE`. `submit` refuses before it makes any path; the other two answer that there is no submission.
+
+---
+
 ## v0.15.0 · the apps folder, and the Form apps on an Android device {#apps-folder}
 - refers-to: backend/app/services/portal.py :: root, apps_folder, installs, on_android, _device_installs, served, served_file, send, open_app · backend/app/routers/runapp.py · frontend/src/panes/run/index.ts :: installText, renderApps, openHost, describeSent
 - kind: interface (sprint contract C1, formVFX #57; C5, C9)

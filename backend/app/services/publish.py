@@ -10,7 +10,7 @@ from pathlib import Path
 from app.services import paths, portal, registry, registry_check, settings, sources
 from app.services.bus import bus
 from app.services.keys import keys
-from app.services.package import DEFAULT_URL, packages
+from app.services.package import DEFAULT_URL, formpkg, packages
 from app.services.validate import schema_errors, validate_folder
 from app.services.workspace import NotFound, WorkspaceError, workspace
 
@@ -135,11 +135,19 @@ def _readme(entry: dict, publishers: list[dict], package_name: str) -> str:
     return "\n".join(lines)
 
 
+def _is_id(value) -> bool:
+    return isinstance(value, str) and bool(formpkg.ID_RE.match(value))
+
+
+def _is_version(value) -> bool:
+    return isinstance(value, str) and bool(formpkg.VERSION_RE.match(value))
+
+
 def _latest_submission(pid: str) -> dict | None:
     manifest = workspace.manifest(pid)
-    if not manifest.get("id") or not manifest.get("version"):
+    if not _is_id(manifest.get("id")) or not _is_version(manifest.get("version")):
         return None
-    folder = submissions_dir() / f"{manifest['id']}-{manifest['version']}"
+    folder = _folder(manifest)
     record = folder / "submission.json"
     if not record.is_file():
         return None
@@ -446,6 +454,10 @@ def submit(pid: str, checkout: str | None = None) -> dict:
     version = manifest.get("version")
     if not isinstance(eid, str) or not isinstance(version, str):
         raise WorkspaceError("the manifest needs an id and a version before it goes to the registry")
+    if not _is_id(eid):
+        raise WorkspaceError("the manifest's id must be 2 to 64 lower-case letters, digits and hyphens, starting with a letter or digit; correct it in manifest.json, then submit again")
+    if not _is_version(version):
+        raise WorkspaceError("the manifest's version must be three numbers, such as 1.2.3; correct it in manifest.json, then submit again")
     files, made = _registry_tree(pid, manifest)
     root = registry_root()
     folder = root / "extensions" / eid
@@ -506,7 +518,7 @@ def registry_submission(pid: str) -> dict | None:
         eid = workspace.manifest(pid).get("id")
     except WorkspaceError:
         return None
-    if not isinstance(eid, str):
+    if not _is_id(eid):
         return None
     try:
         data = json.loads((registry_root() / f"{eid}.submission.json").read_text(encoding="utf-8"))
