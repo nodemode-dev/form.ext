@@ -34,7 +34,8 @@ TYPES = {
     ".cube": "text/plain; charset=utf-8",
     ".woff2": "font/woff2",
 }
-PERMISSIONS = {"document", "files-read", "files-write", "network", "models", "native-code", "fcite.addon"}
+PERMISSIONS = {"document", "apps", "files-read", "files-write", "network", "models", "native-code", "fcite.addon"}
+OWN_PERMISSIONS = {"apps": "formtray"}
 SERVICES = {
     "formcite": {
         "app": "FormCite",
@@ -239,6 +240,9 @@ def check(ext: Extension, product: str, app_version: str, app_name: str) -> Exte
     perms = manifest.get("permissions") or []
     if not isinstance(perms, list) or any(not isinstance(p, str) or p not in PERMISSIONS for p in perms):
         return refuse("it asks for a permission that does not exist")
+    for p in perms:
+        if OWN_PERMISSIONS.get(p, product) != product:
+            return refuse(f"it asks for the {p} permission, which {app_name} does not have")
     ext.permissions = list(dict.fromkeys(perms))
     services = manifest.get("services") or []
     if not isinstance(services, list) or any(not isinstance(s, str) or s not in SERVICES for s in services):
@@ -254,9 +258,10 @@ def check(ext: Extension, product: str, app_version: str, app_name: str) -> Exte
     if not isinstance(entry, str):
         return refuse("its entry.ui is not a path inside the package")
     contributes = manifest.get("contributes") if isinstance(manifest.get("contributes"), dict) else {}
-    listed = {k: v for k, v in contributes.items() if isinstance(v, list)}
-    panels = [p for p in listed.get("panels") or [] if isinstance(p, dict) and LOCAL_RE.match(str(p.get("id", ""))) and p.get("title")]
-    commands = [c for c in listed.get("commands") or [] if isinstance(c, dict) and LOCAL_RE.match(str(c.get("id", ""))) and c.get("title")]
+    if any(not isinstance(contributes.get(group) or [], list) for group in ("panels", "commands")):
+        return refuse("its panels and commands are not lists")
+    panels = [p for p in contributes.get("panels") or [] if isinstance(p, dict) and LOCAL_RE.match(str(p.get("id", ""))) and p.get("title")]
+    commands = [c for c in contributes.get("commands") or [] if isinstance(c, dict) and LOCAL_RE.match(str(c.get("id", ""))) and c.get("title")]
     if (panels or commands) and not entry:
         return refuse("it contributes panels or commands but has no entry.ui")
     if entry:

@@ -1,4 +1,4 @@
-export type Permission = 'document' | 'files-read' | 'files-write' | 'network' | 'models' | 'native-code' | 'fcite.addon';
+export type Permission = 'document' | 'apps' | 'files-read' | 'files-write' | 'network' | 'models' | 'native-code' | 'fcite.addon';
 
 export interface Hello {
   product: string;

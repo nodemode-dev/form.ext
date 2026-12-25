@@ -3,7 +3,9 @@ import { writeZip } from './zip';
 
 export const PRODUCTS = ['formvis', 'formcut', 'formwav', 'formpdf', 'formdeck', 'formlit', 'formmd', 'formencoder', 'formvfx', 'formmcp', 'formtray', 'formskills', 'formportal'];
 export const KINDS = ['effect-stack', 'wgsl-kernel', 'audio-chain', 'caption-look', 'lut', 'timeline-template', 'script-plugin', 'action-set', 'preset', 'theme', 'native-plugin'];
-export const PERMISSIONS = ['document', 'files-read', 'files-write', 'network', 'models', 'native-code'];
+export const PERMISSIONS = ['document', 'apps', 'files-read', 'files-write', 'network', 'models', 'native-code', 'fcite.addon'];
+const OWN_PERMISSIONS: Record<string, string> = { apps: 'formtray' };
+const SERVICES = ['formcite'];
 export const TYPES: Record<string, string> = {
   '.html': 'text/html; charset=utf-8',
   '.js': 'text/javascript; charset=utf-8',
@@ -88,6 +90,13 @@ export function problems(folder: Folder): [string[], Json] {
   if (typeof m.native !== 'boolean') out.push('manifest.json: native must be true or false');
   const perms = m.permissions;
   if (!Array.isArray(perms) || perms.some((p: unknown) => !PERMISSIONS.includes(p as string)) || new Set(perms).size !== perms.length) out.push(`manifest.json: permissions must be unique values from ${PERMISSIONS.join(', ')}`);
+  else for (const p of perms) if ((OWN_PERMISSIONS[p] ?? m.product) !== m.product) out.push(`manifest.json: permissions names ${p}, which only ${OWN_PERMISSIONS[p]} extensions can ask for`);
+  const services = m.services;
+  if (services !== undefined && services !== null) {
+    if (!Array.isArray(services) || services.some((x: unknown) => !SERVICES.includes(x as string)) || new Set(services).size !== services.length) out.push(`manifest.json: services must be unique values from ${SERVICES.join(', ')}`);
+    else if (services.length && !(Array.isArray(perms) && perms.includes('fcite.addon'))) out.push('manifest.json: services needs the fcite.addon permission');
+  }
+  if (Array.isArray(perms) && perms.includes('fcite.addon') && !(Array.isArray(services) ? services.length : services)) out.push('manifest.json: fcite.addon needs services, the family services the extension calls');
   if (m.api !== '1') out.push('manifest.json: api must be "1" (every API 1 host refuses a package without it)');
   const contributes = m.contributes || {};
   const entry = (m.entry || {}).ui;
@@ -169,6 +178,7 @@ export interface Extension {
   kind: string;
   description: string;
   permissions: string[];
+  services: string[];
   entry_ui: string;
   panels: Json[];
   commands: Json[];
@@ -177,7 +187,7 @@ export interface Extension {
 }
 
 export function extension(id: string, version: string, source: string, path: string): Extension {
-  return { id, version, source, path, name: '', kind: '', description: '', permissions: [], entry_ui: '', panels: [], commands: [], state: 'ready', reason: '' };
+  return { id, version, source, path, name: '', kind: '', description: '', permissions: [], services: [], entry_ui: '', panels: [], commands: [], state: 'ready', reason: '' };
 }
 
 export function publicRecord(e: Extension, base: string): Json {
@@ -189,6 +199,7 @@ export function publicRecord(e: Extension, base: string): Json {
     source: e.source,
     description: e.description,
     permissions: e.permissions,
+    services: e.services,
     base: `${base}/${e.id}/${e.version}/`,
     entryUi: e.entry_ui,
     panels: e.panels,
@@ -240,13 +251,20 @@ export function check(e: Extension, folder: Folder | null, product: string, appV
   if (manifest.native) return refuse(`native extensions are not supported by ${appName}`);
   const perms = manifest.permissions || [];
   if (!Array.isArray(perms) || perms.some((p: unknown) => !PERMISSIONS.includes(p as string))) return refuse('it asks for a permission that does not exist');
+  const foreign = perms.find((p: string) => (OWN_PERMISSIONS[p] ?? product) !== product);
+  if (foreign) return refuse(`it asks for the ${foreign} permission, which ${appName} does not have`);
   e.permissions = [...new Set(perms as string[])];
+  const services = manifest.services || [];
+  if (!Array.isArray(services) || services.some((x: unknown) => !SERVICES.includes(x as string))) return refuse('it asks for a family service that is not in the catalog');
+  if (services.length && !e.permissions.includes('fcite.addon')) return refuse('it names family services without the fcite.addon permission');
+  e.services = [...new Set(services as string[])];
   const minimum = manifest.minimum_app;
   if (minimum && newer(versionTuple(String(minimum)), versionTuple(appVersion))) return refuse(`it needs ${appName} ${minimum} or newer`);
   const entryObj = manifest.entry && typeof manifest.entry === 'object' && !Array.isArray(manifest.entry) ? manifest.entry : {};
   const ui = entryObj.ui ?? '';
   if (typeof ui !== 'string') return refuse('its entry.ui is not a path inside the package');
   const contributes = manifest.contributes && typeof manifest.contributes === 'object' && !Array.isArray(manifest.contributes) ? manifest.contributes : {};
+  if (['panels', 'commands'].some((g) => !Array.isArray(contributes[g] || []))) return refuse('its panels and commands are not lists');
   const ok = (x: Json) => x && typeof x === 'object' && LOCAL_RE.test(String(x.id ?? '')) && x.title;
   const panels = (Array.isArray(contributes.panels) ? contributes.panels : []).filter(ok);
   const commands = (Array.isArray(contributes.commands) ? contributes.commands : []).filter(ok);
@@ -268,18 +286,22 @@ export function cspFor(base = ''): string {
 
 export const PERMISSION_WORDS: Record<string, string> = {
   document: 'Read and change the open document',
+  apps: 'Open, quit and control other Form apps',
   'files-read': 'Open files you choose',
   'files-write': 'Save files where you choose',
   network: 'Reach the internet',
   models: 'Use local models',
   'native-code': 'Run native code',
+  'fcite.addon': 'Use the Form apps it names on this computer',
 };
 
 export const PLAIN: Record<string, string> = {
   document: 'read and change the open document',
+  apps: 'open, quit and control other Form apps',
   'files-read': 'open files you choose',
   'files-write': 'save files where you choose',
   network: 'reach the internet',
   models: 'use local models',
   'native-code': 'run native code',
+  'fcite.addon': 'use the Form apps it names on this computer',
 };

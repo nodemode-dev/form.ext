@@ -198,6 +198,7 @@
     "permission": {
       "enum": [
         "document",
+        "apps",
         "files-read",
         "files-write",
         "network",

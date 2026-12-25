@@ -20,11 +20,13 @@ from app.services.workspace import HIDDEN, NotFound, WorkspaceError, workspace
 
 PLAIN = {
     "document": "read and change the open document",
+    "apps": "open, quit and control other Form apps",
     "files-read": "open files you choose",
     "files-write": "save files where you choose",
     "network": "reach the internet",
     "models": "use local models",
     "native-code": "run native code",
+    "fcite.addon": "use the Form apps it names on this computer",
 }
 SITE = "https://formai.tools/extensions/"
 EXT_PREFIX = "package.schema.json#/$defs/"

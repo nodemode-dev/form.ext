@@ -44,9 +44,23 @@ Any other value fails with -32602. An example taken from the window (browser pre
 
 `tile` is the id commands use: an app tile's id is the app id, a group's is `group-...`, the updates tile is `updates`, and a contributed panel docked on the board is `ext:<extension>:<panel>`.
 
+## Permissions
+
+formtray knows the contract's permissions and one of its own, `apps`:
+
+| Permission | The consent card says | What it allows |
+|---|---|---|
+| `document` | Read and change the open document | `document.read`, `document.apply` and the board commands through `app.run` |
+| `apps` | Open, quit and control other Form apps | the action commands through `app.run` |
+| `files-read` | Open files you choose | `files.open` |
+
+`apps` is particular to formtray: an extension that asks for it is made for formtray only.
+
 ## document.apply and app.run
 
-`document.apply({ label, ops: [{ command, args }] })` and `app.run({ command, args })`, permission `document`. Both use formtray's own commands, the same ones its board, Stack and tray menu use. `app.commands` returns this list.
+`document.apply({ label, ops: [{ command, args }] })` and `app.run({ command, args })`. Both use formtray's own commands, the same ones its board, Stack and tray menu use. `app.commands` returns this list and needs either `document` or `apps`.
+
+The board commands (`board.*`, `group.*`, `stack.*`, `app.hide`, `app.unhide`) need the `document` permission. The action commands (`app.open`, `app.quit`, `view.show`, `apps.rescan`, `updates.open`) need the `apps` permission, which the consent card lists as "Open, quit and control other Form apps". An extension that wants both asks for both. A command run without its permission fails with -32001 and nothing happens.
 
 | Command | Args | What it does |
 |---|---|---|
@@ -63,7 +77,7 @@ Any other value fails with -32602. An example taken from the window (browser pre
 | `app.hide` | `{ app }` | hides an app from every view |
 | `app.unhide` | `{ app }` | shows it again |
 | `app.open` | `{ app }` | opens an app, or brings it forward |
-| `app.quit` | `{ app }` | quits a running app |
+| `app.quit` | `{ app }` | asks the person first, then quits a running app; Not Now fails with -32002, and a second request while one is being asked fails with -32004 |
 | `view.show` | `{ view }` | shows `switcher`, `stack`, `apps`, `windows` or `widgets` |
 | `apps.rescan` | `{}` | Find Apps Again |
 | `updates.open` | `{}` | opens FormPortal for updates |

@@ -28,11 +28,13 @@ FRESH = 300
 
 PERMISSION_WORDS = {
     "document": "Read and change the open document",
+    "apps": "Open, quit and control other Form apps",
     "files-read": "Open files you choose",
     "files-write": "Save files where you choose",
     "network": "Reach the internet",
     "models": "Use local models",
     "native-code": "Run native code",
+    "fcite.addon": "Use the Form apps it names on this computer",
 }
 
 

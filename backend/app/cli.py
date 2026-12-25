@@ -20,11 +20,13 @@ from app.services import paths
 
 WORDS = {
     "document": "read and change the open document",
+    "apps": "open, quit and control other Form apps",
     "files-read": "open files you choose",
     "files-write": "save files where you choose",
     "network": "reach the internet",
     "models": "use local models",
     "native-code": "run native code (not supported by API 1 hosts)",
+    "fcite.addon": "use the Form apps it names on this computer",
 }
 
 ROUTES = {

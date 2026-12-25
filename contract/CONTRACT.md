@@ -134,8 +134,8 @@ JSON-RPC 2.0 over `postMessage`, each message an object with `"formext": 1` besi
 | `storage.set` | `{ key, value }` | `null`, at most 256 KB per extension in total | none |
 | `document.read` | `{ what? }` | the app's document snapshot (the app's `docs/EXTENSIONS.md`). Optional `what: "file"`: a host that can hand over the open document returns `{ name, type, size, data }` (base64, at most 200 MB, as it would be saved now, unsaved changes included); one that cannot answers -32602 or -32004 and the extension falls back to `files.open` | `document` |
 | `document.apply` | `{ label, ops: [{ command, args }] }` | `{ applied, results }`, run as one step labelled `label`: undoable as one step where the app has undo, and otherwise applied all at once or not at all | `document` |
-| `app.commands` | `{}` | `[{ id, title, args? }]`, the app's own command catalogue | `document` |
-| `app.run` | `{ command, args }` | the command's result | `document` |
+| `app.commands` | `{}` | `[{ id, title, args? }]`, the app's own command catalogue | `document`, or `apps` in FormTray |
+| `app.run` | `{ command, args }` | the command's result | `document`; in FormTray its action commands need `apps` instead |
 | `files.open` | `{ accept: [".wav"], multiple?: false }` | `[{ name, type, size, data }]` with `data` base64, at most 200 MB in total; the person picks through the host's own dialog | `files-read` |
 | `files.save` | `{ name, type, data }` with `data` base64 | `{ saved: true, name }`; the person picks the place through the host's own dialog. A host with no save dialog asks the person to confirm the name in its own dialog and saves into the downloads folder (`name (2).ext` when taken) | `files-write` |
 | `net.fetch` | `{ url, method?, headers?, body? }` with an `https://` url | `{ status, headers, body }` with `body` base64, at most 50 MB | `network` |
@@ -192,9 +192,10 @@ Rules:
 
 ## 7. Permissions and consent
 
-Permissions are those of `package.schema.json`: `document`, `files-read`, `files-write`, `network`, `models`, `native-code`, `fcite.addon`. The first time an extension version is activated, the host shows its own consent dialog listing what the extension asks for, in plain words:
+Permissions are those of `package.schema.json`: `document`, `apps`, `files-read`, `files-write`, `network`, `models`, `native-code`, `fcite.addon`. The first time an extension version is activated, the host shows its own consent dialog listing what the extension asks for, in plain words:
 
 - `document`: read and change the open document
+- `apps`: open, quit and control other Form apps. FormTray only: a package for any other product that asks for it is refused
 - `files-read`: open files you choose
 - `files-write`: save files where you choose
 - `network`: reach the internet
@@ -234,4 +235,4 @@ A Rust or Go host ports `formext_host.py` line for line and keeps its messages.
 
 ## 10. Versions
 
-API 1 is this document. A host reports `api: "1"` in `host.hello`. Anything new is added to API 1 only when it is optional and an older host can answer -32601. `fcite.call`, the `fcite.addon` permission and the `services` field are such an addition (form.ext 0.12.0): a package that does not ask for `fcite.addon` is unaffected, and one that does is refused by an older host's package check (section 6a), so it loads only on hosts from 0.12.0.
+API 1 is this document. A host reports `api: "1"` in `host.hello`. Anything new is added to API 1 only when it is optional and an older host can answer -32601. `fcite.call`, the `fcite.addon` permission and the `services` field are such an addition (form.ext 0.12.0): a package that does not ask for `fcite.addon` is unaffected, and one that does is refused by an older host's package check (section 6a), so it loads only on hosts from 0.12.0. `apps` is FormTray's own permission (FormTray 0.18.0) and is in this kit since form.ext 0.16.2; the bridge's `runNeeds` handler, by which a host says which permission a command of `app.run` needs, is optional and only FormTray gives it.

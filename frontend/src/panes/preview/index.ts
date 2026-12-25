@@ -27,7 +27,7 @@ const TABS: { id: Tab; label: string; icon: string }[] = [
   { id: 'document', label: 'Document', icon: 'file' },
   { id: 'permissions', label: 'Permissions', icon: 'shield' },
 ];
-const METHODS: Record<string, string> = { document: 'document.read, document.apply, app.commands, app.run', 'files-read': 'files.open', 'files-write': 'files.save', network: 'net.fetch', models: 'nothing extra in API 1', 'native-code': 'refused by API 1 hosts', 'fcite.addon': 'fcite.call, for the services it names' };
+const METHODS: Record<string, string> = { document: 'document.read, document.apply, app.commands, app.run', apps: 'app.run for the commands that open, quit or steer apps, app.commands', 'files-read': 'files.open', 'files-write': 'files.save', network: 'net.fetch', models: 'nothing extra in API 1', 'native-code': 'refused by API 1 hosts', 'fcite.addon': 'fcite.call, for the services it names' };
 
 function mount(el: HTMLElement, ctx: ShellContext): () => void {
   el.innerHTML = `

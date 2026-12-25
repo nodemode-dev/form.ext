@@ -2,6 +2,17 @@
 
 The living log of the form.ext engine. Read it before editing `backend/`. Core files belong to the engine module; module routers and services (`routers/<module>.py`, `services/<module>.py`) keep their own notes in their own HASHOUT logs.
 
+## v0.16.2: FormTray's own permission is part of the kit {#tray-apps}
+
+- refers-to: ../contract/CONTRACT.md; ../contract/schema/package.schema.json; ../contract/tools/formpkg.py, ../contract/host/python/formext_host.py :: `OWN_PERMISSIONS`; ../contract/host/host-bridge.ts :: `NEEDS`, `runNeeds`; app/services/validate.py :: `TRAY_ACTIONS`; ../frontend/src/sim/apps/formtray.ts; ../frontend/src/panes/studio/manifest.ts :: `buildPerms`; ../frontend/src/demo/engine/kit.ts, validate.ts; ../docs/apps/formtray.md
+- logged: v0.16.2 · 2026-12-25 EST
+- Since FormTray 0.18.0 `app.run` needs the permission `apps` for `app.open`, `app.quit`, `view.show`, `apps.rescan` and `updates.open`. The kit did not know the name, so an extension that asked for it could not be packaged, and one that did not worked in Preview and failed in the app. The owner decided on the permission in FormTray, so it goes into the kit rather than out of FormTray.
+- Only a `formtray` package may name it; any other is refused, by Check and by the host check, because no other app has it. The bridge's two changes are FormTray's own, copied: a method may need any of a list, and `runNeeds(command)` lets a host name the permission of one command.
+- In Check, `app.run` and `app.commands` in a FormTray extension count for whichever of the two permissions the manifest has; one of the five action names as a quoted text needs `apps`.
+- The page `docs/apps/formtray.md` is FormTray's current one. The words for `apps` and for `fcite.addon`, which they lacked, are in every list that says permissions in plain words.
+- The demo's `kit.ts` had not followed the kit since `fcite.addon`; it now has both permissions and `services`.
+- The registry's copy of the kit does not know `apps` (nor `fcite.addon`), so its checks still refuse such a submission until the kit is copied there.
+
 ## v0.16.2: a malformed manifest refuses one extension, not all of them {#odd-manifest}
 
 - refers-to: ../contract/host/python/formext_host.py :: `check`, `_safe_rel`; ../contract/tools/formpkg.py :: `problems`; app/services/portal.py :: `host_view`

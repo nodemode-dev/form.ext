@@ -147,7 +147,7 @@ The theme tokens the host sends always include `--bg`, `--panel`, `--text`, `--m
 
 ### Types
 
-`Permission` (`document`, `files-read`, `files-write`, `network`, `models`, `native-code`), `Hello` (`product`, `app`, `appVersion`, `api: "1"`, `extension { id, version, source }`, `permissions`, `theme { mode, tokens }`, `locale`), `Activation` and `PickedFile` (`name`, `type`, `size`, `data`).
+`Permission` (`document`, `apps` (FormTray only), `files-read`, `files-write`, `network`, `models`, `native-code`), `Hello` (`product`, `app`, `appVersion`, `api: "1"`, `extension { id, version, source }`, `permissions`, `theme { mode, tokens }`, `locale`), `Activation` and `PickedFile` (`name`, `type`, `size`, `data`).
 
 ## The manifest
 

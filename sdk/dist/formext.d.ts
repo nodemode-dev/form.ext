@@ -1,4 +1,4 @@
-export type Permission = 'document' | 'files-read' | 'files-write' | 'network' | 'models' | 'native-code';
+export type Permission = 'document' | 'apps' | 'files-read' | 'files-write' | 'network' | 'models' | 'native-code';
 export interface Hello {
     product: string;
     app: string;

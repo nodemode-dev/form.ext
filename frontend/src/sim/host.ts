@@ -65,6 +65,7 @@ export class SimHost {
       applyDocument: (ext, label, ops) => this.apply(ext, label, ops),
       commands: () => this.catalogue(),
       run: (ext, command, args) => this.run(ext, command, args),
+      runNeeds: sim.runNeeds,
       openFiles: offers.filesOpen ? (ext, accept, multiple) => ui.openFiles(ext, accept, multiple) : undefined,
       saveFile: offers.filesSave ? (ext, name, type, data) => ui.saveFile(ext, name, type, data) : undefined,
       fetch: offers.fetch ? (_ext, req) => ui.fetch(req) : undefined,

@@ -60,11 +60,13 @@ const MANAGED_CHECKOUT = 'form.ext keeps its own copy of nodemode-dev/form.ext-r
 const NO_ENGINE: Readiness = { ready: false, git: false, gh: false, signed_in: false, login: null, needs: [{ what: 'engine', say: 'Opening a pull request needs the form.ext engine on this computer.', how: '' }], repo: 'nodemode-dev/form.ext-registry' };
 const PLAIN: Record<string, string> = {
   document: 'read and change the open document',
+  apps: 'open, quit and control other Form apps',
   'files-read': 'open files you choose',
   'files-write': 'save files where you choose',
   network: 'reach the internet',
   models: 'use local models',
   'native-code': 'run native code',
+  'fcite.addon': 'use the Form apps it names on this computer',
 };
 
 function sizeText(bytes: number): string {
