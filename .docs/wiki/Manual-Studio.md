@@ -18,8 +18,8 @@ The Studio is the editor for one project. It opens when you make or open a proje
 - CodeMirror 6 with JavaScript, TypeScript, JSON, CSS, HTML and Markdown; search and replace (Mod+F), completion, folding and JSON linting.
 - Each open file is a tab with its own undo history and cursor; tabs come back after a reload.
 - Images open as a picture; other binary files show their size.
-- **Save File** (Mod+S) saves the open file; **Save All Files** (Mod+Alt+S) saves all; **Close File** closes it and asks **Save the changes, then close** or **Discard the changes** when it has changes. Leaving the window with unsaved work asks first.
-- When a file changes on disk (another editor, an agent): a file with no unsaved changes updates in place; one with changes shows a bar with **Load Disk Version** or **Keep Mine**.
+- **Save File** (Mod+S) saves the open file; **Save All Files** (Mod+Alt+S) saves all; **Close File** closes it and asks **Save the changes, then close** or **Discard the changes** when it has changes. Closing the window or quitting with unsaved work, in this project or another, asks **Save all files, then close** or **Discard the changes**; Cancel stays.
+- When a file changes on disk (another editor, an agent): a file with no unsaved changes updates in place; one with changes shows a bar with **Load Disk Version** or **Keep Mine**. **Save File** asks before it overwrites the version on disk; **Save All Files** leaves such a file unsaved and opens it.
 
 ## The inspector (right)
 

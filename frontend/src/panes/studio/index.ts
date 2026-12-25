@@ -1,5 +1,5 @@
 import './studio.css';
-import { icon, appIcon, esc, setText, storage, productName, chooseProject, errorMessage, apiUrl, ApiError, activePane } from '../../shell';
+import { icon, appIcon, esc, setText, storage, productName, chooseProject, errorMessage, apiUrl, ApiError, activePane, provideUnsaved, holdClose } from '../../shell';
 import { mountZones } from './zones';
 import type { PaneDef, ShellContext, ProjectRef } from '../../shell';
 import { Text, makeState, createView, minimalChange, goTo, languageName, editorPrefs } from './editor';
@@ -290,7 +290,9 @@ function mount(el: HTMLElement, ctx: ShellContext): () => void {
       tree.setDirty(dirty);
       for (const [p, t] of tabEls) t.classList.toggle('dirty', dirty.has(p));
     }
-    document.querySelector('.fx-tb-doc .dotf')?.classList.toggle('dirty', allDirty() > 0);
+    const any = allDirty() > 0;
+    document.querySelector('.fx-tb-doc .dotf')?.classList.toggle('dirty', any);
+    holdClose(any);
     renderStatus();
   }
 
@@ -517,14 +519,43 @@ function mount(el: HTMLElement, ctx: ShellContext): () => void {
     renderAll();
   }
 
-  async function save(path: string): Promise<boolean> {
-    if (!s) return false;
-    const sess = s;
-    const b = sess.buffers.get(path);
-    if (!b || b.binary) return false;
+  async function readDisk(sess: Session, b: Buffer): Promise<void> {
+    const f = await fetchFile(sess, b.path);
     const st = stateOf(b);
-    if (!st) return false;
-    const doc = st.doc;
+    if (!st) return;
+    if (!f) {
+      b.conflict = { kind: 'deleted' };
+      return;
+    }
+    const text = oneLineEnd(f.text ?? '');
+    if (f.text?.includes('\n')) b.eol = lineEnd(f.text);
+    if (text === b.base.toString() || text === st.doc.toString()) b.conflict = null;
+    else if (sess === s && st.doc.eq(b.base)) replaceFromDisk(b, text);
+    else b.conflict = { kind: 'changed', text };
+  }
+
+  let saving: Promise<unknown> = Promise.resolve();
+
+  function save(path: string, sess: Session | null = s, ask = true): Promise<boolean> {
+    const job = saving.then(() => saveNow(sess, path, ask));
+    saving = job.catch(() => undefined);
+    return job;
+  }
+
+  async function saveNow(sess: Session | null, path: string, ask: boolean): Promise<boolean> {
+    const b = sess?.buffers.get(path);
+    if (!sess || !b || b.binary || !b.state) return false;
+    try {
+      await readDisk(sess, b);
+    } catch (err) {
+      ctx.notify(`${baseName(path)} was not saved: ${errorMessage(err)}`, 'error');
+      return false;
+    }
+    if (b.conflict && (!ask || b.conflict.kind === 'changed')) {
+      if (s === sess) renderAll();
+      if (!ask || !(await ctx.dialog.confirm(`Overwrite ${baseName(path)}?`, `${path} changed outside the editor while you had changes here. Saving puts your text in place of the version on disk.`, 'Overwrite'))) return false;
+    }
+    const doc = (stateOf(b) ?? b.state).doc;
     try {
       b.savedAt = Date.now();
       await ctx.api.put(`/api/projects/${encodeURIComponent(sess.pid)}/files/${enc(path)}`, { text: doc.sliceString(0, doc.length, b.eol) });
@@ -536,19 +567,36 @@ function mount(el: HTMLElement, ctx: ShellContext): () => void {
       ctx.notify(`${baseName(path)} was not saved: ${errorMessage(err)}`, 'error');
       return false;
     }
-    if (s === sess) {
-      renderConflict();
-      renderDirty();
-    }
+    if (s === sess) renderConflict();
+    renderDirty();
     return true;
   }
 
-  async function saveAll(): Promise<void> {
-    if (!s) return;
-    const list = dirtyIn(s);
+  async function saveAll(sess: Session | null = s): Promise<boolean> {
+    if (!sess) return true;
+    const list = dirtyIn(sess);
+    const held: string[] = [];
     let ok = 0;
-    for (const b of list) if (await save(b.path)) ok++;
-    if (list.length > 1) ctx.notify(`Saved ${plural(ok, 'file')}.`, ok === list.length ? 'success' : 'warning');
+    for (const b of list) {
+      if (await save(b.path, sess, false)) ok++;
+      else if (b.conflict) held.push(b.path);
+    }
+    if (list.length > 1 && (ok || !held.length)) ctx.notify(`Saved ${plural(ok, 'file')}.`, ok === list.length ? 'success' : 'warning');
+    if (held.length) await showHeld(sess, held);
+    return ok === list.length;
+  }
+
+  async function showHeld(sess: Session, held: string[]): Promise<void> {
+    ctx.notify(`${held.length === 1 ? `${baseName(held[0])} changed on disk and was` : `${held.length} files changed on disk and were`} not saved. Choose which version to keep, then save again.`, 'warning');
+    try {
+      if (s !== sess) await ctx.project.open(sess.pid);
+      await ready;
+      if (s !== sess) return;
+      ctx.openPane('studio');
+      await show(held[0]);
+    } catch (err) {
+      ctx.notify(errorMessage(err), 'error');
+    }
   }
 
   function mutateManifest(fn: (m: Manifest) => Manifest): void {
@@ -648,7 +696,7 @@ function mount(el: HTMLElement, ctx: ShellContext): () => void {
         b.base = st.doc;
         b.conflict = null;
       } else if (text === b.base.toString()) {
-        continue;
+        b.conflict = null;
       } else if (!isDirty(b)) {
         replaceFromDisk(b, text);
       } else {
@@ -884,6 +932,7 @@ function mount(el: HTMLElement, ctx: ShellContext): () => void {
     }
     if (s && s.pid === p.id) return;
     let sess = sessions.get(p.id);
+    const back = !!sess;
     if (!sess) {
       const saved = storage.json<{ tabs?: string[]; active?: string }>(`formext.edit.tabs.${p.id}`, {});
       sess = { pid: p.id, buffers: new Map(), loading: new Map(), tabs: Array.isArray(saved.tabs) ? saved.tabs.filter((x) => typeof x === 'string') : [], active: typeof saved.active === 'string' ? saved.active : '', files: [], prefix: 'package' };
@@ -894,7 +943,7 @@ function mount(el: HTMLElement, ctx: ShellContext): () => void {
     tree.setProject(p.id);
     form.setState('loading');
     renderAll();
-    await refreshFiles();
+    await (back ? reconcile([...sess.buffers.keys()]) : refreshFiles());
     if (seq !== loadSeq || s !== sess) return;
     const known = new Set(sess.files.map((f) => f.path));
     sess.tabs = sess.tabs.filter((t) => known.has(t) || sess!.buffers.has(t));
@@ -913,6 +962,13 @@ function mount(el: HTMLElement, ctx: ShellContext): () => void {
     ev.returnValue = '';
   }
   window.addEventListener('beforeunload', guard);
+  provideUnsaved({
+    list: (pid) => [...sessions.values()].filter((x) => !pid || x.pid === pid).flatMap((x) => dirtyIn(x).map((b) => (x === s ? b.path : `${b.path} (${x.pid})`))),
+    save: async (pid) => {
+      for (const x of [...sessions.values()]) if ((!pid || x.pid === pid) && !(await saveAll(x))) return false;
+      return true;
+    },
+  });
 
   sourceBtn.addEventListener('click', () => void pullSource());
   q('.edit-open').addEventListener('click', () => void chooseProject());
@@ -972,6 +1028,7 @@ function mount(el: HTMLElement, ctx: ShellContext): () => void {
     }),
     ctx.events.on('project.deleted', (d: { id?: string }) => {
       if (d?.id) sessions.delete(d.id);
+      renderDirty();
     }),
   ];
 
@@ -981,6 +1038,7 @@ function mount(el: HTMLElement, ctx: ShellContext): () => void {
     for (const off of offs) off();
     zones.dispose();
     window.removeEventListener('beforeunload', guard);
+    provideUnsaved(null);
     clearTimeout(formTimer);
     clearTimeout(changeTimer);
     view.destroy();

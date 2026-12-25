@@ -1,6 +1,7 @@
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
 
 mod browser_menu;
+mod close_guard;
 #[cfg(target_os = "linux")]
 mod desktop_entry;
 mod engine_start;
@@ -151,6 +152,9 @@ fn open_main(handle: &tauri::AppHandle, url: &str, key: Option<&str>) -> bool {
     let built = built
         .on_page_load(|window, payload| {
             ui_scale::apply(window.as_ref());
+            if matches!(payload.event(), tauri::webview::PageLoadEvent::Started) {
+                close_guard::reset(window.as_ref());
+            }
             if matches!(payload.event(), tauri::webview::PageLoadEvent::Finished) {
                 traffic_lights::place(&window.as_ref().window());
             }
@@ -303,14 +307,21 @@ fn main() {
         .plugin(tauri_plugin_dialog::init())
         .manage(Backend(Mutex::new(None)))
         .manage(Engine(Mutex::new(String::new())))
+        .manage(close_guard::CloseGuard::default())
+        .on_menu_event(|app, event| {
+            if event.id().as_ref() == close_guard::QUIT {
+                close_guard::quit(app);
+            }
+        })
         .on_window_event(|window, event| {
+            close_guard::on_event(window, event);
             if window.label() == "main"
                 && matches!(event, WindowEvent::Resized(_) | WindowEvent::Focused(_) | WindowEvent::ThemeChanged(_) | WindowEvent::ScaleFactorChanged { .. })
             {
                 traffic_lights::place(window);
             }
         })
-        .invoke_handler(tauri::generate_handler![reveal::app_ready, engine_url, traffic_lights::set_window_title, desktop_entry_status, desktop_entry_set, ui_scale::ui_scale_get, ui_scale::ui_scale_set, titlebar::titlebar_get, titlebar::titlebar_set, window_store::window_store_set])
+        .invoke_handler(tauri::generate_handler![reveal::app_ready, engine_url, traffic_lights::set_window_title, desktop_entry_status, desktop_entry_set, ui_scale::ui_scale_get, ui_scale::ui_scale_set, titlebar::titlebar_get, titlebar::titlebar_set, window_store::window_store_set, close_guard::close_guard])
         .setup(|app| {
             let handle = app.handle().clone();
             #[cfg(target_os = "linux")]

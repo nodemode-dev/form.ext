@@ -14,3 +14,5 @@ export { VERSION } from './version';
 export { emit } from './events';
 export { output } from './output';
 export { list as commandList, get as commandGet, run as commandRun } from './commands';
+export { provideUnsaved, settleUnsaved } from './unsaved';
+export { holdClose } from './close-guard';

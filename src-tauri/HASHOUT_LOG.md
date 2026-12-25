@@ -27,6 +27,17 @@ src-tauri/
 
 ---
 
+## v0.16.2 · the window's close is held while files are unsaved {#close-guard}
+- refers-to: src/close_guard.rs (new) · src/main.rs :: main, open_main · build.rs · capabilities/default.json · ../frontend/src/shell/close-guard.ts · ../frontend/src/shell/native-menu.ts
+- kind: decision
+- logged: v0.16.2 · 2026-12-25 EST
+
+The close button, Alt+F4, the window manager and Quit closed the window without the page's `beforeunload`. The guard is the family's (FormWav, FormCut, Form.md) with two differences. The page arms it ("ready", "off") only while something is unsaved, so in every other moment nothing changes. "ask", the page's word that it heard the request, also clears `asked`: a person may think longer than `ANSWER_LIMIT` before answering, and a second press of the close button then must not close over the open question. A page that does not answer at all still lets the second press through after 8 seconds. "close" sets `allowed` and closes; a page load clears everything (`reset`).
+
+tao 0.35.3 has no `applicationShouldTerminate`, so the system's Quit item ends the app with no event that can be held (read in its source). The page's menu therefore has a plain item with the id `app-quit`, and `on_menu_event` sends it through `quit`: a close request while the guard is armed, `exit(0)` otherwise. Quit from the Dock and a log-out still end the app without asking.
+
+Checked: `cargo check` on Linux, and the page's half in Chrome with a stand-in for the bridge. Not run in an installed app on any system.
+
 ## v0.16.1 · right-click inside an extension's panel {#browser-menu}
 - refers-to: src/browser_menu.rs (new, the family's shared file) · src/main.rs :: open_main · ../contract/host/host-bridge.ts :: mount · ../frontend/HASHOUT_LOG.md#browser-menu
 - kind: decision

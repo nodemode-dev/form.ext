@@ -1,6 +1,7 @@
 import { register, run } from '../shell/commands';
 import { confirm } from '../shell/dialog';
 import { notify } from '../shell/toast';
+import { saveUnsaved } from '../shell/unsaved';
 import { DEMOS, demoMode, enterDemo, leaveDemo, pageDemo } from './mode';
 
 function unsaved(): boolean {
@@ -12,8 +13,7 @@ function unsaved(): boolean {
 async function settled(): Promise<boolean> {
   if (!unsaved()) return true;
   if (!(await confirm('Save your files first?', 'Some open files have unsaved changes. Save All writes them to their project, then the window changes.', 'Save All'))) return false;
-  await run('edit.save-all');
-  if (!unsaved()) return true;
+  if (await saveUnsaved()) return true;
   notify('Some files could not be saved, so the window stays as it is.', 'warning');
   return false;
 }
