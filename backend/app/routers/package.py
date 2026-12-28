@@ -8,10 +8,7 @@ router = APIRouter(tags=["package"])
 
 
 def _refused(e: Refused) -> JSONResponse:
-    body: dict = {"detail": e.message}
-    if e.check is not None:
-        body["check"] = e.check
-    return JSONResponse(body, status_code=e.status)
+    return JSONResponse(e.body(), status_code=e.status)
 
 
 @router.post("/api/projects/{pid}/package")

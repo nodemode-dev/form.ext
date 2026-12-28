@@ -11,11 +11,13 @@ import shutil
 import subprocess
 import threading
 import time
+import unicodedata
 from pathlib import Path
 from typing import Iterator
 
 from app.services import paths, portal, publish, registry, sources
 from app.services.bus import bus
+from app.services.outside_env import outside_env
 from app.services.workspace import WorkspaceError, workspace
 
 STUBS = {
@@ -113,13 +115,13 @@ def _unlock_file(handle) -> None:
 
 
 def _env() -> dict:
-    return dict(os.environ, GIT_TERMINAL_PROMPT="0", GH_PROMPT_DISABLED="1", GH_NO_UPDATE_NOTIFIER="1", GCM_INTERACTIVE="never", GIT_LFS_SKIP_SMUDGE="1", GIT_CEILING_DIRECTORIES=str(work_dir().parent))
+    return outside_env(GIT_TERMINAL_PROMPT="0", GH_PROMPT_DISABLED="1", GH_NO_UPDATE_NOTIFIER="1", GCM_INTERACTIVE="never", GIT_LFS_SKIP_SMUDGE="1", GIT_CEILING_DIRECTORIES=str(work_dir().parent))
 
 
 def _run(args: list[str], cwd: Path | None = None, timeout: int = TIMEOUT) -> subprocess.CompletedProcess:
     flags = 0x08000000 if os.name == "nt" else 0
     try:
-        return subprocess.run(args, cwd=str(cwd) if cwd else None, capture_output=True, text=True, timeout=timeout, env=_env(), stdin=subprocess.DEVNULL, creationflags=flags)
+        return subprocess.run(args, cwd=str(cwd) if cwd else None, capture_output=True, text=True, encoding="utf-8", errors="replace", timeout=timeout, env=_env(), stdin=subprocess.DEVNULL, creationflags=flags)
     except subprocess.TimeoutExpired as exc:
         raise WorkspaceError(f"{Path(args[0]).name} {args[1] if len(args) > 1 else ''} did not finish in {timeout} s; check the internet connection") from exc
     except OSError as exc:
@@ -217,6 +219,15 @@ def _texts(manifest: dict, update: bool) -> tuple[str, str, str, str]:
     return branch, title, message, "\n".join(lines) + "\n"
 
 
+def _not_staged(clone: Path, folder: Path, eid: str) -> list[str]:
+    listed = _run([sources.git(), "ls-files", "-z", "--", f"extensions/{eid}"], cwd=clone, timeout=60)
+    if listed.returncode != 0:
+        raise WorkspaceError(f"git could not list the staged files ({_said(listed)})")
+    staged = {unicodedata.normalize("NFC", name) for name in listed.stdout.split("\0")}
+    files = sorted(p.relative_to(folder).as_posix() for p in folder.rglob("*") if p.is_file() and p.name not in (".DS_Store", "Thumbs.db"))
+    return [rel for rel in files if unicodedata.normalize("NFC", f"extensions/{eid}/{rel}") not in staged]
+
+
 def _push(program: str, user: dict, folder: Path, eid: str, branch: str, message: str, fork_url: str, steps: list[str]) -> str | None:
     clone = work_dir()
     upstream = sources.url("registry") + ".git"
@@ -239,7 +250,10 @@ def _push(program: str, user: dict, folder: Path, eid: str, branch: str, message
         shutil.copytree(folder, target, ignore=shutil.ignore_patterns("node_modules", "dist", ".DS_Store", "Thumbs.db"))
     except OSError as exc:
         raise WorkspaceError(f"the extension folder could not be copied into the working clone ({exc.strerror or exc})") from exc
-    _git(["add", "-A", "--", f"extensions/{eid}"], clone, program, "stage the extension folder")
+    _git(["-c", f"core.excludesFile={os.devnull}", "add", "-A", "--", f"extensions/{eid}"], clone, program, "stage the extension folder")
+    missing = _not_staged(clone, folder, eid)
+    if missing:
+        raise WorkspaceError(f"the registry's own rules leave out {', '.join(missing[:8])}{f' and {len(missing) - 8} more' if len(missing) > 8 else ''}, so the extension would arrive incomplete and nothing was pushed; rename or remove {'it' if len(missing) == 1 else 'them'}, then submit again")
     same = _run([sources.git(), "diff", "--cached", "--quiet"], cwd=clone, timeout=60)
     if same.returncode == 0:
         return None
@@ -259,17 +273,20 @@ def _push(program: str, user: dict, folder: Path, eid: str, branch: str, message
     return commit
 
 
-def open_pull_request(pid: str, checkout: str | None = None) -> dict:
+def open_pull_request(pid: str, checkout: str | None = None, include: list[str] | None = None, seen: list[str] | None = None) -> dict:
     ready = readiness(fresh=True)
     if not ready["ready"]:
         raise Needs("the pull request needs a little setup first: " + " ".join(n["say"] for n in ready["needs"]), ready["needs"])
-    record = publish.submit(pid, checkout)
+    record = publish.submit(pid, checkout, include)
     folder = Path(record["folder"])
     if not record["checks"]["ok"]:
         raise Needs("the checks found problems, so no pull request was opened; fix them and submit again", [{"what": "checks", "say": p["message"], "how": p.get("where", "")} for p in record["checks"]["problems"]])
     left = unfinished(folder)
     if left:
         raise Needs("the checks passed, but some text is still left for you to write before the owners can review it", [{"what": "text", "say": s, "how": ""} for s in left])
+    new = [name for name in record["files"] if name not in seen] if seen is not None else []
+    if new:
+        raise Needs("the project has files that were not in the list you agreed to; look at the list again, then open the pull request", [{"what": "files", "say": name, "how": ""} for name in new])
     manifest = workspace.manifest(pid)
     eid = manifest["id"]
     if not ID_RE.fullmatch(str(eid)) or not VERSION_RE.fullmatch(str(manifest.get("version"))):
@@ -309,6 +326,8 @@ def open_pull_request(pid: str, checkout: str | None = None) -> dict:
         "fork": f"{login}/{registry.REPO.split('/', 1)[1]}",
         "commit": commit,
         "title": title,
+        "files": record["files"],
+        "left_out": record["left_out"],
         "steps": steps,
         "next": "The registry's check runs on the pull request, then @nodemode-ai or @gbarnai reviews it; a first pull request from a new fork can wait for an owner to start the check. Nothing is published until they merge.",
     }

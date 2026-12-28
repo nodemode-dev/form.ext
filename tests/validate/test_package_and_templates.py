@@ -278,7 +278,7 @@ def test_the_index_entry_carries_the_sha_size_and_default_https_address(client, 
     r = client.get(f"/api/projects/{made['id']}/builds/{record['sha256']}/entry").json()
     text = json.dumps(r["entry"])
     assert record["sha256"] in text
-    assert f"https://formai.studio/extensions/packages/{made['id']}-{record['version']}.formpkg" in text
+    assert f"https://formai.tools/extensions/packages/{made['id']}-{record['version']}.formpkg" in text
     assert r["url_default"] is True
     assert "signature" not in r["entry"]
 

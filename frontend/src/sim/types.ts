@@ -1,3 +1,5 @@
+import type { Permission } from '../../../contract/host/host-bridge';
+
 export type Json = any;
 
 export interface SimCtx {
@@ -44,6 +46,7 @@ export interface AppSim<S = Json> {
   readAliases?: Record<string, string>;
   readFallback?: (s: S, what: string, p: Json) => unknown;
   cmds: Record<string, SimCmd<S>>;
+  runNeeds?: (command: string) => Permission;
   applyKinds?: string[];
   runExclude?: string[];
   opRefs?: boolean;

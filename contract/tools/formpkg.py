@@ -10,7 +10,8 @@ from pathlib import Path
 
 PRODUCTS = ["formvis", "formcut", "formwav", "formpdf", "formdeck", "formlit", "formmd", "formencoder", "formvfx", "formmcp", "formtray", "formskills", "formportal", "formtxt", "formcel", "formcite"]
 KINDS = ["effect-stack", "wgsl-kernel", "audio-chain", "caption-look", "lut", "timeline-template", "script-plugin", "action-set", "preset", "theme", "native-plugin"]
-PERMISSIONS = ["document", "files-read", "files-write", "network", "models", "native-code", "fcite.addon"]
+PERMISSIONS = ["document", "apps", "files-read", "files-write", "network", "models", "native-code", "fcite.addon"]
+OWN_PERMISSIONS = {"apps": "formtray"}
 SERVICES = ["formcite"]
 TYPES = {".html", ".js", ".mjs", ".css", ".json", ".svg", ".png", ".webp", ".jpg", ".jpeg", ".gif", ".wasm", ".txt", ".md", ".wav", ".ogg", ".mp3", ".webm", ".mp4", ".cube", ".woff2"}
 ID_RE = re.compile(r"^[a-z0-9][a-z0-9-]{1,63}\Z")
@@ -66,6 +67,8 @@ def problems(folder: Path) -> tuple[list[str], dict]:
     perms = m.get("permissions")
     if not isinstance(perms, list) or any(p not in PERMISSIONS for p in perms) or len(set(perms or [])) != len(perms or []):
         out.append(f"manifest.json: permissions must be unique values from {', '.join(PERMISSIONS)}")
+    else:
+        out += [f"manifest.json: permissions names {p}, which only {OWN_PERMISSIONS[p]} extensions can ask for" for p in perms if OWN_PERMISSIONS.get(p, m.get("product")) != m.get("product")]
     services = m.get("services")
     if services is not None:
         if not isinstance(services, list) or any(s not in SERVICES for s in services) or len(set(services)) != len(services):
@@ -84,7 +87,7 @@ def problems(folder: Path) -> tuple[list[str], dict]:
                 out.append(f"manifest.json: contributes.{group} id {item.get('id')!r} must match ^[a-z0-9][a-z0-9-]{{0,31}}$")
             if not item.get("title"):
                 out.append(f"manifest.json: contributes.{group} {item.get('id')!r} needs a title")
-    panel_ids = {p.get("id") for p in contributes.get("panels") or []}
+    panel_ids = [p.get("id") for p in contributes.get("panels") or []]
     for c in contributes.get("commands") or []:
         if c.get("panel") and c["panel"] not in panel_ids:
             out.append(f"manifest.json: command {c.get('id')!r} names panel {c['panel']!r}, which is not contributed")

@@ -1,9 +1,17 @@
 import { defineConfig } from 'vite';
+import type { ProxyOptions } from 'vite';
 
 const FRONTEND_PORT = 5640;
 const BACKEND_PORT = Number(process.env.FORMEXT_BACKEND_PORT) || 8640;
-const proxy = {
-  '/api': { target: `http://127.0.0.1:${BACKEND_PORT}`, changeOrigin: true, ws: true },
+const proxy: Record<string, ProxyOptions> = {
+  '/api': {
+    target: `http://127.0.0.1:${BACKEND_PORT}`,
+    changeOrigin: true,
+    ws: true,
+    configure: (server) => {
+      server.on('proxyReq', (out, page) => out.setHeader('x-forwarded-host', page.headers.host ?? ''));
+    },
+  },
 };
 
 export default defineConfig({

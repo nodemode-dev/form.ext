@@ -55,7 +55,7 @@ Tauri links these crates unedited (no `[patch]`, no vendored copy): cssparser, s
 
 | Component | Use | License |
 | --- | --- | --- |
-| Vite 8.3.5 | builds the interface and the demo | MIT |
+| Vite 8.3.8 | builds the interface and the demo | MIT |
 | TypeScript 7.0.2 | type checks the interface, builds `sdk/dist` | Apache-2.0 |
 | `@tauri-apps/cli` 2.11.4 | builds the desktop app | Apache-2.0 OR MIT |
 | vitest 5.0.5 | runs the interface tests (`./formext test unit`); test only, not shipped | MIT |

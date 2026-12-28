@@ -29,7 +29,7 @@ const board = 'board';
 const sim: AppSim<State> = {
   product: 'formtray',
   app: 'formtray',
-  appVersion: '0.15.0',
+  appVersion: '0.18.0',
   docLabel: 'Board',
   title: (s) => `formtray - ${s.view}`,
   initial: () => ({
@@ -66,6 +66,7 @@ const sim: AppSim<State> = {
   apply: 'atomic',
   undo: false,
   applyKinds: [board],
+  runNeeds: (id) => (sim.cmds[id]?.kind === 'action' ? 'apps' : 'document'),
   cmds: {
     'board.add': { title: 'Add to Board', kind: board, args: { app: 'app id', size: 's|m|l' }, fn: (s, a) => { const ap = appOf(s, a.app); if (s.board.some((t) => t.tile === ap.id)) refuse(`${ap.name} is already on the board`); s.board.push({ tile: ap.id, kind: 'app', app: ap.id, size: size(a.size) }); return { tile: ap.id }; } },
     'board.remove': { title: 'Remove from Board', kind: board, args: { tile: 'tile id' }, fn: (s, a) => { tileOf(s, a.tile); s.board = s.board.filter((t) => t.tile !== a.tile); return {}; } },

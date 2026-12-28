@@ -8,7 +8,7 @@ export const PRODUCTS: Product[] = [
   { id: 'formwav', name: 'FormWav', repo: 'formwav', glyph: 'wave', host: true, blurb: 'Audio editor' },
   { id: 'formpdf', name: 'FormPDF', repo: 'formpdf', glyph: 'pdf', host: true, blurb: 'PDF editor' },
   { id: 'formdeck', name: 'FormDeck', repo: 'formdeck', glyph: 'slides', host: true, blurb: 'Slide decks' },
-  { id: 'formlit', name: 'FormLit', repo: 'formlit', glyph: 'pen', host: true, blurb: 'Writing studio' },
+  { id: 'formlit', name: 'FormLit', repo: 'formlit', glyph: 'pen', host: true, blurb: 'Photo library and editor' },
   { id: 'formmd', name: 'Form.md', repo: 'form.md', glyph: 'markdown', host: true, blurb: 'Markdown editor' },
   { id: 'formencoder', name: 'FormEncoder', repo: 'formencoder', glyph: 'transcode', host: true, blurb: 'Media encoder' },
   { id: 'formvfx', name: 'FormVFX', repo: 'formvfx', glyph: 'sparkles', host: true, blurb: 'Visual effects' },
@@ -24,8 +24,14 @@ export function product(id: string): Product | undefined {
   return PRODUCTS.find((p) => p.id === id);
 }
 
+const NO_HOST_YET: Record<string, string> = { formtxt: 'FormTxt', formcel: 'FormCel', formcite: 'FormCite' };
+
+export function noHostYet(id: string): string {
+  return NO_HOST_YET[id] ?? '';
+}
+
 export function productName(id: string): string {
-  return product(id)?.name ?? id;
+  return product(id)?.name ?? (noHostYet(id) || id);
 }
 
 const ART = import.meta.glob<string>('../assets/icons/*.webp', { eager: true, query: '?url', import: 'default' });

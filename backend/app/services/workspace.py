@@ -1,3 +1,5 @@
+import contextlib
+import importlib
 import json
 import os
 import re
@@ -9,7 +11,6 @@ from pathlib import Path, PurePosixPath
 from app.services import paths, settings
 from app.services.bus import bus
 
-PRODUCTS = ["formvis", "formcut", "formwav", "formpdf", "formdeck", "formlit", "formmd", "formencoder", "formvfx", "formmcp", "formtray", "formskills", "formportal"]
 PACKAGE = "package"
 MANIFEST = "manifest.json"
 ID_RE = re.compile(r"^[a-z0-9][a-z0-9-]{1,63}\Z")
@@ -83,10 +84,28 @@ def _read_json(path: Path):
         return None
 
 
+def contract_products() -> list[str]:
+    paths.use_contract()
+    return importlib.import_module("formpkg").PRODUCTS
+
+
+def _has_builds(pid: str) -> bool:
+    folder = paths.builds_dir() / pid
+    return folder.is_dir() and any(folder.iterdir())
+
+
+def _stamp(full: str) -> tuple[int, int] | None:
+    try:
+        st = os.stat(full)
+    except OSError:
+        return None
+    return st.st_mtime_ns, st.st_size
+
+
 class Workspace:
     def __init__(self) -> None:
         self._lock = threading.RLock()
-        self._own_writes: dict[str, float] = {}
+        self._own_writes: dict[str, tuple[float, tuple[int, int] | None]] = {}
 
     def _index(self) -> dict:
         data = _read_json(paths.index_file())
@@ -95,6 +114,7 @@ class Workspace:
         data.setdefault("linked", {})
         data.setdefault("recent", [])
         data.setdefault("meta", {})
+        data.setdefault("unlinked", {})
         return data
 
     def _save_index(self, data: dict) -> None:
@@ -117,10 +137,20 @@ class Workspace:
         taken = set(self._ids()) | set(self._linked())
         candidate = slug(base)
         n = 2
-        while candidate in taken or (paths.projects_dir() / candidate).exists():
+        while candidate in taken or (paths.projects_dir() / candidate).exists() or _has_builds(candidate):
             candidate = f"{slug(base)[:44]}-{n}"
             n += 1
         return candidate
+
+    def _former_id(self, source: Path) -> str | None:
+        taken = set(self._ids()) | set(self._linked())
+        for pid, was in self._index()["unlinked"].items():
+            if was.get("dir") == str(source) and pid not in taken and not (paths.projects_dir() / pid).exists():
+                return pid
+        return None
+
+    def created(self, pid: str) -> float:
+        return float(self._index()["meta"].get(pid, {}).get("created") or 0)
 
     def exists(self, pid: str) -> bool:
         try:
@@ -232,7 +262,9 @@ class Workspace:
     def _record(self, pid: str, name: str, product: str, linked: str | None = None) -> None:
         with self._lock:
             index = self._index()
-            index["meta"][pid] = {"name": name, "product": product, "created": time.time(), "opened": time.time()}
+            was = index["unlinked"].pop(pid, {})
+            created = was.get("created") if linked and was.get("dir") == linked else None
+            index["meta"][pid] = {"name": name, "product": product, "created": created or time.time(), "opened": time.time()}
             if linked:
                 index["linked"][pid] = linked
             index["recent"] = [pid] + [r for r in index["recent"] if r != pid][:49]
@@ -259,7 +291,7 @@ class Workspace:
         name = (name or "").strip()
         if not name:
             raise WorkspaceError("a project needs a name")
-        if product not in PRODUCTS:
+        if product not in contract_products():
             raise WorkspaceError(f"unknown product: {product}")
         files = dict(files or {})
         if files and not any(clean_rel(k).startswith(PACKAGE + "/") for k in files):
@@ -308,7 +340,7 @@ class Workspace:
                 if link and Path(folder).resolve() == source:
                     self.touch(pid)
                     return self.get(pid)
-            pid = self._unique_id(manifest.get("id") or title)
+            pid = (self._former_id(source) if link else None) or self._unique_id(manifest.get("id") or title)
             if link:
                 self._record(pid, title, product, linked=str(source))
                 watcher.refresh()
@@ -316,7 +348,7 @@ class Workspace:
                 root = paths.projects_dir() / pid
                 target = root if layout == "project" else root / PACKAGE
                 count = 0
-                for item in source.rglob("*"):
+                for _item in self._walk(source):
                     count += 1
                     if count > MAX_IMPORT_FILES:
                         raise WorkspaceError("the folder holds too many files to import")
@@ -335,6 +367,7 @@ class Workspace:
             index = self._index()
             if pid in index["linked"]:
                 index["linked"].pop(pid, None)
+                index["unlinked"][pid] = {"dir": str(root), "created": index["meta"].get(pid, {}).get("created")}
                 result = {"id": pid, "removed": "link", "dir": str(root)}
                 watcher.refresh()
             else:
@@ -344,6 +377,12 @@ class Workspace:
             index["meta"].pop(pid, None)
             index["recent"] = [r for r in index["recent"] if r != pid]
             self._save_index(index)
+            if result["removed"] == "trash" and _has_builds(pid):
+                try:
+                    shutil.move(str(paths.builds_dir() / pid), f"{dest}-builds")
+                    result["builds"] = f"{dest}-builds"
+                except OSError as exc:
+                    result["builds_kept"] = f"{paths.builds_dir() / pid} ({exc.strerror or exc})"
         bus.emit("project.deleted", {"id": pid})
         return result
 
@@ -382,7 +421,8 @@ class Workspace:
         now = time.time()
         root = str(self.dir(pid))
         for rel in rels:
-            self._own_writes[os.path.join(root, *rel.split("/"))] = now
+            full = os.path.join(root, *rel.split("/"))
+            self._own_writes[full] = (now, _stamp(full))
         prefix = self.package_prefix(pid)
         manifest_rel = f"{prefix}/{MANIFEST}" if prefix else MANIFEST
         data = {"id": pid, "paths": rels, "kind": kind, "source": "engine"}
@@ -391,13 +431,14 @@ class Workspace:
         bus.emit("project.changed", data)
 
     def owns_change(self, full: str, window: float = 2.0) -> bool:
-        at = self._own_writes.get(full)
-        if at is None:
+        own = self._own_writes.get(full)
+        if own is None:
             return False
+        at, stamp = own
         if time.time() - at > window:
             self._own_writes.pop(full, None)
             return False
-        return True
+        return _stamp(full) == stamp
 
     def write(self, pid: str, rel: str, data: bytes) -> dict:
         clean = clean_rel(rel)
@@ -410,6 +451,9 @@ class Workspace:
         self.path(pid, clean)
         tmp = target.with_name(f".{target.name}.formext-tmp")
         tmp.write_bytes(data)
+        if os.name != "nt" and target.exists():
+            with contextlib.suppress(OSError):
+                shutil.copymode(target, tmp)
         os.replace(tmp, target)
         self._changed(pid, [clean], "write")
         st = target.stat()

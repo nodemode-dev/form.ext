@@ -1,8 +1,8 @@
 from fastapi import APIRouter, Body, HTTPException, Request
-from fastapi.responses import FileResponse
+from fastapi.responses import FileResponse, JSONResponse
 
 from app.services import portal, window_key
-from app.services.package import packages
+from app.services.package import Refused, packages
 
 router = APIRouter(prefix="/api/runapp", tags=["runapp"])
 
@@ -33,8 +33,11 @@ def stop_project(pid: str):
 
 
 @router.post("/projects/{pid}/install")
-def install_project(pid: str):
-    build = packages.build(pid)
+def install_project(pid: str, body: dict | None = Body(None)):
+    try:
+        build = packages.build(pid, (body or {}).get("anyway") is True)
+    except Refused as exc:
+        return JSONResponse(exc.body(), status_code=exc.status)
     return {**portal.send(build["path"]), "sha256": build["sha256"], "bytes": build["bytes"]}
 
 

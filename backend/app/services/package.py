@@ -26,15 +26,19 @@ formpkg = importlib.import_module("formpkg")
 SHA_RE = re.compile(r"^[0-9a-f]{64}\Z")
 RECORD = "build.json"
 CONTRACT_RULES = {"json", "package", "schema", "host", "missing-entry"}
-DEFAULT_URL ="https://formai.studio/extensions/packages/{id}-{version}.formpkg"
+DEFAULT_URL ="https://formai.tools/extensions/packages/{id}-{version}.formpkg"
 
 
 class Refused(WorkspaceError):
     status = 422
 
-    def __init__(self, message: str, check: dict | None = None) -> None:
+    def __init__(self, message: str, check: dict | None = None, can_go_on: bool = False) -> None:
         super().__init__(message)
         self.check = check
+        self.can_go_on = can_go_on
+
+    def body(self) -> dict:
+        return {"detail": self.message, **({"check": self.check, "can_go_on": self.can_go_on} if self.check is not None else {})}
 
 
 def _sha(data: bytes) -> str:
@@ -123,7 +127,7 @@ class Packages:
             raise Refused(f"{n} contract error{'s' if n != 1 else ''}: every host would refuse this package. Fix {'them' if n != 1 else 'it'} first (Check lists where).", result)
         if errors and not anyway:
             n = len(errors)
-            raise Refused(f"Check found {n} code error{'s' if n != 1 else ''} (parts of the extension may not run). Fix {'them' if n != 1 else 'it'}, or package anyway.", result)
+            raise Refused(f"Check found {n} code error{'s' if n != 1 else ''} (parts of the extension may not run). Fix {'them' if n != 1 else 'it'}, or package anyway.", result, can_go_on=True)
         root = self._root(pid)
         with self._lock:
             staging = Path(tempfile.mkdtemp(prefix=".build-", dir=root))

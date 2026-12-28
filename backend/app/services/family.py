@@ -9,6 +9,7 @@ import subprocess
 from pathlib import Path
 
 from app.services import agents, paths, settings, sources
+from app.services.outside_env import outside_env
 from app.services.workspace import NotFound, WorkspaceError, workspace
 
 FORMSKILLS_IDS = {"formdeck": "formslide", "formportal": "formai"}
@@ -65,7 +66,7 @@ def _run_cli(args: list[str], dev: bool = False) -> dict:
     cli = formskills_cli()
     if not cli:
         raise NotFound("formskills-cli is not on this computer; FormSkills (https://github.com/nodemode-dev/formskills) ships it")
-    env = dict(os.environ)
+    env = outside_env()
     if dev:
         env["FORMSKILLS_DEV"] = "1"
         env["FORMSKILLS_DEV_ROOTS"] = str(sources.root())

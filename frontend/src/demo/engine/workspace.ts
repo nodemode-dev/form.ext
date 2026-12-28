@@ -269,6 +269,7 @@ class Workspace {
       const dest = `${DATA}/trash/${pid}-${Math.floor(now())}`;
       fs.move(root, dest);
       result = { id: pid, removed: 'trash', dir: dest };
+      if (fs.isDir(`${dataDir('builds')}/${pid}`)) fs.move(`${dataDir('builds')}/${pid}`, `${dest}-builds`);
     }
     delete idx.meta[pid];
     idx.recent = idx.recent.filter((r) => r !== pid);

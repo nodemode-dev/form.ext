@@ -4,6 +4,26 @@ Living log for `frontend/src/panes/studio/` (formerly `edit/`), the Studio modul
 
 Current build version: v0.10.0
 
+## v0.16.2 · every save looks at the disk first, and closing asks {#disk-first}
+- refers-to: index.ts :: readDisk, save, saveNow, saveAll, showHeld, load, reconcile, provideUnsaved · ../../shell/unsaved.ts · ../../shell/close-guard.ts · ../../demo/commands.ts :: settled
+- kind: decision
+- logged: v0.16.2 · 2026-12-25 EST
+
+- `saveNow` reads the file before it writes it. The conflict bar only knows what the watcher has told the open project, so it missed a change of the last moments and every change to a project that was not in front. A file with edits here and another text on disk becomes a conflict: a plain save asks "Overwrite [file]?", Save All leaves the file alone and brings it to the front with its bar. A file with no edits here takes the disk's text instead of writing the old one back.
+- Saves run one after the other (`saving`): a second Mod+S within the first one's round trip would otherwise read the first one's text as somebody else's change.
+- A project that is opened again reconciles all its buffers with the disk (`load`, `back`). `reconcile` also drops a conflict when the disk is back at the text the edits started from.
+- `saveAll(sess)` takes any session, for closing the window. Its answer is true only when nothing in that session is left unsaved. `showHeld` opens the other project first when the conflict is there.
+- `renderDirty` tells the desktop shell whether anything is unsaved (`holdClose`), so it also runs when a project is deleted and after a save in a project that is not in front. The `beforeunload` guard stays for browsers and reloads.
+
+Checked in Chrome with the engine from source and a stand-in for Tauri's bridge: a save over a change of the same moment asks, Cancel leaves the disk alone, Save All saves the other file and shows the conflict, a close request with unsaved files in two projects stops at the conflict in the project that was not in front and closes once it is settled, Discard closes and writes nothing.
+
+## v0.16.2 · a file keeps its line endings {#line-ends}
+- refers-to: index.ts :: Buffer.eol, lineEnd, oneLineEnd, ensure, save, reconcile
+- kind: decision
+- logged: v0.16.2 · 2026-12-25 EST
+
+CodeMirror splits a text at CRLF, CR and LF and joins it with LF, so a file from a Windows checkout was written back with every line changed, and its text on disk never equalled the editor's, which showed the conflict bar for no reason. A buffer now remembers the file's line ending (the more frequent one when they are mixed) and `save` joins with it through `Text.sliceString`. Everything inside the pane compares LF text: `reconcile` turns the disk's text into LF first and takes over the line ending the disk has now. A new file is LF.
+
 ## The Terminal tab holds the family's shared panel {#family-panel}
 
 - refers-to: zones.ts · ../../dock-adapter.ts · ../../styles/dock-tokens.css · ../../dock/ · ../../shell/shell.ts · ../../shell/settings.ts · ../../../index.html · ../../styles/shell.css

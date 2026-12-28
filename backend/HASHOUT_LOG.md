@@ -2,6 +2,31 @@
 
 The living log of the form.ext engine. Read it before editing `backend/`. Core files belong to the engine module; module routers and services (`routers/<module>.py`, `services/<module>.py`) keep their own notes in their own HASHOUT logs.
 
+## v0.16.2: FormTray's own permission is part of the kit {#tray-apps}
+
+- refers-to: ../contract/CONTRACT.md; ../contract/schema/package.schema.json; ../contract/tools/formpkg.py, ../contract/host/python/formext_host.py :: `OWN_PERMISSIONS`; ../contract/host/host-bridge.ts :: `NEEDS`, `runNeeds`; app/services/validate.py :: `TRAY_ACTIONS`; ../frontend/src/sim/apps/formtray.ts; ../frontend/src/panes/studio/manifest.ts :: `buildPerms`; ../frontend/src/demo/engine/kit.ts, validate.ts; ../docs/apps/formtray.md
+- logged: v0.16.2 · 2026-12-25 EST
+- Since FormTray 0.18.0 `app.run` needs the permission `apps` for `app.open`, `app.quit`, `view.show`, `apps.rescan` and `updates.open`. The kit did not know the name, so an extension that asked for it could not be packaged, and one that did not worked in Preview and failed in the app. The owner decided on the permission in FormTray, so it goes into the kit rather than out of FormTray.
+- Only a `formtray` package may name it; any other is refused, by Check and by the host check, because no other app has it. The bridge's two changes are FormTray's own, copied: a method may need any of a list, and `runNeeds(command)` lets a host name the permission of one command.
+- In Check, `app.run` and `app.commands` in a FormTray extension count for whichever of the two permissions the manifest has; one of the five action names as a quoted text needs `apps`.
+- The page `docs/apps/formtray.md` is FormTray's current one. The words for `apps` and for `fcite.addon`, which they lacked, are in every list that says permissions in plain words.
+- The demo's `kit.ts` had not followed the kit since `fcite.addon`; it now has both permissions and `services`.
+- The registry's copy of the kit does not know `apps` (nor `fcite.addon`), so its checks still refuse such a submission until the kit is copied there.
+
+## v0.16.2: a malformed manifest refuses one extension, not all of them {#odd-manifest}
+
+- refers-to: ../contract/host/python/formext_host.py :: `check`, `_safe_rel`; ../contract/tools/formpkg.py :: `problems`; app/services/portal.py :: `host_view`
+- logged: v0.16.2 · 2026-12-25 EST
+- `check` looked every permission up in a set, so an object in the list raised `TypeError` out of `resolve`, and the Run pane and every extension of that app stopped for one bad row in `dev.json`. The same happened with `contributes.panels` that is no list and with a NUL in `entry.ui`; `formpkg.problems` raised on a panel id that is a list. All four now end in a refusal or a problem line. Found by giving both functions 27 odd values for each manifest field; none raises now.
+- `host_view` also turns anything `check` still raises into `refused` with the error's kind, so the pane always shows the other rows.
+- The kit is vendored: the hosts' own copies (nine Python ones, and the registry's) still have the old lines until the kit is copied to them.
+
+## v0.16.2: a change right after a save is reported {#own-writes}
+
+- refers-to: app/services/workspace.py :: `_stamp`, `_changed`, `owns_change`; `#0-1-0`'s note on writes below
+- logged: v0.16.2 · 2026-12-25 EST
+- Every change to a path within 2 s of the engine's own write counted as that write, so a formatter or an agent that rewrote the file right after a save went unseen and the next save put the old text back. `_own_writes` now keeps the file's modification time in nanoseconds and its size with the moment, and only a file that still has both is ours. The 2 s are the clean-up. Run with the real watcher: a save, a move and a delete give one event each; a rewrite at once and 1 s after a save each give a second one with `source: "disk"`.
+
 ## v0.15.0: FormPortal's apps folder, providers and the Assistant, OpenCode and Ollama, Android and FormSlot {#android-suite}
 
 - refers-to: app/services/formportal_paths.py (new); app/services/portal.py; app/cli.py :: `op_apps`, `_say_apps`; app/services/providers.py (new); app/routers/assistant.py (new); app/services/settings.py; app/services/agent_programs.py; app/services/claude_code.py; app/routers/agents.py; app/routers/terminal.py; app/services/formslot.py, app/routers/formslot.py (new); app/routers/runapp.py; app/services/paths.py :: `resource_dir`; formext_android.py (new); ../setup/agents.py; ../setup/hosts.py
@@ -282,9 +307,9 @@ The living log of the form.ext engine. Read it before editing `backend/`. Core f
 - `WorkspaceError` (400), `Unsafe` (400), `NotFound` (404), `Conflict` (409) become `{detail}` JSON. A plain `ValueError` from a route becomes 400.
 - Project ids follow the package id pattern `^[a-z0-9][a-z0-9-]{1,63}$`; new ids are the slug of the name, with `-2`, `-3` on collision. One-letter names become `<slug>-extension`.
 - `workspace.create(name, product, files)`: keys are relative to the project folder. When no key starts with `package/`, every file goes under `package/` (so a starter can pass package-relative paths). A starter manifest (api 1, kind `script-plugin`, version 0.1.0, author and licence from settings) is written when none is given. Creation is staged in `projects/.new-*` and moved into place in one rename.
-- `workspace.import_folder(path, link)`: the folder must hold `manifest.json` at its root (package layout) or in `package/` (project layout). Copy mode copies into the data folder (skipping `.git`, `node_modules` and the like, dropping symlinks); link mode opens the folder in place, and a package-layout folder then has `package_prefix` `""`. Always use `package_dir(id)` or `package_prefix` rather than assuming `package/`.
+- `workspace.import_folder(path, link)`: the folder must hold `manifest.json` at its root (package layout) or in `package/` (project layout). Copy mode copies into the data folder (skipping `.git`, `node_modules` and the like, dropping symlinks), and its limit of 5,000 counts only the files it would copy (`_walk`); link mode opens the folder in place, and a package-layout folder then has `package_prefix` `""`. Always use `package_dir(id)` or `package_prefix` rather than assuming `package/`.
 - Path safety: `clean_rel` refuses empty, NUL, absolute, drive-letter and `..` paths; `safe_join` refuses any symlink along the path and anything that resolves outside the project. All reads and writes go through it.
-- Writes are atomic (temp file then rename) and emit `project.changed` with `source: "engine"`. The watcher (watchfiles over `projects/` and every linked folder) emits the same event with `source: "disk"` for outside edits, skipping paths the engine wrote in the last 2 s, hidden folders and temp files. When `manifest.json` is among the paths the event carries the new `manifest`.
+- Writes are atomic (temp file then rename) and emit `project.changed` with `source: "engine"`. The watcher (watchfiles over `projects/` and every linked folder) emits the same event with `source: "disk"` for outside edits, skipping paths the engine wrote in the last 2 s that still have the modification time and size it left them with (or are still gone, `_stamp`), hidden folders and temp files. When `manifest.json` is among the paths the event carries the new `manifest`.
 - `bus.emit` is safe from any thread: it posts onto the server loop. The loop is attached at startup and again by each `/api/live` connection.
 
 ### Routes
@@ -415,3 +440,11 @@ The file `tab_config` writes for a Claude Code tab and for a Chat run (`AgentTok
 - `key_views` read every provider's key from the keychain each time Preferences opened, which on a Mac can raise a password prompt for each. It now answers from `provider-keys.json` (provider id, last four characters and where the key is; never a key, 0600). The first time there is no such file it reads the keychain once and writes it, so keys saved by an earlier version still show. When the keychain refuses that first reading, the file is not written, so the next look asks again instead of calling a saved key missing for good.
 - Saving reads the key back. A keychain that refuses, or cannot hold the key, now ends in the sealed file instead of an error; a sealed key moves to the keychain on its first use once there is one. The service and account names did not change, so saved keys keep working.
 - Publisher signing keys stay files with an optional passphrase: they are made to be backed up and moved.
+
+## What a save, a start and a check leave as they were {#engine-care}
+
+- refers-to: app/services/workspace.py :: write; app/services/publish.py :: submit; app/services/outside_env.py (new), used by portal, sources, registry_pr, family, formslot and agent_programs; app/services/registry_check_worker.py
+- kind: decision
+- logged: v0.16.2 · 2026-12-25 EST
+- `write` gives the temporary file the mode of the file it replaces, and the copy for the registry keeps the source's mode, so a build script stays executable. Not on Windows, where the mode is only the read-only flag and a read-only temporary file would stop the next save.
+- The packaged Linux and macOS engine is one file whose loader puts its unpacked libraries first in `LD_LIBRARY_PATH`. git, gh, xdg-open, a Form app and every other program of the system get `outside_env()`: the person's own value back (`_ORIG`), or none when frozen, and none of the loader's `_PYI_` variables. The registry check's worker is the frozen engine again, so it takes the variable out of its own environment before the registry's script starts git and npm. Agent programs keep the shared finder's `child_env`, which does the same; the terminals are not changed here.

@@ -16,6 +16,7 @@ import time
 from pathlib import Path
 
 from app.services import agent_lookup, claude_code, consent, paths, providers, settings, terminal
+from app.services.outside_env import outside_env
 
 TOKEN_VAR = "FORMEXT_INAPP_TOKEN"
 PROGRAMS = {
@@ -134,7 +135,7 @@ def _ollama_argv(path: str) -> tuple[list[str], str]:
     model = str(_ollama().get("model") or "")
     if not model:
         try:
-            listed = subprocess.run([path, "list"], capture_output=True, text=True, timeout=15, stdin=subprocess.DEVNULL)
+            listed = subprocess.run([path, "list"], capture_output=True, text=True, timeout=15, stdin=subprocess.DEVNULL, env=outside_env())
             rows = [line.split()[0] for line in (listed.stdout or "").splitlines()[1:] if line.strip()]
             model = rows[0] if rows else ""
         except (OSError, subprocess.SubprocessError):

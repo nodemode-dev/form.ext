@@ -14,7 +14,7 @@ On macOS these are in the system menu bar; on Linux and Windows they are in form
 | **View** | **Command Palette** (Mod+K), **Toggle Light and Dark Theme** (Mod+Shift+L), **Reconnect to the Engine**; **Zoom In** (Mod+=), **Zoom Out** (Mod+-), **Actual Size** (Mod+0); **Terminal** (Mod+J), **New Terminal**, **Claude Code**, **Chat with Claude**; **Assistant** (Mod+Shift+A), **FormSlot Status** |
 | **Project** | **Check Project** (F7), **Run in App (or Stop)** (F5), **Reload Extension in App**; **Preview: Reload the extension**, **Preview: Undo the last simulated step**; **Library: Registry**, **Library: Compare Builds**, **Library: Import .formpkg** |
 | **Package** | **Build Package**, **Check Package Reproducibility**, **Sign Package**, **New Publisher Key** |
-| **Publish** | **Prepare Submission for formai.studio**, **Submit to Registry** |
+| **Publish** | **Prepare Submission for formai.tools**, **Submit to Registry** |
 | **Help** | **Docs: form.ext Manual**, **Docs: Extension Contract**, **Docs: SDK reference**; **Docs: Search**; **Demo: Start Over with the Sample Projects**, **Leave the Demo** |
 
 ## Other shortcuts

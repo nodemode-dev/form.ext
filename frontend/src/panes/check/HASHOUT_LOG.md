@@ -7,6 +7,25 @@ Last updated: 2026-11-07 · v0.1.0 check
 
 ---
 
+## v0.16.2 · an app that does not take FormCite calls is named {#fcite-since}
+- refers-to: backend/app/services/validate.py :: `FCITE_SINCE`, `no_fcite`, validate_folder · backend/app/services/portal.py :: `host_view` · frontend/src/demo/engine/portal.ts, validate.ts · contract/examples/hello
+- kind: decision
+- logged: v0.16.2 · 2026-12-25 EST
+
+`host_view` runs form.ext's own kit, which is newer than the apps' copies, so Run in App said Ready for an extension that every app refuses. `FCITE_SINCE` names the first version of each app whose host takes `fcite.addon`. It is empty: the ten hosts read for this round and FormTray's all refuse the package. Run in App now shows the refusal, and Check has a warning (not an error, so such a package can still be built for later). Fill in an app's row when it takes the kit. Hello asked for FormCite and so could not load in any app; it is again what it was before that, the same as the registry's copy.
+
+## v0.16.2 · Check follows the SDK's object {#sdk-object}
+- refers-to: backend/app/services/validate.py :: `sdk_names`, `SDK_METHODS`, `IMPORT_RE`, `METHOD_STRING`, `METHOD_ITEM`, `NEEDS`, rule `repeated-id` · frontend/src/demo/engine/validate.ts · frontend/src/panes/studio/zones.ts :: GROUPS
+- kind: decision
+- logged: v0.16.2 · 2026-12-25 EST
+
+- `apply` and `run` were only seen before a quoted text and `commands` not at all, so an extension with variables there was told to take `document` out, or passed with no permission and failed at every call. `sdk_names` (see `#order`) collects the names of the SDK's object, and the seven methods that need a permission count on those names whatever the argument is. Names of one or two letters are left out: a bundler gives them to many things, and `e.apply(...)` in a bundle is mostly not the SDK; an error there would be wrong, a missed call only costs a hint. The older patterns stay for objects it cannot name, such as a parameter. It does not follow a parameter or a destructured method, so the advice for an unused permission is to look at the code first.
+- `fcite.call` counts, as `formext.fcite.call(...)` and as a method name in quotes. The bundled SDK's own list of long calls holds that name since 0.12.0, so `METHOD_ITEM` has it too; without it the whole list was read as calls.
+- `export ... from` is followed like an import. A repeated panel or command id is a warning of its own: no host refuses it, but only the first is ever found.
+- Compared with the rules of 0.16.1 on all 36 starters, the registry's 13 packages and Hello: no problem in either. The registry's own `used_permissions` in `tools/check.py` already goes by the object's name, so the two agree better now; it does not know `apps` or `fcite.addon` yet.
+
+---
+
 ## Routes {#routes}
 - refers-to: backend/app/routers/validate.py
 - kind: interface
@@ -34,6 +53,15 @@ Last updated: 2026-11-07 · v0.1.0 check
 8. Sizes: a file over 5 MB is a warning; when the files add up to over 20 MB the deflated size is estimated and over 20 MB is an error. The real packed size is the Package module's.
 
 Check reads what is saved on disk; unsaved editor buffers are not seen (the pane runs again on every save).
+
+Since v0.16.2 the lint asks what a name belongs to, because a rule that only matched names stopped working extensions with a bundled library:
+
+- `x.fetch(` counts as `net.fetch` when `x` is the SDK object. `sdk_names` collects its names over the package's scripts: `formext`, its import under another name from any file, whatever holds a `new FormExt` (also under the name a bundler gave the class, found as the class around `host.hello`), copies of those and copies of copies. It reads the scanned text, where strings and comments are blank, so a name in a sentence is none, and each of its patterns starts only where a name starts: without that a long run of letters, such as a table written into the code, took minutes. Any other `x.fetch(` is only a maybe: it raises no error, and it keeps a declared `network` from being called unused.
+- Network and storage names count only on their own or after `window`, `globalThis` or `self` (`is_global`); a property, an object key or a method of the extension's own object does not. `typeof XMLHttpRequest` is harmless, `typeof localStorage` still throws.
+- Storage inside a `try` with a `catch` is a warning. A problem's identity includes its severity, so on the one line of a minified bundle a guarded use does not hide an unguarded one.
+- Addresses are decoded before the file is looked up, and attributes are looked for outside quoted values.
+- The products a project may have are the contract's (`formpkg.PRODUCTS`, read by `workspace.create`), not a list of form.ext's own, so a package Check accepts can be imported. `NO_HOST_YET` (here and in `frontend/src/shell/products.ts`) names those whose app has no extension host yet: a warning in Check, a plain sentence in Run in App, and their own name in the manifest form, but no entry in New. Take an app out of both when it loads extensions, and add it to the lists of `portal.py`, `sources.py` and `products.ts`.
+- `can_go_on` in the 422 of a build says that only code errors stopped it; Prepare Submission and Install with FormPortal then offer to go on, as Package does (`frontend/src/shell/refusal.ts`).
 
 ---
 

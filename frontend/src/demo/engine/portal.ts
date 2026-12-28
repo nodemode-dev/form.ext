@@ -33,6 +33,8 @@ const portalError = (m: string) => new HttpError(422, m);
 
 export const appName = (p: string) => NAMES[p] ?? p;
 
+export const noFcite = (p: string, permissions: string[]) => (permissions.includes('fcite.addon') ? `it asks for fcite.addon, and ${appName(p)} does not support FormCite calls yet` : '');
+
 function product(p: string): string {
   if (!(p in NAMES)) throw notFound(`unknown product: ${p}`);
   return p;
@@ -129,13 +131,28 @@ export function writeDev(p: string, data: Json): Json {
   return readDev(p);
 }
 
+function pointsAt(row: Json, folder: string): boolean {
+  const project = folder.replace(/\/package$/, '');
+  return [project, `${project}/package`].includes(String(row.path ?? ''));
+}
+
+function devRowsOf(folder: string): Json[] {
+  return APPS.flatMap(([p]) => readDev(p).dev.extensions.filter((r: Json) => pointsAt(r, folder)).map((r: Json) => ({ product: p, id: r.id })));
+}
+
+export function devForget(folder: string, keep = ''): Json {
+  const removed = [...new Set(devRowsOf(folder).map((r) => String(r.product)))].filter((p) => p !== keep && !readDev(p).problems.length).sort();
+  for (const p of removed) writeDev(p, { ...emptyDev(p), extensions: readDev(p).dev.extensions.filter((r: Json) => !pointsAt(r, folder)) });
+  return { removed, still_listed: [...new Set(devRowsOf(folder).map((r) => String(r.product)))].filter((p) => p !== keep) };
+}
+
 function devAdd(p: string, id: string, path: string): Json {
   p = product(p);
   if (!ID_RE.test(id || '')) throw portalError('the extension id must match ^[a-z0-9][a-z0-9-]{1,63}$ (set it in the manifest)');
   if (!fs.isFile(`${path}/manifest.json`)) throw portalError(`${path} has no manifest.json`);
   const current = readDev(p);
   if (current.problems.length && current.exists) throw portalError(`${current.file} does not follow the contract (${current.problems.join('; ')}); fix or remove it first`);
-  const rows = current.dev.extensions.filter((r: Json) => r.id !== id);
+  const rows = current.dev.extensions.filter((r: Json) => r.id !== id && !pointsAt(r, path));
   rows.push({ id, path, added: iso(now()) });
   return writeDev(p, { ...emptyDev(p), extensions: rows });
 }
@@ -180,6 +197,8 @@ function appVersion(p: string, found = installs()): string {
 function hostView(p: string, id: string, folder: string, version = ''): Json {
   const e = kit.extension(id, '0.0.0', 'development', folder);
   kit.check(e, fs.isDir(folder) ? folderAt(folder) : null, p, version || '999.0.0', appName(p));
+  const refusal = e.state === 'ready' ? noFcite(p, e.permissions) : '';
+  if (refusal) Object.assign(e, { state: 'refused', reason: refusal });
   return { state: e.state, reason: e.reason, name: e.name, version: e.version, panels: e.panels, commands: e.commands, permissions: e.permissions, app_version: version || null };
 }
 
@@ -214,6 +233,7 @@ export function projectStatus(pid: string): Json {
   const id = String(project.manifest.id || '');
   const folder = project.package_dir;
   const out: Json = { project: pid, product: p, id, package_dir: folder, listed: false, entry: null, other_path: null, host: null, app: null };
+  out.old_rows = devRowsOf(folder).filter((r) => r.product !== p || r.id !== id);
   if (!(p in NAMES)) return out;
   const found = installs();
   const dev = readDev(p);
@@ -237,6 +257,7 @@ export function runProject(pid: string): Json {
   if (!(project.product in NAMES)) throw portalError("set the manifest's product to a Form app first");
   if (project.manifest_error) throw portalError(project.manifest_error);
   devAdd(project.product, String(project.manifest.id || ''), project.package_dir);
+  devForget(project.package_dir, project.product);
   const status = projectStatus(pid);
   emit('runapp.running', { id: pid, product: project.product, state: status.host?.state ?? null });
   return status;
@@ -244,7 +265,7 @@ export function runProject(pid: string): Json {
 
 export function stopProject(pid: string): Json {
   const project = workspace.get(pid);
-  devRemove(project.product, String(project.manifest.id || ''));
+  if (!devForget(project.package_dir).removed.length) devRemove(project.product, String(project.manifest.id || ''));
   return projectStatus(pid);
 }
 

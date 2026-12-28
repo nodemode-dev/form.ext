@@ -45,6 +45,7 @@ export class SimHost {
   readonly host: ExtensionHost;
   private labels = new WeakMap<Frame, string>();
   private headless = '';
+  private allowing: ExtensionRecord | null = null;
   private panels = new Map<string, Frame>();
 
   constructor(public sim: AppSim, private ui: SimUI, mode: 'dark' | 'light') {
@@ -59,11 +60,12 @@ export class SimHost {
       theme: () => this.theme(),
       notify: (ext, message, level) => ui.notify(ext, message, level),
       setTitle: (_ext, frame, title) => ui.setTitle(frame, title),
-      consent: (ext) => ui.consent(ext),
+      consent: (ext) => (ext === this.allowing ? Promise.resolve(true) : ui.consent(ext)),
       readDocument: (_ext, params) => this.read(params),
       applyDocument: (ext, label, ops) => this.apply(ext, label, ops),
       commands: () => this.catalogue(),
       run: (ext, command, args) => this.run(ext, command, args),
+      runNeeds: sim.runNeeds,
       openFiles: offers.filesOpen ? (ext, accept, multiple) => ui.openFiles(ext, accept, multiple) : undefined,
       saveFile: offers.filesSave ? (ext, name, type, data) => ui.saveFile(ext, name, type, data) : undefined,
       fetch: offers.fetch ? (_ext, req) => ui.fetch(req) : undefined,
@@ -227,6 +229,13 @@ export class SimHost {
 
   isGranted(rec: ExtensionRecord) {
     return this.host.isGranted(rec);
+  }
+
+  allow(rec: ExtensionRecord): Promise<boolean> {
+    this.allowing = rec;
+    const granted = this.host.ensureConsent(rec);
+    this.allowing = null;
+    return granted;
   }
 
   async openPanel(rec: ExtensionRecord, panel: string, container: HTMLElement, command?: string): Promise<Frame | null> {

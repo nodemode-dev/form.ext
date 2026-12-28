@@ -44,7 +44,7 @@ export async function buildNativeMenus(): Promise<void> {
     await make('settings'),
     await api.PredefinedMenuItem.new({ item: 'Separator' }),
     await api.PredefinedMenuItem.new({ item: 'Hide' }),
-    await api.PredefinedMenuItem.new({ item: 'Quit' }),
+    await api.MenuItem.new({ id: 'app-quit', text: 'Quit form.ext', accelerator: 'CmdOrCtrl+Q' }),
   ].filter(Boolean);
   top.push(await api.Submenu.new({ text: 'form.ext', items: app as never[] }));
   for (const def of MENUS) {

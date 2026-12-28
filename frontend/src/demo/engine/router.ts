@@ -100,7 +100,10 @@ on('GET', `/api/projects/${seg}`, (m, r) => {
   if (r.query.get('touch') !== 'false') workspace.touch(p.id);
   return p;
 });
-on('DELETE', `/api/projects/${seg}`, (m) => workspace.remove(d(m[1])));
+on('DELETE', `/api/projects/${seg}`, (m) => {
+  const folder = workspace.packageDir(d(m[1]));
+  return { ...workspace.remove(d(m[1])), run_in_app: portal.devForget(folder) };
+});
 on('GET', `/api/projects/${seg}/files`, (m) => ({ id: d(m[1]), package_prefix: workspace.packagePrefix(d(m[1])), files: workspace.listFiles(d(m[1])) }));
 on('POST', `/api/projects/${seg}/move`, (m, r) => {
   const b = json(r);
@@ -177,8 +180,8 @@ on('GET', '/api/runapp/root', () => portal.root());
 on('GET', `/api/runapp/projects/${seg}`, (m) => portal.projectStatus(d(m[1])));
 on('POST', `/api/runapp/projects/${seg}`, (m) => portal.runProject(d(m[1])));
 on('DELETE', `/api/runapp/projects/${seg}`, (m) => portal.stopProject(d(m[1])));
-on('POST', `/api/runapp/projects/${seg}/install`, async (m) => {
-  const build = await packages.build(d(m[1]));
+on('POST', `/api/runapp/projects/${seg}/install`, async (m, r) => {
+  const build = await packages.build(d(m[1]), json(r).anyway === true);
   const f = packages.file(d(m[1]), build.sha256);
   return { ...(await portal.send(f.path, f.data)), sha256: build.sha256, bytes: build.bytes };
 });
@@ -195,11 +198,11 @@ on('POST', `/api/runapp/apps/${seg}/manage`, (m) => portal.manage(d(m[1])));
 on('GET', `/api/publish/${seg}`, (m) => publish.status(d(m[1])));
 on('POST', `/api/publish/${seg}`, (m, r) => {
   const b = json(r);
-  return publish.prepare(d(m[1]), String(b.url || ''), String(b.publisher || ''), String(b.passphrase || ''), b.sign !== false);
+  return publish.prepare(d(m[1]), String(b.url || ''), String(b.publisher || ''), String(b.passphrase || ''), b.sign !== false, b.anyway === true);
 });
 on('POST', `/api/publish/${seg}/send`, (m) => publish.send(d(m[1])));
 on('POST', `/api/publish/${seg}/reveal`, (m) => publish.reveal(d(m[1])));
-on('POST', `/api/publish/${seg}/registry`, (m) => publish.submit(d(m[1])));
+on('POST', `/api/publish/${seg}/registry`, (m, r) => publish.submit(d(m[1]), Array.isArray(json(r).include) ? json(r).include.map(String) : null));
 on('POST', `/api/publish/${seg}/registry/reveal`, (m) => publish.revealRegistry(d(m[1])));
 on('GET', `/api/publish/${seg}/registry/pull-request`, () => publish.pullRequestReady());
 on('POST', `/api/publish/${seg}/registry/pull-request`, () => publish.pullRequest());

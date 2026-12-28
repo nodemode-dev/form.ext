@@ -12,7 +12,7 @@ import { readEntry, readInfos } from './zip';
 const SHA_RE = /^[0-9a-f]{64}$/;
 const RECORD = 'build.json';
 const CONTRACT_RULES = new Set(['json', 'package', 'schema', 'host', 'missing-entry']);
-export const DEFAULT_URL = (id: string, version: string) => `https://formai.studio/extensions/packages/${id}-${version}.formpkg`;
+export const DEFAULT_URL = (id: string, version: string) => `https://formai.tools/extensions/packages/${id}-${version}.formpkg`;
 
 export async function entriesOf(data: Uint8Array): Promise<Json[]> {
   const out: Json[] = [];
@@ -90,7 +90,7 @@ class Packages {
     }
     if (errors.length && !anyway) {
       const n = errors.length;
-      throw refused(`Check found ${n} code error${n !== 1 ? 's' : ''} (parts of the extension may not run). Fix ${n !== 1 ? 'them' : 'it'}, or package anyway.`, { check: result });
+      throw refused(`Check found ${n} code error${n !== 1 ? 's' : ''} (parts of the extension may not run). Fix ${n !== 1 ? 'them' : 'it'}, or package anyway.`, { check: result, can_go_on: true });
     }
     const built = await kitBuild(folder);
     const final = `${this.root(pid)}/${built.sha256}`;

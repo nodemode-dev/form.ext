@@ -20,11 +20,13 @@ from app.services import paths
 
 WORDS = {
     "document": "read and change the open document",
+    "apps": "open, quit and control other Form apps",
     "files-read": "open files you choose",
     "files-write": "save files where you choose",
     "network": "reach the internet",
     "models": "use local models",
     "native-code": "run native code (not supported by API 1 hosts)",
+    "fcite.addon": "use the Form apps it names on this computer",
 }
 
 ROUTES = {
@@ -790,29 +792,37 @@ def _say_run(d: dict) -> str:
     lines.append(f"{app.get('name') or d.get('product')}: " + (f"installed {app.get('version') or ''}" if app.get("installs") else "not installed by FormPortal on this computer"))
     if d.get("other_path"):
         lines.append(f"dev.json lists this id at another folder: {d['other_path']}")
+    for row in d.get("old_rows") or []:
+        lines.append(f"{row['product']} still lists this folder as {row['id']}: run-in-app replaces that entry, --remove takes it out")
     if d.get("opened"):
         lines.append(f"opened {d['opened'].get('opened')}")
     return "\n".join(lines)
 
 
-def op_publish(eng: Engine, id: str, url: str | None = None, publisher: str | None = None, passphrase: str | None = None, unsigned: bool = False, formportal: bool = False) -> dict:
+def op_publish(eng: Engine, id: str, url: str | None = None, publisher: str | None = None, passphrase: str | None = None, unsigned: bool = False, formportal: bool = False, anyway: bool = False) -> dict:
     route = _route("publish", id=id)
     _need(eng, "publish", "Publish", route)
-    body = {"url": url or "", "publisher": publisher or "", "passphrase": passphrase or "", "sign": not unsigned}
-    result = eng.call(route[0], route[1], body)
+    body = {"url": url or "", "publisher": publisher or "", "passphrase": passphrase or "", "sign": not unsigned, "anyway": anyway}
+    try:
+        result = eng.call(route[0], route[1], body)
+    except EngineError as err:
+        check = err.data.get("check") if isinstance(err.data, dict) else None
+        if check:
+            raise OpError(err.message, {"problems": [p for p in check.get("problems", []) if p.get("severity") == "error"]}) from err
+        raise
     if formportal:
         result = {**result, "formportal": eng.call(*_route("send", id=id), {})}
     return result
 
 
 def _say_publish(d: dict) -> str:
-    lines = [f"submission {d.get('folder')}", f"package {d.get('package')}  {d.get('bytes')} bytes  sha256 {d.get('sha256')}", f"url {d.get('url')}" + ("  (the default formai.studio address)" if d.get("url_default") else ""), f"signed by {d.get('signed_by') or 'nobody (no publisher key)'}"]
+    lines = [f"submission {d.get('folder')}", f"package {d.get('package')}  {d.get('bytes')} bytes  sha256 {d.get('sha256')}", f"url {d.get('url')}" + ("  (the default formai.tools address)" if d.get("url_default") else ""), f"signed by {d.get('signed_by') or 'nobody (no publisher key)'}"]
     if "formportal" in d:
         lines.append(f"FormPortal: {json.dumps(d['formportal'])}")
     return "\n".join(lines)
 
 
-def op_submit(eng: Engine, id: str, checkout: str | None = None, pull_request: bool = False, ready: bool = False) -> dict:
+def op_submit(eng: Engine, id: str, checkout: str | None = None, include: str | None = None, pull_request: bool = False, ready: bool = False) -> dict:
     route = _route("submit", id=id)
     _need(eng, "publish", "Submit to Registry", route)
     if ready:
@@ -823,6 +833,8 @@ def op_submit(eng: Engine, id: str, checkout: str | None = None, pull_request: b
         if not (folder / "tools" / "check.py").is_file():
             raise OpError(f"{folder} is not a form.ext-registry checkout (it has no tools/check.py)")
         body = {"checkout": str(folder)}
+    if include is not None:
+        body["include"] = [name.strip() for name in include.split(",") if name.strip()]
     if pull_request:
         try:
             return eng.call("POST", f"/api/publish/{q(id)}/registry/pull-request", body)
@@ -914,10 +926,14 @@ def _say_submit(d: dict) -> str:
         return "\n".join([f"pull request {d.get('state')}: {d.get('url') or d.get('message')}", *(d.get("steps") or []), d.get("next") or ""])
     c = d.get("checks") or {}
     lines = [f"registry folder {d.get('folder')}", f"files {', '.join(d.get('files') or [])}"]
+    if d.get("left_out"):
+        lines.append(f"left out: {', '.join(d['left_out'])}" + (f"  (--include adds any of {', '.join(d['can_add'])})" if d.get("can_add") else ""))
     if d.get("made"):
-        lines.append(f"written by form.ext (edit them): {', '.join(d['made'])}")
+        lines.append(f"written by form.ext (edit them in {d.get('edit_in')}): {', '.join(d['made'])}")
     if not d.get("screenshot"):
-        lines.append(f"screenshot slot: add {d.get('screenshot_slot')} to the folder")
+        lines.append(f"screenshot slot: add {d.get('screenshot_slot')} to {d.get('edit_in')}")
+    if d.get("in_trash"):
+        lines.append(f"what was changed by hand in the registry folder and no longer fits is kept in {d['in_trash']}")
     lines += [f"checks by {c.get('tool')}: {'passed' if c.get('ok') else 'FAILED'}", c.get("note") or "", c.get("report") or "", "", "then, in a terminal:"]
     for step in d.get("commands") or []:
         lines.append(f"# {step['say']}\n{step['run']}")
@@ -1131,17 +1147,19 @@ OPS: list[Op] = [
         Param("status", "boolean", "Only report whether it is listed and what the host would say."),
         Param("open", "boolean", "Open the app afterwards (when FormPortal installed it)."),
     ], read_only=False, asks=True, say=_say_run),
-    Op("publish", "Publish", "Build, sign with the publisher key (unless unsigned) and make the submission folder for formai.studio: the .formpkg, entry.json, a one-package extensions.json and a README. formportal also sends the package to FormPortal to install.", op_publish, [
+    Op("publish", "Publish", "Build, sign with the publisher key (unless unsigned) and make the submission folder for formai.tools: the .formpkg, entry.json, a one-package extensions.json and a README. formportal also sends the package to FormPortal to install.", op_publish, [
         P_ID,
-        Param("url", help="The https address the package will be served from (default: its formai.studio address)."),
+        Param("url", help="The https address the package will be served from (default: its formai.tools address)."),
         Param("publisher", help="The publisher key to sign with (default: the settings' publisher or the only key)."),
         Param("passphrase", help="The key's passphrase, when it has one."),
         Param("unsigned", "boolean", "Do not sign."),
         Param("formportal", "boolean", "Also send the package to FormPortal to install."),
+        Param("anyway", "boolean", "Publish despite code errors (never despite contract errors). Say so to the person."),
     ], read_only=False, asks=True, say=_say_publish),
-    Op("submit", "Submit to Registry", "Write the project into a folder in form.ext-registry's layout (extensions/[id]/ with package/, the source, package.json when there is one, README.md, LICENSE, CHANGELOG.md and a screenshot slot), and run the registry's own tools/check.py on it from the copy of the registry form.ext keeps (it fetches it; when that fails form.ext's own Check runs, and it says which ran). With pull_request it then forks nodemode-dev/form.ext-registry into the person's GitHub account, pushes the folder on a branch and opens the pull request, through GitHub's gh command line; it refuses while the checks fail or a placeholder text is left. ready reports what the one-step pull request still needs on this computer. Without pull_request it pushes nothing and gives the commands to do it by hand.", op_submit, [
+    Op("submit", "Submit to Registry", "Write the project into a folder in form.ext-registry's layout (extensions/[id]/ with package/, the source, package.json when there is one, README.md, LICENSE, CHANGELOG.md and a screenshot slot; left_out names what stays on this computer, and edit_in is the folder to finish the texts and add the screenshot in), and run the registry's own tools/check.py on it from the copy of the registry form.ext keeps (it fetches it; when that fails form.ext's own Check runs, and it says which ran). With pull_request it then forks nodemode-dev/form.ext-registry into the person's GitHub account, pushes the folder on a branch and opens the pull request, through GitHub's gh command line; it refuses while the checks fail or a placeholder text is left. ready reports what the one-step pull request still needs on this computer. Without pull_request it pushes nothing and gives the commands to do it by hand.", op_submit, [
         P_ID,
         Param("checkout", help="Your own clone of nodemode-dev/form.ext-registry to use for this submit instead of form.ext's copy (to keep one for every submit, set registry.checkout in the form.ext window's Settings)."),
+        Param("include", help="Files or folders beside package/ that left_out names and that should go too, separated by commas; an empty text takes them all back out. Everything that goes becomes public with the pull request, so ask the person first."),
         Param("pull_request", "boolean", "Also fork, push and open the pull request. Ask the person first: it posts publicly under their GitHub account.", flag="--pull-request"),
         Param("ready", "boolean", "Only report whether git and gh are installed and signed in."),
     ], read_only=False, asks=True, say=_say_submit),

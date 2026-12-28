@@ -8,7 +8,7 @@ How changes are made in form.ext. The branch model and tag format are in `.docs/
 - **Surgical edits.** Hand-made edits only; no codemods, no scripted text replacement.
 - **Zero flash.** Every container exists in its final layout before the first paint, and script fills it in place. Every `z-index` comes from a layer token in `frontend/src/styles/tokens.css`. Icons are inline `currentColor` SVG; no icon libraries.
 - **Versions** are `X.YY.Z`, written `vX.YY.Z` with dots.
-- **Commits** have one author and committer, `nodemode-ai <mackin@nodemode.ai>`, and no attribution trailers (`CLAUDE.md`, Commits). Subjects follow `type(area): summary`.
+- **Commits** of nodemode-ai's own work have one author and committer, `nodemode-ai <mackin@nodemode.ai>`. A contributor, and any chat or agent working for one, commits under the contributor's own name and GitHub email, and nobody else's commits are re-authored, re-signed, squashed or rebased. No attribution trailers (`CLAUDE.md`, Commits). Subjects follow `type(area): summary`.
 - **Text rules.** No emoji; no em dash in Markdown.
 - **Licences.** Every dependency that ships gets a row in `NOTICE.md`; GPL stays out of the distributed bundle.
 - **The contract kit** in `contract/` is vendored: change it in the kit first, then copy it here.

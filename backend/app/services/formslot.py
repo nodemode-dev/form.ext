@@ -12,6 +12,7 @@ import subprocess
 import threading
 
 from app import __version__
+from app.services.outside_env import outside_env
 
 PROTOCOL = "2025-11-25"
 WAIT = 60.0
@@ -71,7 +72,7 @@ def _process() -> subprocess.Popen:
     path = program()
     if not path:
         raise FormSlotError("FormSlot is not in this build")
-    proc = subprocess.Popen([path, "mcp"], stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.DEVNULL, text=True, bufsize=1)
+    proc = subprocess.Popen([path, "mcp"], stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.DEVNULL, text=True, bufsize=1, env=outside_env())
     answers: dict = {0: None}
     arrived = threading.Condition()
     _held.update(proc=proc, next=1, answers=answers, arrived=arrived)

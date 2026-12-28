@@ -19,6 +19,7 @@ import { enhanceAllSelects } from './dropdown';
 import { mountSeam } from './side-seam';
 import { AssistantPanel } from './providers';
 import { mountTitlebar } from './titlebar';
+import { mountCloseGuard } from './close-guard';
 import { onAndroid, startAndroid } from './android';
 import { buildNativeMenus, wantsNativeMenus } from './native-menu';
 import { registerDemos, closeDemo } from '../demo/commands';
@@ -401,6 +402,7 @@ export function boot(): void {
   if (wantsNativeMenus()) void buildNativeMenus().catch(() => notify('The menu bar could not be built; every command is still in the Command Palette.', 'warning'));
   else if (onAndroid()) startAndroid();
   else void mountTitlebar();
+  void mountCloseGuard();
 
   connect();
   void checkEngine();

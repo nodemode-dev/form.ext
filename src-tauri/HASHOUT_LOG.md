@@ -21,11 +21,23 @@ src-tauri/
 └── src/
     ├── main.rs         engine start, main window, exit
     ├── browser_menu.rs the right-click rule for frames the page cannot reach (#browser-menu)
+    ├── close_guard.rs  holds the window's close while files are unsaved (#close-guard)
     ├── reveal.rs       splash minimum, bar finish, fallback, rounded splash
     └── packaged.rs     `formext cli ...` and `formext mcp ...` handed to the engine binary
 ```
 
 ---
+
+## v0.16.2 · the window's close is held while files are unsaved {#close-guard}
+- refers-to: src/close_guard.rs (new) · src/main.rs :: main, open_main · build.rs · capabilities/default.json · ../frontend/src/shell/close-guard.ts · ../frontend/src/shell/native-menu.ts
+- kind: decision
+- logged: v0.16.2 · 2026-12-25 EST
+
+The close button, Alt+F4, the window manager and Quit closed the window without the page's `beforeunload`. The guard is the family's (FormWav, FormCut, Form.md) with two differences. The page arms it ("ready", "off") only while something is unsaved, so in every other moment nothing changes. "ask", the page's word that it heard the request, also clears `asked`: a person may think longer than `ANSWER_LIMIT` before answering, and a second press of the close button then must not close over the open question. The page therefore says "ask" for every request, also while its question is open; a request left unanswered would let a later press close the window without a question. A page that does not answer at all still lets the second press through after 8 seconds. "close" sets `allowed` and closes; a page load clears everything (`reset`).
+
+tao 0.35.3 has no `applicationShouldTerminate`, so the system's Quit item ends the app with no event that can be held (read in its source). The page's menu therefore has a plain item with the id `app-quit`, and `on_menu_event` sends it through `quit`: a close request while the guard is armed, `exit(0)` otherwise. Quit from the Dock and a log-out still end the app without asking.
+
+Checked: `cargo check` on Linux, and the page's half in Chrome with a stand-in for the bridge. Not run in an installed app on any system.
 
 ## v0.16.1 · right-click inside an extension's panel {#browser-menu}
 - refers-to: src/browser_menu.rs (new, the family's shared file) · src/main.rs :: open_main · ../contract/host/host-bridge.ts :: mount · ../frontend/HASHOUT_LOG.md#browser-menu
@@ -117,7 +129,7 @@ The main window on macOS uses `TitleBarStyle::Overlay` with a hidden title, so t
 - kind: decision
 - logged: unreleased
 
-`start_engine` sets `FORMEXT_WINDOW_KEY_STDOUT=1`. The engine then prints `formext-window-key: <key>` and, once it listens, `formext-engine: http://127.0.0.1:<port>`, both on standard output and flushed, in that order. The reading loop now takes only standard output, so the key line always arrives before the address line on the one pipe; it keeps the key when it sees it and stops at the address line, as before, so it waits no longer than it did. `open_main` takes the key and adds one `initialization_script` (tauri 2.11.6, `WebviewWindowBuilder::initialization_script(impl Into<String>)`, read in that version's source) that sets `window.__FORMEXT_WINDOW_KEY` only when `location.origin` is the engine's own address. The development window (Vite, no engine started by the shell) gets no key and the page claims it from the engine. Standard output is drained after the window opens and goes to no log. Not compiled here: no WebKit libraries in this sandbox; `rustfmt --check` parses the file (it reports only the existing 120-column formatting).
+`start_engine` sets `FORMEXT_WINDOW_KEY_STDOUT=1`. The engine then prints `formext-window-key: <key>` and, once it listens, `formext-engine: http://127.0.0.1:<port>`, both on standard output and flushed, in that order. The reading loop now takes only standard output, so the key line always arrives before the address line on the one pipe; it keeps the key when it sees it and stops at the address line, as before, so it waits no longer than it did. `open_main` takes the key and adds one `initialization_script` (tauri 2.11.6, `WebviewWindowBuilder::initialization_script(impl Into<String>)`, read in that version's source) that sets `window.__FORMEXT_WINDOW_KEY` only when `location.origin` is the engine's own address. (v0.16.2: only in the top window, and only when `window.origin` is that address, so the key belongs to the window's own page on every system, whichever frames a web view adds such scripts to. Seen in Chrome with the condition in every frame: true in the window, not true in an extension's panel. Not run on Windows.) The development window (Vite, no engine started by the shell) gets no key and the page claims it from the engine. Standard output is drained after the window opens and goes to no log. Not compiled here: no WebKit libraries in this sandbox; `rustfmt --check` parses the file (it reports only the existing 120-column formatting).
 
 ## A start that fails says why, and the engine ends with the shell on Windows {#windows-start}
 

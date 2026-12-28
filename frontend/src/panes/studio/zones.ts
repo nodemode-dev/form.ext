@@ -26,7 +26,7 @@ interface CheckResult {
 }
 
 const GROUPS: { id: string; label: string; rules: string[] | null }[] = [
-  { id: 'manifest', label: 'Manifest schema', rules: ['json', 'package', 'schema', 'description', 'unused-permission'] },
+  { id: 'manifest', label: 'Manifest schema', rules: ['json', 'package', 'schema', 'description', 'unused-permission', 'repeated-id'] },
   { id: 'host', label: 'Host acceptance', rules: ['host', 'missing-entry', 'missing-file', 'headless-command', 'file-size'] },
   { id: 'sandbox', label: 'Sandbox lint', rules: null },
 ];

@@ -1,13 +1,13 @@
 import { PERMISSION_WORDS } from '../../../../contract/host/host-bridge';
 import type { Permission } from '../../../../contract/host/host-bridge';
-import { icon, esc, setText, PRODUCTS } from '../../shell';
+import { icon, esc, setText, noHostYet, PRODUCTS } from '../../shell';
 
 export type Manifest = Record<string, unknown>;
 type Row = Record<string, unknown>;
 
 const KEY_ORDER = ['format', 'format_version', 'id', 'name', 'product', 'kind', 'version', 'author', 'licence', 'native', 'permissions', 'minimum_app', 'api', 'description', 'entry', 'contributes', 'homepage', 'support', 'payload'];
 const KINDS = ['script-plugin', 'effect-stack', 'wgsl-kernel', 'audio-chain', 'caption-look', 'lut', 'timeline-template', 'action-set', 'preset', 'theme', 'native-plugin'];
-const PERMISSIONS: Permission[] = ['document', 'files-read', 'files-write', 'network', 'models', 'native-code'];
+const PERMISSIONS: Permission[] = ['document', 'apps', 'files-read', 'files-write', 'network', 'models', 'native-code'];
 const ID_RE = /^[a-z0-9][a-z0-9-]{1,63}$/;
 const LOCAL_RE = /^[a-z0-9][a-z0-9-]{0,31}$/;
 const VERSION_RE = /^[0-9]+\.[0-9]+\.[0-9]+$/;
@@ -299,9 +299,9 @@ export class ManifestForm {
   private buildPerms(host: HTMLElement): void {
     for (const p of PERMISSIONS) {
       const row = document.createElement('label');
-      row.className = 'check edit-perm';
+      row.className = `check edit-perm${p === 'apps' ? ' hidden' : ''}`;
       const native = p === 'native-code';
-      row.innerHTML = `<input type="checkbox" value="${p}"${native ? ' disabled' : ''} /><span class="edit-perm-text"><span class="edit-perm-words">${esc(PERMISSION_WORDS[p])}</span><code class="edit-perm-id">${p}</code>${native ? '<span class="edit-perm-note">Not available to API 1 extensions.</span>' : ''}</span>`;
+      row.innerHTML = `<input type="checkbox" value="${p}"${native ? ' disabled' : ''} /><span class="edit-perm-text"><span class="edit-perm-words">${esc(PERMISSION_WORDS[p])}</span><code class="edit-perm-id">${p}</code>${native ? '<span class="edit-perm-note">Not available to API 1 extensions.</span>' : p === 'apps' ? '<span class="edit-perm-note">FormTray extensions only.</span>' : ''}</span>`;
       host.append(row);
       const input = row.querySelector('input')!;
       this.perms.set(p, input);
@@ -481,20 +481,21 @@ export class ManifestForm {
     if (this.entryList.innerHTML !== opts) this.entryList.innerHTML = opts;
     for (const { input, hint, def } of this.inputs.values()) {
       const v = getField(m, def.key);
+      const later = def.key === 'product' ? noHostYet(v) : '';
       if (input.tagName === 'SELECT') {
         const sel = input as HTMLSelectElement;
         sel.querySelector('option[data-extra]')?.remove();
-        if (v && !def.options!.some((o) => o.value === v)) sel.insertAdjacentHTML('beforeend', `<option data-extra value="${esc(v)}">${esc(v)} (not valid)</option>`);
+        if (v && !def.options!.some((o) => o.value === v)) sel.insertAdjacentHTML('beforeend', `<option data-extra value="${esc(v)}">${later ? `${esc(later)} (no extensions yet)` : `${esc(v)} (not valid)`}</option>`);
         if (!v) sel.insertAdjacentHTML('afterbegin', '<option data-extra value="" disabled>Choose…</option>');
       }
       if (document.activeElement !== input && input.value !== v) input.value = v;
       let err = def.check ? def.check(v, m) : '';
-      if (!err && def.kind === 'select' && !def.options!.some((o) => o.value === v)) err = v ? `${v} is not one of the choices.` : 'Choose one.';
+      if (!err && !later && def.kind === 'select' && !def.options!.some((o) => o.value === v)) err = v ? `${v} is not one of the choices.` : 'Choose one.';
       if (!err && def.key === 'entry.ui' && v && files.length && !files.includes(v)) err = `There is no ${v} in the package folder yet.`;
       if (!err && def.key === 'kind' && v !== 'script-plugin' && obj(m.contributes) && (rows(obj(m.contributes).panels).length || rows(obj(m.contributes).commands).length)) err = 'Panels and commands are run by script plugins.';
       input.setAttribute('aria-invalid', String(!!err));
       hint.classList.toggle('error', !!err);
-      setText(hint, err || def.hint);
+      setText(hint, err || (later ? `No released ${later} loads extensions yet.` : def.hint));
     }
     const api = m.api;
     const apiOk = api === '1';
@@ -507,7 +508,10 @@ export class ManifestForm {
     const granted = Array.isArray(m.permissions) ? (m.permissions as unknown[]).map(String) : [];
     for (const [p, input] of this.perms) {
       input.checked = granted.includes(p);
-      input.closest('.edit-perm')!.classList.toggle('bad', p === 'native-code' && input.checked);
+      const foreign = p === 'apps' && m.product !== 'formtray';
+      const row = input.closest('.edit-perm')!;
+      row.classList.toggle('bad', (p === 'native-code' || foreign) && input.checked);
+      row.classList.toggle('hidden', foreign && !input.checked);
     }
     setText(this.counts.permissions, String(granted.length));
     const c = obj(m.contributes);

@@ -1,7 +1,7 @@
 import { emit } from '../../shell/events';
 import { now, utf8 } from './bytes';
 import { bad, HttpError, notFound } from './errors';
-import { PLAIN } from './kit';
+import { filesOf, ID_RE, PLAIN, VERSION_RE } from './kit';
 import type { Json } from './kit';
 import { keys } from './keys';
 import { DEFAULT_URL, packages } from './package';
@@ -11,11 +11,11 @@ import { registryShelf } from './library';
 import { schemaErrors, validateFolder } from './validate';
 import * as fs from './vfs';
 import { dataDir, folderAt, readJson, workspace, writeJson } from './workspace';
-import { writeZip } from './zip';
+import { crc32, readInfos, writeZip } from './zip';
 import packageSchema from '../../../../contract/schema/package.schema.json';
 import extensionsSchema from '../../../../contract/schema/extensions.schema.json';
 
-const SITE = 'https://formai.studio/extensions/';
+const SITE = 'https://formai.tools/extensions/';
 const EXT_PREFIX = 'package.schema.json#/$defs/';
 
 function indexSchema(): Json {
@@ -63,7 +63,7 @@ function readme(e: Json, publishers: Json[], pkg: string): string {
     '',
     e.description || '',
     '',
-    'A Form extension submitted to formai.studio, made with form.ext.',
+    'A Form extension submitted to formai.tools, made with form.ext.',
     '',
     '| Field | Value |',
     '|---|---|',
@@ -100,26 +100,44 @@ function readme(e: Json, publishers: Json[], pkg: string): string {
     '',
     '## Submitting',
     '',
-    `Send the folder to formai.studio (${SITE}). The site serves the package at the address above and adds \`entry.json\` to its extension index; FormPortal then lists it for ${appName(e.product)} and checks the SHA-256${sig ? ' and the signature' : ''} before it installs it.`,
+    `Send the folder to formai.tools (${SITE}). The site serves the package at the address above and adds \`entry.json\` to its extension index; FormPortal then lists it for ${appName(e.product)} and checks the SHA-256${sig ? ' and the signature' : ''} before it installs it.`,
     '',
   ].join('\n');
 }
 
+const isId = (value: unknown): value is string => typeof value === 'string' && ID_RE.test(value);
+const isVersion = (value: unknown): value is string => typeof value === 'string' && VERSION_RE.test(value);
+
+const isOf = (pid: string, record: Json) => record?.project === pid && Number(record.prepared_at ?? 0) >= Number(workspace.get(pid).created ?? 0);
+
+function folders(pid: string, m: Json): string[] {
+  const shared = `${submissionsDir()}/${m.id}-${m.version}`;
+  return [shared, `${shared}-${pid}`];
+}
+
+function folderFor(pid: string, m: Json): string {
+  const [shared, own] = folders(pid, m);
+  return [undefined, pid].includes(readJson(`${shared}/submission.json`)?.project) ? shared : own;
+}
+
+function sourceChanged(pid: string, data: Json): boolean {
+  const sent = fs.read(`${data.folder}/${data.package}`);
+  if (!sent) return true;
+  const folder = workspace.folder(pid);
+  const now = filesOf(folder)[0];
+  const infos = new Map(readInfos(sent).map((i) => [i.filename, i]));
+  return infos.size !== now.length || now.some((rel) => infos.get(rel)?.file_size !== folder.get(rel)!.length || infos.get(rel)?.crc !== crc32(folder.get(rel)!));
+}
+
 function latest(pid: string): Json {
   const m = workspace.manifest(pid);
-  if (!m.id || !m.version) return null;
-  const folder = `${submissionsDir()}/${m.id}-${m.version}`;
+  if (!isId(m.id) || !isVersion(m.version)) return null;
+  const folder = folders(pid, m).find((f) => isOf(pid, readJson(`${f}/submission.json`)));
+  if (!folder) return null;
   const data = readJson(`${folder}/submission.json`);
-  if (!data) return null;
   data.folder = folder;
   data.files = fs.children(folder).filter((n) => !n.startsWith('.') && fs.isFile(`${folder}/${n}`)).sort();
-  let built: Json[] = [];
-  try {
-    built = packages.list(pid);
-  } catch {
-    built = [];
-  }
-  data.stale = Boolean(built[0] && built[0].sha256 !== data.sha256);
+  data.stale = sourceChanged(pid, data);
   return data;
 }
 
@@ -132,8 +150,8 @@ export async function status(pid: string): Promise<Json> {
   return { project: pid, manifest: pick, default_url: DEFAULT_URL(m.id ?? 'id', m.version ?? '0.0.0'), keys: await keys.list(), publisher: settings.value('publisher') || '', submission: latest(pid), submissions_dir: submissionsDir(), registry };
 }
 
-export async function prepare(pid: string, url = '', publisher = '', passphrase = '', sign = true): Promise<Json> {
-  const build = await packages.build(pid);
+export async function prepare(pid: string, url = '', publisher = '', passphrase = '', sign = true, anyway = false): Promise<Json> {
+  const build = await packages.build(pid, anyway);
   const sha = build.sha256;
   let signedBy = '';
   const key = sign ? await pickKey(publisher) : null;
@@ -153,7 +171,7 @@ export async function prepare(pid: string, url = '', publisher = '', passphrase 
   const problems = indexProblems(index);
   if (problems.length) throw bad(`the index entry would not pass extensions.schema.json: ${problems.join('; ')}`);
   const source = packages.file(pid, sha);
-  const folder = `${submissionsDir()}/${manifest.id}-${manifest.version}`;
+  const folder = folderFor(pid, manifest);
   const record = { format: 'formext-submission', format_version: 1, project: pid, id: e.id, version: e.version, product: e.product, sha256: sha, bytes: e.bytes, package: source.name, url: e.url, url_default: made.url_default, signed_by: signedBy || null, prepared_at: now(), entry: e, publishers };
   fs.batch(() => {
     fs.remove(folder);
@@ -183,8 +201,13 @@ export function send(pid: string): Promise<Json> {
 }
 
 const REGISTRY_REPO = 'nodemode-dev/form.ext-registry';
-const SKIP_ROOT = new Set(['import.json', 'dist', 'build']);
 const SCREENSHOT_NAMES = ['docs/screenshot.png', 'docs/screenshot.jpg', 'docs/screenshot.webp', 'screenshot.png', 'screenshot.jpg', 'screenshot.webp'];
+const TEXTS: Record<string, string[]> = { 'README.md': ['readme.md'], LICENSE: ['license', 'license.md', 'license.txt', 'licence'], 'CHANGELOG.md': ['changelog.md'] };
+const SEND_DIRS = new Set(['src', 'docs', 'tools', 'vendor']);
+const SEND_FILES = new Set(['licence.md', 'licence.txt', 'notice', 'notice.md', 'notice.txt', 'credits.md', 'claude.md', 'hashout_log.md', 'package.json', 'package-lock.json', 'npm-shrinkwrap.json', ...Object.values(TEXTS).flat(), ...SCREENSHOT_NAMES.filter((n) => !n.includes('/'))]);
+const SEND_BUILD = /^(?:tsconfig(?:\.[\w-]+)*\.json|build\.(?:[cm]?[jt]s|sh|py)|(?:babel|esbuild|postcss|rolldown|rollup|svelte|tailwind|tsup|vite|webpack)\.config\.[cm]?[jt]s)$/i;
+const KEY_FILE = /\.(?:key|pem|p12|pfx|seed)$/i;
+const REGISTRY_SKIPS = new Set(['dist', 'node_modules']);
 const registryRoot = () => `${submissionsDir()}/registry`;
 
 function quote(s: string): string {
@@ -261,26 +284,79 @@ export function registrySubmission(pid: string): Json {
   } catch {
     return null;
   }
-  if (typeof id !== 'string') return null;
+  if (!isId(id)) return null;
   const data = readJson(`${registryRoot()}/${id}.submission.json`);
-  return data && data.project === pid ? data : null;
+  return isOf(pid, data) ? data : null;
 }
 
-export async function submit(pid: string): Promise<Json> {
-  const m = workspace.manifest(pid);
-  if (typeof m.id !== 'string' || typeof m.version !== 'string') throw bad('the manifest needs an id and a version before it goes to the registry');
+function dotted(rel: string): string {
+  const parts = rel.split('/');
+  const at = parts.findIndex((p) => p.startsWith('.'));
+  return at < 0 ? '' : parts.slice(0, at + 1).join('/') + (at < parts.length - 1 ? '/' : '');
+}
+
+function skippedFolder(rel: string): string {
+  const parts = rel.split('/');
+  const at = parts.slice(0, -1).findIndex((p) => REGISTRY_SKIPS.has(p));
+  return at < 0 ? '' : `${parts.slice(0, at + 1).join('/')}/`;
+}
+
+const canAdd = (name: string) => !name.includes('/') && !name.startsWith('.') && !REGISTRY_SKIPS.has(name) && !KEY_FILE.test(name);
+
+function registryTree(pid: string, include: string[]): { files: Map<string, string>; left: string[] } {
   const root = workspace.dir(pid);
   const prefix = workspace.packagePrefix(pid);
   const files = new Map<string, string>();
+  const left = new Set<string>();
   for (const row of workspace.listFiles(pid)) {
     const rel: string = row.path;
-    if (prefix && rel.startsWith(`${prefix}/`)) files.set(`package/${rel.slice(prefix.length + 1)}`, `${root}/${rel}`);
-    else if (!prefix) files.set(`package/${rel}`, `${root}/${rel}`);
-    else if (!SKIP_ROOT.has(rel.split('/')[0])) files.set(rel, `${root}/${rel}`);
+    const inPackage = !prefix || rel.startsWith(`${prefix}/`);
+    const top = rel.split('/')[0];
+    const inFolder = rel.includes('/');
+    const along = include.includes(top) || (inFolder ? SEND_DIRS.has(top.toLowerCase()) : SEND_FILES.has(top.toLowerCase()) || SEND_BUILD.test(top));
+    if (rel === 'import.json' && !inPackage) continue;
+    if (!inPackage && !along) left.add(top + (inFolder ? '/' : ''));
+    else if (dotted(rel)) left.add(dotted(rel));
+    else if (inPackage) files.set(`package/${prefix ? rel.slice(prefix.length + 1) : rel}`, `${root}/${rel}`);
+    else if (skippedFolder(rel)) left.add(skippedFolder(rel));
+    else if (KEY_FILE.test(rel)) left.add(rel);
+    else files.set(rel, `${root}/${rel}`);
   }
-  const made = ['README.md', 'LICENSE', 'CHANGELOG.md'].filter((name) => ![...files.keys()].some((k) => k === name || (name === 'LICENSE' && ['LICENSE.md', 'LICENSE.txt', 'LICENCE'].includes(k))));
+  return { files, left: [...left].sort() };
+}
+
+function chosen(pid: string, include: string[] | null, before: Json): string[] {
+  const names = new Set<string>(workspace.packagePrefix(pid) ? workspace.listFiles(pid).map((row: Json) => String(row.path).split('/')[0]) : []);
+  if (!include) return ((before?.include ?? []) as string[]).filter((n) => names.has(n) && canAdd(n));
+  const asked = [...new Set(include.map((n) => n.trim().replace(/\/+$/, '')).filter(Boolean))].sort();
+  const wrong = asked.filter((n) => !names.has(n) || !canAdd(n));
+  if (wrong.length) throw bad(`${wrong.join(', ')} cannot go into a submission: name files or folders beside the package folder that form.ext left out; names that start with a dot, key files, dist and node_modules never go`);
+  return asked;
+}
+
+function leftOutFolders(files: Iterable<string>): Json[] {
+  const found = new Map<string, string>();
+  for (const rel of [...files].sort()) {
+    const where = skippedFolder(rel).replace(/\/$/, '');
+    if (where && !found.has(where)) found.set(where, rel);
+  }
+  return [...found].map(([where, rel]) => ({ level: 'error', where, message: `the registry leaves out every folder named ${where.split('/').pop()}, so ${rel} would be missing from it: rename the folder, and the paths that lead to it` }));
+}
+
+export async function submit(pid: string, include: string[] | null = null): Promise<Json> {
+  const m = workspace.manifest(pid);
+  if (typeof m.id !== 'string' || typeof m.version !== 'string') throw bad('the manifest needs an id and a version before it goes to the registry');
+  if (!isId(m.id)) throw bad("the manifest's id must be 2 to 64 lower-case letters, digits and hyphens, starting with a letter or digit; correct it in manifest.json, then submit again");
+  if (!isVersion(m.version)) throw bad("the manifest's version must be three numbers, such as 1.2.3; correct it in manifest.json, then submit again");
+  const root = workspace.dir(pid);
+  const prefix = workspace.packagePrefix(pid);
+  const added = chosen(pid, include, registrySubmission(pid));
+  const { files, left } = registryTree(pid, added);
+  const here = new Set(prefix ? fs.children(root).map((n) => n.toLowerCase()) : []);
+  const made = Object.keys(TEXTS).filter((name) => !TEXTS[name].some((n) => here.has(n)));
   const writers: Record<string, (m: Json) => string> = { 'README.md': registryReadme, LICENSE: registryLicence, 'CHANGELOG.md': registryChangelog };
   const folder = `${registryRoot()}/extensions/${m.id}`;
+  if (prefix) for (const name of made) workspace.write(pid, name, utf8(writers[name](m)));
   fs.batch(() => {
     fs.remove(folder);
     for (const [rel, source] of [...files.entries()].sort()) fs.write(`${folder}/${rel}`, fs.read(source)!);
@@ -289,6 +365,12 @@ export async function submit(pid: string): Promise<Json> {
   const screenshot = SCREENSHOT_NAMES.find((n) => fs.isFile(`${folder}/${n}`)) ?? null;
   const checks = await ownChecks(folder, m);
   checks.note = "The registry's tools/check.py needs a local clone of the registry, which a browser page cannot run, so form.ext ran its own Check, the kit's package rules and the metadata files instead.";
+  const skipped = leftOutFolders(files.keys());
+  if (skipped.length) {
+    checks.ok = false;
+    checks.problems = [...checks.problems, ...skipped];
+    checks.report = [checks.report, '', 'Folders the registry leaves out:', ...skipped.map((p) => `  error: ${p.where}: ${p.message}`)].join('\n');
+  }
   let listed: Json = null;
   try {
     listed = (await registryShelf()).extensions.find((e: Json) => e.id === m.id) ?? null;
@@ -304,7 +386,13 @@ export async function submit(pid: string): Promise<Json> {
     folder,
     root: registryRoot(),
     files: fs.walk(folder).sort(),
+    left_out: left,
+    can_add: left.filter((n) => canAdd(n.replace(/\/$/, ''))),
+    include: added,
     made,
+    in_project: !!prefix,
+    edit_in: prefix ? root : folder,
+    in_trash: null,
     screenshot,
     screenshot_slot: 'docs/screenshot.png',
     checks,

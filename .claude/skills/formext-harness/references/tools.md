@@ -41,8 +41,8 @@ Outside agents (any MCP client, and `./formext cli`): the 19 read tools always r
 | `entry` | `entry` | read | The formai-extensions index entry for a build (with its signature when signed). |
 | `apps` | `apps` | read | FormPortal's folder, the Form apps it has installed on this computer, and the development extensions each app loads from dev.json (with what the host would say about each). |
 | `run_in_app` | `run-in-app` | changes, ask the person first | Add the project's package folder to FormPortal's dev.json for its app, so the real app loads it live as a development extension and picks up every save. remove takes it out again, status only reports, open also opens the app. |
-| `publish` | `publish` | changes, ask the person first | Build, sign with the publisher key (unless unsigned) and make the submission folder for formai.studio: the .formpkg, entry.json, a one-package extensions.json and a README. formportal also sends the package to FormPortal to install. |
-| `submit` | `submit` | changes, ask the person first | Write the project into a folder in form.ext-registry's layout (extensions/[id]/ with package/, the source, package.json when there is one, README.md, LICENSE, CHANGELOG.md and a screenshot slot), and run the registry's own tools/check.py on it from the copy of the registry form.ext keeps (it fetches it; when that fails form.ext's own Check runs, and it says which ran). With pull_request it then forks nodemode-dev/form.ext-registry into the person's GitHub account, pushes the folder on a branch and opens the pull request, through GitHub's gh command line; it refuses while the checks fail or a placeholder text is left. ready reports what the one-step pull request still needs on this computer. Without pull_request it pushes nothing and gives the commands to do it by hand. |
+| `publish` | `publish` | changes, ask the person first | Build, sign with the publisher key (unless unsigned) and make the submission folder for formai.tools: the .formpkg, entry.json, a one-package extensions.json and a README. formportal also sends the package to FormPortal to install. |
+| `submit` | `submit` | changes, ask the person first | Write the project into a folder in form.ext-registry's layout (extensions/[id]/ with package/, the source, package.json when there is one, README.md, LICENSE, CHANGELOG.md and a screenshot slot; left_out names what stays on this computer, and edit_in is the folder to finish the texts and add the screenshot in), and run the registry's own tools/check.py on it from the copy of the registry form.ext keeps (it fetches it; when that fails form.ext's own Check runs, and it says which ran). With pull_request it then forks nodemode-dev/form.ext-registry into the person's GitHub account, pushes the folder on a branch and opens the pull request, through GitHub's gh command line; it refuses while the checks fail or a placeholder text is left. ready reports what the one-step pull request still needs on this computer. Without pull_request it pushes nothing and gives the commands to do it by hand. |
 
 ## status
 
@@ -331,24 +331,26 @@ Add the project's package folder to FormPortal's dev.json for its app, so the re
 
 ## publish
 
-Build, sign with the publisher key (unless unsigned) and make the submission folder for formai.studio: the .formpkg, entry.json, a one-package extensions.json and a README. formportal also sends the package to FormPortal to install.
+Build, sign with the publisher key (unless unsigned) and make the submission folder for formai.tools: the .formpkg, entry.json, a one-package extensions.json and a README. formportal also sends the package to FormPortal to install.
 
 | Argument | Type | Required | Meaning |
 | --- | --- | --- | --- |
 | `id` | string | yes | The project id (projects lists them). |
-| `url` | string | no | The https address the package will be served from (default: its formai.studio address). |
+| `url` | string | no | The https address the package will be served from (default: its formai.tools address). |
 | `publisher` | string | no | The publisher key to sign with (default: the settings' publisher or the only key). |
 | `passphrase` | string | no | The key's passphrase, when it has one. |
 | `unsigned` | boolean | no | Do not sign. |
 | `formportal` | boolean | no | Also send the package to FormPortal to install. |
+| `anyway` | boolean | no | Publish despite code errors (never despite contract errors). Say so to the person. |
 
 ## submit
 
-Write the project into a folder in form.ext-registry's layout (extensions/[id]/ with package/, the source, package.json when there is one, README.md, LICENSE, CHANGELOG.md and a screenshot slot), and run the registry's own tools/check.py on it from the copy of the registry form.ext keeps (it fetches it; when that fails form.ext's own Check runs, and it says which ran). With pull_request it then forks nodemode-dev/form.ext-registry into the person's GitHub account, pushes the folder on a branch and opens the pull request, through GitHub's gh command line; it refuses while the checks fail or a placeholder text is left. ready reports what the one-step pull request still needs on this computer. Without pull_request it pushes nothing and gives the commands to do it by hand.
+Write the project into a folder in form.ext-registry's layout (extensions/[id]/ with package/, the source, package.json when there is one, README.md, LICENSE, CHANGELOG.md and a screenshot slot; left_out names what stays on this computer, and edit_in is the folder to finish the texts and add the screenshot in), and run the registry's own tools/check.py on it from the copy of the registry form.ext keeps (it fetches it; when that fails form.ext's own Check runs, and it says which ran). With pull_request it then forks nodemode-dev/form.ext-registry into the person's GitHub account, pushes the folder on a branch and opens the pull request, through GitHub's gh command line; it refuses while the checks fail or a placeholder text is left. ready reports what the one-step pull request still needs on this computer. Without pull_request it pushes nothing and gives the commands to do it by hand.
 
 | Argument | Type | Required | Meaning |
 | --- | --- | --- | --- |
 | `id` | string | yes | The project id (projects lists them). |
 | `checkout` | string | no | Your own clone of nodemode-dev/form.ext-registry to use for this submit instead of form.ext's copy (to keep one for every submit, set registry.checkout in the form.ext window's Settings). |
+| `include` | string | no | Files or folders beside package/ that left_out names and that should go too, separated by commas; an empty text takes them all back out. Everything that goes becomes public with the pull request, so ask the person first. |
 | `pull_request` | boolean | no | Also fork, push and open the pull request. Ask the person first: it posts publicly under their GitHub account. |
 | `ready` | boolean | no | Only report whether git and gh are installed and signed in. |
