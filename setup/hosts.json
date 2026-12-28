@@ -37,6 +37,20 @@
       ]
     },
     {
+      "id": "formdeck",
+      "app": "formdeck",
+      "name": "FormDeck",
+      "repo": "formdeck",
+      "repository": "nodemode-dev/formdeck",
+      "licence": "Apache-2.0",
+      "mcp": true,
+      "host_api": "1",
+      "host_api_from": "spec",
+      "role": null,
+      "note": null,
+      "skills": []
+    },
+    {
       "id": "formencoder",
       "app": "formencoder",
       "name": "FormEncoder",
@@ -73,26 +87,6 @@
           "name": "formext-formlit-driving",
           "source": "formlit-driving",
           "commit": "3d81df7455f43627deee426e8a7ad97adc14201b"
-        }
-      ]
-    },
-    {
-      "id": "formmcp",
-      "app": "formMCP",
-      "name": "FormMCP",
-      "repo": "formMCP",
-      "repository": "nodemode-dev/formMCP",
-      "licence": "GPL-3.0-only",
-      "mcp": true,
-      "host_api": "1",
-      "host_api_from": "side",
-      "role": "the family hub",
-      "note": null,
-      "skills": [
-        {
-          "name": "formext-formmcp-harness",
-          "source": "formmcp-harness",
-          "commit": "6c6f54140d59d7c5ca219a9b549bb8ef4f892d2e"
         }
       ]
     },
@@ -143,26 +137,6 @@
       "role": null,
       "note": null,
       "skills": []
-    },
-    {
-      "id": "formslide",
-      "app": "formdeck",
-      "name": "FormDeck",
-      "repo": "formdeck",
-      "repository": "nodemode-dev/formdeck",
-      "licence": "Apache-2.0",
-      "mcp": true,
-      "host_api": "1",
-      "host_api_from": "spec",
-      "role": null,
-      "note": null,
-      "skills": [
-        {
-          "name": "formext-formdeck-harness",
-          "source": "formdeck-harness",
-          "commit": "29786a4defb49f0ccb0304b53e5ff19cab8f8579"
-        }
-      ]
     },
     {
       "id": "formtray",
@@ -257,6 +231,26 @@
           "name": "formext-formportal-harness",
           "source": "formportal-harness",
           "commit": "997d17431616e345f0525d495224605da536a39b"
+        }
+      ]
+    },
+    {
+      "id": "formmcp",
+      "app": "formMCP",
+      "name": "FormMCP",
+      "repo": "formMCP",
+      "repository": "nodemode-dev/formMCP",
+      "licence": "GPL-3.0-only",
+      "mcp": true,
+      "host_api": null,
+      "host_api_from": "spec",
+      "role": "the family hub",
+      "note": null,
+      "skills": [
+        {
+          "name": "formext-formmcp-harness",
+          "source": "formmcp-harness",
+          "commit": "6c6f54140d59d7c5ca219a9b549bb8ef4f892d2e"
         }
       ]
     }
