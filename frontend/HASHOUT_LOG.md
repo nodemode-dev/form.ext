@@ -48,6 +48,12 @@ Module notes: `panes/home` and `panes/new` in `panes/new/HASHOUT_LOG.md`; `panes
 
 ---
 
+## v0.16.2 · Vite 8.3.8 {#vite-8-3-8}
+- refers-to: package.json · package-lock.json
+- kind: decision
+
+GHSA-p4f5-76q4-ffq7 (critical, Vite 8.3.0 to 8.3.6) lets a development server that is open to the network run foreign code. This one never is (`server.host` is false), and Vite does not ship in the app, so nobody was at risk. Pinned exactly; the lock file is npm's own and moves nothing but Vite and its bundler.
+
 ## v0.16.2 · one place that knows what is unsaved, and the desktop window asks before it closes {#unsaved}
 - refers-to: src/shell/unsaved.ts (new) · src/shell/close-guard.ts (new) · src/shell/shell.ts :: boot · src/shell/native-menu.ts · src/demo/commands.ts :: settled · src/panes/studio/HASHOUT_LOG.md#disk-first · ../src-tauri/HASHOUT_LOG.md#close-guard
 - kind: decision
