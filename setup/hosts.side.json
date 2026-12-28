@@ -5,7 +5,7 @@
     "formcut": {"host_api": "1", "skills": {"formcut-mcp": "8fc8639e8dbd3291f247c74a452eda59247e3056"}},
     "formwav": {"host_api": "1", "skills": {"formwav-harness": "aa95abef437b54c14743788c4301c694ea2d4c40"}},
     "formpdf": {"host_api": "1", "skills": {"formpdf-harness": "859577b4645b2eecc3e85eabc79579f4f0a1394e"}},
-    "formslide": {"host_api": "1", "skills": {"formdeck-harness": "29786a4defb49f0ccb0304b53e5ff19cab8f8579"}},
+    "formdeck": {"host_api": "1", "skills": {"formdeck-harness": "29786a4defb49f0ccb0304b53e5ff19cab8f8579"}},
     "formlit": {"host_api": "1", "skills": {"formlit-driving": "3d81df7455f43627deee426e8a7ad97adc14201b"}},
     "formmd": {"host_api": "1", "skills": {}, "note": "its only skill, contextual-compression, is about compression policy, not driving the app"},
     "formencoder": {"host_api": "1", "skills": {"formencoder-harness": "f228f47e1e5234a404a676b462fdc31700c7904a"}},

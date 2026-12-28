@@ -28,6 +28,7 @@ Skills copied from the Form apps' own repositories (`https://github.com/nodemode
 | Skill | Copied from | Host app | Source repository | Commit | Licence of the source |
 | --- | --- | --- | --- | --- | --- |
 | `formext-formcut-mcp` | `formcut-mcp` | FormCut | `formcut` | `8fc8639e8dbd3291f247c74a452eda59247e3056` | Apache-2.0 |
+| `formext-formdeck-harness` | `formdeck-harness` | FormDeck | `formdeck` | `29786a4defb49f0ccb0304b53e5ff19cab8f8579` | Apache-2.0 |
 | `formext-formencoder-harness` | `formencoder-harness` | FormEncoder | `formencoder` | `f228f47e1e5234a404a676b462fdc31700c7904a` | Apache-2.0 |
 | `formext-formlit-driving` | `formlit-driving` | FormLit | `formlit` | `3d81df7455f43627deee426e8a7ad97adc14201b` | Apache-2.0 |
 | `formext-formpdf-harness` | `formpdf-harness` | FormPDF | `formpdf` | `859577b4645b2eecc3e85eabc79579f4f0a1394e` | Apache-2.0 |
@@ -39,7 +40,7 @@ Skills copied from the Form apps' own repositories (`https://github.com/nodemode
 
 Left out on purpose: the skillsets (`*-skillset`, and `formvis-harness` and `formlit-harness`, which are for changing an app's own code), `formvis-editing` (superseded by `formvis-driving`) and `formvis-colour-science`.
 
-Host apps with no skill that teaches an agent to use them yet: FormChem, FormDeck, Form.md, FormSkills and FormTray (Form.md: its only skill, contextual-compression, is about compression policy, not driving the app). For these, read the app's API page through the formext `docs` tool, pull its source with the `source` tool and read the files it names, and, when formMCP is installed, use its `app_tools` (FormChem, FormDeck and Form.md have their own MCP server; FormSkills and FormTray have none).
+Host apps with no skill that teaches an agent to use them yet: FormChem, Form.md, FormSkills and FormTray (Form.md: its only skill, contextual-compression, is about compression policy, not driving the app). For these, read the app's API page through the formext `docs` tool, pull its source with the `source` tool and read the files it names, and, when formMCP is installed, use its `app_tools` (FormChem and Form.md have their own MCP server; FormSkills and FormTray have none).
 
 The same copies can be taken from form.ext's own source store: `./formext cli source [app]` pulls an app's repository into the data folder (`sources/[repository]/`), and its `.claude/skills` there is the origin for a refresh.
 

@@ -48,7 +48,13 @@
       "host_api_from": "spec",
       "role": null,
       "note": null,
-      "skills": []
+      "skills": [
+        {
+          "name": "formext-formdeck-harness",
+          "source": "formdeck-harness",
+          "commit": "29786a4defb49f0ccb0304b53e5ff19cab8f8579"
+        }
+      ]
     },
     {
       "id": "formencoder",
