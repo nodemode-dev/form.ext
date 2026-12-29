@@ -2,8 +2,19 @@
 
 Living log for form.ext's Android shell. Read it before editing `android/`, `setup/build_android`, `backend/formext_android.py` or the Android parts of `services/portal.py`.
 
-Current build version: v0.15.1
-Last updated: 2026-12-16 · v0.15.1 the Chaquopy runtime's second source (#runtime-source), packaging in the build venv (#build-venv)
+Current build version: v0.16.3
+Last updated: 2026-12-29 · v0.16.3 the engine answers its own window only (#own-window)
+
+## v0.16.3 · the engine answers its own window only {#own-window}
+- refers-to: backend/formext_android.py :: `OwnWindowOnly` · MainActivity.kt :: `open` · backend/app/cli.py :: `run_op` · backend/app/services/consent.py :: `NO_WINDOW`
+- kind: change (Android only)
+- logged: v0.16.3 · 2026-12-29 EST
+
+- Every app on a device can reach 127.0.0.1. Whatever is under `/api/`, sockets too, needs the window key. The check wraps the whole app in the start file, so a route added later has it, and the desktop engine is untouched.
+- Pictures, frames, downloads and sockets cannot carry a header. The shell sets the key as a cookie (HttpOnly, SameSite=Strict) before it loads the page, and the check takes it for GET, HEAD and sockets only. A change still needs the header.
+- `/api/preview/<project>/files/` stays open: the preview frame is sealed, has no origin, and gets no cookie.
+- An outside agent at `/mcp` is asked for on Android when it reads too, not only when it changes something. The setting in Settings, Developer, Outside agents covers both.
+- Run: the engine started through `formext_android.start` on Linux, asked with and without the key, and the built window in Chrome with the cookie. No APK was built and no device was tried.
 
 ## v0.15.0 · FormPDF's shell with form.ext's engine {#shell}
 - refers-to: android/ (new) · setup/build_android, setup/android_wheels.py, setup/notices_android.py (new) · backend/formext_android.py, backend/requirements_android.txt (new) · backend/app/services/paths.py :: `resource_dir`

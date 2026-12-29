@@ -1196,7 +1196,7 @@ def run_op(eng: Engine, name: str, args: dict) -> Any:
         clean[local] = str(Path(given).expanduser().absolute()) + folder
         named = {local: str(Path(clean[local]).resolve()) + folder}
     forwards = op.mcp and eng.forwards()
-    if op.mcp and not op.read_only and not forwards:
+    if op.mcp and (not op.read_only or os.environ.get("FORMEXT_PLATFORM") == "android") and not forwards:
         from app.services import consent
 
         refused = consent.check(name, op.title, clean, named)
