@@ -1,5 +1,11 @@
 # Changelog
 
+## v0.16.3 · 2026-12-29
+
+A small release for Android. On macOS, Windows and Linux nothing changes.
+
+- **Changed:** on Android the engine answers only form.ext's own window. An outside agent has to be allowed to read as well as to change something.
+
 ## v0.16.2 · 2026-12-25
 
 A fix release about not losing work: unsaved files, the files you prepare for the registry, and projects that share an id.
