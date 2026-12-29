@@ -22,7 +22,7 @@ On Android agents run in Termux; see [[Manual-Android]].
 
 To use form.ext from an agent you start yourself, run `./formext agents install` once from the repository (or connect the MCP server shown in Preferences, Developer, **MCP server**). Then ask the agent, for example, "make a FormWav extension that does X".
 
-Preferences, Developer, **Outside agents** decides what happens when such an agent changes something:
+Preferences, Developer, **Outside agents** decides what happens when such an agent changes something, and on Android also when it reads:
 
 | Choice | What happens |
 |---|---|
