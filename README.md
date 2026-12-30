@@ -218,6 +218,21 @@ Build it with `setup/build_android [version]`; the APK lands in `release-dist/fo
 
 The app opens the same demo in its own window: Home, Demos, or Help, Demo: The Studio with Sample Projects. It runs on the page engine and its own sample disk, never on your projects folder, keys or FormPortal folder, and the Demo button in the title bar leaves it.
 
+<!-- formbench:start -->
+## FormBench
+
+<p>
+  <a href="https://formai.tools/benchmarks/formext/">
+    <picture>
+      <source media="(prefers-color-scheme: dark)" srcset="https://formai.tools/benchmarks/formext/score-dark.svg">
+      <img src="https://formai.tools/benchmarks/formext/score.svg" alt="Form.ext's current FormBench scores: Parity and Beyond" width="720">
+    </picture>
+  </a>
+</p>
+
+How Form.ext compares with what it replaces and with its open rivals, check by check: [formai.tools/benchmarks/formext](https://formai.tools/benchmarks/formext/). The picture always shows the newest scores.
+<!-- formbench:end -->
+
 ## Run it from source
 
 **Requires:** Node 20.19 or newer, Python 3.12, git (and GitHub's `gh`, signed in once, only for the one-step registry pull request). Rust stable and the Tauri prerequisites only for the desktop window.
